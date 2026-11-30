@@ -3,7 +3,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: recyclarr-server
+  name: recyclarr
 spec:
   endpointSelector:
     matchLabels:
@@ -15,16 +15,20 @@ spec:
   egress:
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/instance: sonarr
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/instance: sonarr-raphael
       toPorts:
         - ports:
             - {port: "8989", protocol: TCP}
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/instance: radarr
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
             app.kubernetes.io/instance: radarr-raphael
       toPorts:
         - ports:

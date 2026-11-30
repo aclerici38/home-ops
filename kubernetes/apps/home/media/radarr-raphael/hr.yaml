@@ -175,6 +175,7 @@ spec:
                   app.kubernetes.io/instance: bazarr
               # Recyclarr profile sync
               - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: recyclarr
                   app.kubernetes.io/instance: recyclarr
             toPorts:
               - ports:

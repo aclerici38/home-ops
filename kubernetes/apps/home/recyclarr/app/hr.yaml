@@ -55,9 +55,8 @@ spec:
         mountPath: /custom-formats
         readOnly: true
     persistence:
-      # v8 volume; the server moves its state/ folder up to the root on first start
       state:
-        existingClaim: recyclarr
+        storageClass: ceph-block
     serviceMonitor:
       enabled: true
     resources:
