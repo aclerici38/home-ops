@@ -6,7 +6,7 @@ metadata:
   name: recyclarr
   namespace: flux-system
 spec:
-  targetNamespace: media
+  targetNamespace: recyclarr
   dependsOn:
     - name: sonarr
     - name: radarr
@@ -16,7 +16,7 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  path: ./kubernetes/apps/home/media/recyclarr
+  path: ./kubernetes/apps/home/recyclarr/app
   commonMetadata:
     labels:
       app.kubernetes.io/name: recyclarr

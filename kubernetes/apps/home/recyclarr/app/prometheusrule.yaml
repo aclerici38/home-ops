@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/prometheus-operator/0.95.2/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: recyclarr-rules
+spec:
+  groups:
+    - name: recyclarr.rules
+      rules:
+        # Replaces KubeJobFailed from the v8 CronJob. The unless term catches the first failure
+        # after a restart, which increase() misses because the series starts at 1.
+        - alert: RecyclarrSyncFailed
+          expr: |-
+            sum by (recyclarr_sync_job_status) (
+              increase(recyclarr_sync_job_duration_seconds_count{recyclarr_sync_job_status=~"failed|partial"}[2h])
+                or (
+                  recyclarr_sync_job_duration_seconds_count{recyclarr_sync_job_status=~"failed|partial"}
+                    unless recyclarr_sync_job_duration_seconds_count offset 2h
+                )
+            ) > 0
+          annotations:
+            summary: >-
+              Recyclarr sync job ended {{ $labels.recyclarr_sync_job_status }}; check
+              kubectl -n media logs deploy/recyclarr
+          labels:
+            severity: warning

@@ -5,9 +5,11 @@ kind: Kustomization
 generatorOptions:
   disableNameSuffixHash: true
 configMapGenerator:
-  - name: recyclarr-config
+  - name: recyclarr-configs
     files:
       - ./recyclarr.yml
+  - name: recyclarr-settings
+    files:
       - ./settings.yml
   - name: recyclarr-custom-formats
     files:

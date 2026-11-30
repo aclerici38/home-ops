@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/recyclarr/recyclarr/refs/tags/v8.8.1/schemas/config-schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/recyclarr/recyclarr/refs/tags/v9.0.0/schemas/config-schema.json
 #
 # Priorities, highest first. Each instance's scores are sized so no lower rule
 # can outweigh a higher one; the "holds:" lines are the inequalities to keep
@@ -200,8 +200,7 @@ sonarr:
         - {name: WEBDL-1080p, min: 4, max: 100, preferred: 25}
         - {name: WEBRip-1080p, min: 4, max: 100, preferred: 25}
     quality_profiles:
-      - &rv_profile
-        name: English Preferred (1080p HEVC)
+      - name: English Preferred (1080p HEVC)
         min_format_score: -30000
         upgrade: {allowed: true, until_quality: WEB 1080p, until_score: 100000}
         reset_unmatched_scores: *reset
@@ -289,6 +288,7 @@ radarr:
     quality_profiles:
       - name: English Preferred (720p+)
         min_format_score: -80000
+        language: Any # language is scored by CFs; TRaSH says not to also filter by profile
         upgrade: *home_upgrade
         reset_unmatched_scores: *reset
         qualities: &movie_qualities
@@ -310,6 +310,7 @@ radarr:
               - HDTV-720p
       - name: English Preferred Anime (720p+)
         min_format_score: -80000
+        language: Any
         upgrade: *home_upgrade
         reset_unmatched_scores: *reset
         qualities: *movie_qualities
@@ -406,8 +407,18 @@ radarr:
       type: movie
       qualities: *rv_sizes # as sonarr-raphael; max 100 ~ 12 GB for two hours
 
+    # Not *rv_profile: Sonarr warns on language, and the loader has no << merge keys.
     quality_profiles:
-      - *rv_profile
+      - name: English Preferred (1080p HEVC)
+        min_format_score: -30000
+        language: Any
+        upgrade: {allowed: true, until_quality: WEB 1080p, until_score: 100000}
+        reset_unmatched_scores: *reset
+        qualities:
+          - name: WEB 1080p
+            qualities:
+              - WEBDL-1080p
+              - WEBRip-1080p
 
     custom_formats:
       - trash_ids:
