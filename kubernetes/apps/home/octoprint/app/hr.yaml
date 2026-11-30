@@ -125,6 +125,8 @@ spec:
               ocs --json plugins.remote_connection.remotes '[{"host":"octoprint-socat","port":7639,"protocol":"socket"}]'
               ocs --json printerConnection.preferred '{"connector":"serial","parameters":{"port":"REMOTE:socket://octoprint-socat:7639","baudrate":115200}}'
               ocs --bool plugins.tracking.enabled false
+              # SSDP/mDNS multicast is useless in-cluster and trips CiliumPolicyDrops
+              ocs --json plugins._disabled '["discovery"]'
             env:
               OCTOPRINT_BASEDIR: /config
             securityContext: *sec
@@ -218,6 +220,7 @@ spec:
           # Announcements and the plugin repository
           - toFQDNs:
               - matchName: octoprint.org
+              - matchName: get.octoprint.org
               - matchName: plugins.octoprint.org
               - matchName: github.com
               - matchName: codeload.github.com
