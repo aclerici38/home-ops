@@ -66,7 +66,7 @@ spec:
           silo:
             image: &image
               repository: ghcr.io/silo-server/silo-server
-              tag: latest@sha256:775eaf93e3583193bbde65ce775e10c0c95f2637b0c02c22b5c8dec5a89a256d
+              tag: latest@sha256:af74bfb12821307e7d09f0bc3c98280b3851a996415a2edf6e487165351b4431
             # Skip s6 /init
             command: &command
               - silo
@@ -199,7 +199,7 @@ spec:
           meilisearch:
             image:
               repository: docker.io/getmeili/meilisearch
-              tag: v1.58.0@sha256:cee0d2e31191594ff8e1651eb144aabd95b389a0bc3532327ecfb9ed91dffe7e
+              tag: v1.59.0@sha256:159db8c7967f7443f7f4b73fe0382e31cbdc27727641d9867d246c71685ad0e5
             args:
               - /bin/meilisearch
             env:
