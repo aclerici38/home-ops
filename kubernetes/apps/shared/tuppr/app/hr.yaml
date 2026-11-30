@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.1/helmrelease_v2.json?values=tuppr/0.5.14
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.1/helmrelease_v2.json?values=tuppr/0.5.15
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -12,8 +12,8 @@ spec:
     spec:
       interval: 15m
       ref:
-        tag: 0.5.14
-        digest: sha256:2d38c3ab5f9e23b5e1ba1b4326aa1fbe79c59ebcb0e2768b5a9781a5e108599c
+        tag: 0.5.15
+        digest: sha256:b249e0780b0c75a83bce38e353dfa6c60775db58e5eadfee179beeabbb748007
       url: oci://ghcr.io/home-operations/charts/tuppr
   install:
     timeout: 2m
