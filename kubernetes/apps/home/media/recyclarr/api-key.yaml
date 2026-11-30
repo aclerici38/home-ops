@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/external-secrets/2.15.0/password_v1alpha1.json
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: recyclarr-api-key
+spec:
+  length: 64
+  digits: 10
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/external-secrets/2.15.0/externalsecret_v1.json
+# Server API key; only the in-pod CLI uses it. OnChange: don't regenerate every refresh.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: recyclarr-api-key
+spec:
+  refreshPolicy: OnChange
+  target:
+    name: recyclarr-api-key
+    template:
+      engineVersion: v2
+      data:
+        api-key: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: recyclarr-api-key

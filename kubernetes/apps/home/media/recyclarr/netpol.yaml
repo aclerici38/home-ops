@@ -1,0 +1,37 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cilium/1.20.5/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: recyclarr-server
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: recyclarr
+      app.kubernetes.io/name: recyclarr
+  # Nothing connects in: the CLI runs in the pod, and baseline admits Prometheus.
+  ingress:
+    - {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: sonarr
+        - matchLabels:
+            app.kubernetes.io/instance: sonarr-raphael
+      toPorts:
+        - ports:
+            - {port: "8989", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: radarr
+        - matchLabels:
+            app.kubernetes.io/instance: radarr-raphael
+      toPorts:
+        - ports:
+            - {port: "7878", protocol: TCP}
+    # TRaSH Guides git provider
+    - toFQDNs:
+        - matchName: github.com
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
