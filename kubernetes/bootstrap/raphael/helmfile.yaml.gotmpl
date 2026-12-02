@@ -43,5 +43,9 @@ releases:
           - -c
           - |
             set -euo pipefail
-            kubectl apply --server-side --namespace flux-system -f "{{ $base }}/flux-instance/instance.yaml"
+            # yq, not envsubst: globals.env sets FLUX_PATH to home, and envsubst would eat `$patch`.
+            FLUX_PATH="$(yq e '.data.FLUX_PATH' "{{ $root }}/kubernetes/flux/raphael/meta/cluster-settings.yaml")"
+            [[ -n "$FLUX_PATH" && "$FLUX_PATH" != null ]] || { echo "FLUX_PATH missing from raphael cluster-settings" >&2; exit 1; }
+            FLUX_PATH="$FLUX_PATH" yq e '.spec.sync.path = strenv(FLUX_PATH)' "{{ $base }}/flux-instance/instance.yaml" \
+              | kubectl apply --server-side --namespace flux-system -f -
             kubectl --namespace flux-system wait fluxinstance/flux --for=condition=Ready --timeout=10m

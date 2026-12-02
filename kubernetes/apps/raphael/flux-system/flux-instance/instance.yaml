@@ -24,7 +24,7 @@ spec:
     interval: 1h
     url: "https://github.com/aclerici38/home-ops.git"
     ref: refs/heads/raphael-deploy
-    path: "kubernetes/flux/raphael"
+    path: "${FLUX_PATH}"
   kustomize:
     patches:
       - patch: |

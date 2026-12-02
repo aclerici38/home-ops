@@ -289,17 +289,17 @@ backend = "aqua:a8m/envsubst"
 specifiers = ["1.4.3"]
 
 [tools.envsubst."platforms.linux-arm64"]
-checksum = "md5:6d4a9e5ea75525bff5cfc44c65030c95"
+checksum = "sha256:a0fa73ec3ff689fa522252fc6f23080566918b6dd3eb84252c4adf595a98c511"
 url = "https://github.com/a8m/envsubst/releases/download/v1.4.3/envsubst-Linux-arm64"
 url_api = "https://api.github.com/repos/a8m/envsubst/releases/assets/232842613"
 
 [tools.envsubst."platforms.linux-x64"]
-checksum = "md5:f16bdc6948726c00d3d96908221464e1"
+checksum = "sha256:b6d2f0718a2de6b2108af40ded031ef664bb9e41e35a3b90864a7b436ea30650"
 url = "https://github.com/a8m/envsubst/releases/download/v1.4.3/envsubst-Linux-x86_64"
 url_api = "https://api.github.com/repos/a8m/envsubst/releases/assets/232842596"
 
 [tools.envsubst."platforms.macos-arm64"]
-checksum = "md5:d0060b1585156176354f96cd570a4cc1"
+checksum = "sha256:4a80df19bec14addab95e7bf93faee4e08094707bb160bb235ee1046f748650e"
 url = "https://github.com/a8m/envsubst/releases/download/v1.4.3/envsubst-Darwin-arm64"
 url_api = "https://api.github.com/repos/a8m/envsubst/releases/assets/232842595"
 
@@ -759,6 +759,9 @@ version = "0.81.0"
 aube = { path = ".mise/locks/npm-oxfmt/0.81.0", digest = "sha256:f5ce8443939e5c8ac1b4a53f915abd71d5b5703321dba9269e363616ccffcc10" }
 backend = "npm:oxfmt"
 specifiers = ["0.81.0"]
+
+[tools."npm:oxfmt".provenance]
+repository = "github.com/oxc-project/oxc"
 
 [[tools.python]]
 version = "3.15.2"
