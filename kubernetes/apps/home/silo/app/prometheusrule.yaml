@@ -242,8 +242,8 @@ spec:
             summary: >-
               {{ $value | humanizePercentage }} of Jellyfin-compat requests are failing
             description: >-
-              Jellyfin/Emby clients (TVs, Infuse, Findroid) are getting 5xx;
-              break down silo_jellycompat_requests_total by route.
+              Internal clients such as Seerr are getting 5xx responses from Silo.
+              Break down silo_jellycompat_requests_total by route.
           labels:
             severity: warning
 

@@ -81,7 +81,6 @@ spec:
               SILO_SHUTDOWN_DELAY: "0"
               # Settings below are locked in the admin UI
               SILO_PUBLIC_URL: https://silo.clerici.tech
-              SILO_JELLYFIN_PUBLIC_URL: https://jellyfin.clerici.tech
               SILO_LAN_DISCOVERY: "false"
               # NFS sends no inotify events
               SILO_SCANNER_REALTIME_MONITORING: "false"
@@ -238,7 +237,7 @@ spec:
           com.dashbrr.service.name: "Jellyfin"
           com.dashbrr.service.url: "http://silo.silo.svc:8096"
           com.dashbrr.service.apikey: "$${SILO_API_KEY}"
-          com.dashbrr.service.access_url: "https://jellyfin.clerici.tech"
+          com.dashbrr.service.access_url: "https://silo.clerici.tech"
         ports:
           http:
             port: *port
@@ -296,16 +295,6 @@ spec:
           - backendRefs:
               - identifier: silo
                 port: *port
-      jellyfin:
-        hostnames:
-          - jellyfin.clerici.tech
-        parentRefs:
-          - name: external
-            namespace: envoy-gateway
-        rules:
-          - backendRefs:
-              - identifier: silo
-                port: *jfPort
     networkpolicies:
       silo:
         type: cilium
@@ -324,7 +313,6 @@ spec:
             toPorts:
               - ports:
                   - {port: "8080", protocol: TCP}
-                  - {port: "8096", protocol: TCP}
           # Sonarr/Radarr webhooks, Bazarr+ item/library refresh
           - fromEndpoints:
               - matchLabels:
