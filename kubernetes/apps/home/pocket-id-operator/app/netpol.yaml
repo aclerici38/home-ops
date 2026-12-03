@@ -68,10 +68,12 @@ spec:
   ingress:
     - {}
   egress:
+    # Instances in any namespace
     - toEndpoints:
         - matchLabels:
-            app.kubernetes.io/instance: pocket-id
             app.kubernetes.io/managed-by: pocket-id-operator
+          matchExpressions:
+            - {key: 'k8s:io.kubernetes.pod.namespace', operator: Exists}
       toPorts:
         - ports:
             - {port: "1411", protocol: TCP}
