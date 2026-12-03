@@ -6,7 +6,7 @@ metadata:
   name: pocket-id
 spec:
   endpointSelector:
-    matchLabels:
+    matchLabels: &instance-pods
       app.kubernetes.io/instance: pocket-id
       app.kubernetes.io/managed-by: pocket-id-operator
   ingress:
@@ -27,12 +27,31 @@ spec:
       toPorts:
         - ports:
             - {port: "1411", protocol: TCP}
+    # Francis cluster traffic between Pocket ID replicas.
+    - fromEndpoints:
+        - matchLabels: *instance-pods
+      toPorts:
+        - ports:
+            - {port: "1414", protocol: UDP}
   egress:
-    # Client logos (selfh.st icons), Claude Code CIMD metadata, usage heartbeat
+    - toEndpoints:
+        - matchLabels: *instance-pods
+      toPorts:
+        - ports:
+            - {port: "1414", protocol: UDP}
+    # Client logos, Claude Code CIMD metadata, usage heartbeat and passkey metadata
     - toFQDNs:
         - matchName: cdn.jsdelivr.net
         - matchName: claude.ai
         - matchName: analytics.pocket-id.org
+        - matchName: c-mds.fidoalliance.org
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
+    # Pocket ID downloads and checksum-verifies its v2 database upgrade tool.
+    - toFQDNs:
+        - matchName: github.com
+        - matchName: release-assets.githubusercontent.com
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}

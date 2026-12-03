@@ -7,26 +7,31 @@ metadata:
 spec:
   interval: 1h
   maxHistory: 1
+  # chart:
+  #   kind: OCIRepository
+  #   spec:
+  #     interval: 5m
+  #     ref:
+  #       tag: 0.16.3
+  #     url: oci://ghcr.io/aclerici38/charts/pocket-id-operator
+  #     verify:
+  #       provider: cosign
+  #       matchOIDCIdentity:
+  #         - issuer: ^https://token\.actions\.githubusercontent\.com$
+  #           subject: ^https://github\.com/aclerici38/pocket-id-operator/.*$
   chart:
-    kind: OCIRepository
     spec:
-      interval: 5m
-      ref:
-        tag: 0.16.3
-      url: oci://ghcr.io/aclerici38/charts/pocket-id-operator
-      verify:
-        provider: cosign
-        matchOIDCIdentity:
-          - issuer: ^https://token\.actions\.githubusercontent\.com$
-            subject: ^https://github\.com/aclerici38/pocket-id-operator/.*$
+      chart: charts/pocket-id-operator
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: pocket-id-operator-preview
   install:
     timeout: 2m
-    remediation:
-      retries: 1
   upgrade:
-    timeout: 2m
-    remediation:
-      retries: 1
+    timeout: 5m
+  dependsOn:
+    - name: pocket-id-operator-resources
   valuesFrom:
     - kind: ConfigMap
       name: pocket-id-operator-values
@@ -38,6 +43,11 @@ spec:
         spec:
           external:
             url: https://id.clerici.tech
-            apiKeySecretRef:
-              name: pocket-id-operator
-              key: INSTANCE_API_KEY
+            clientCredentials:
+              clientID:
+                valueFrom:
+                  name: pocket-id-operator
+                  key: client_id
+              clientSecretRef:
+                name: pocket-id-operator
+                key: client_secret

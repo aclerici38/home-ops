@@ -7,55 +7,56 @@ metadata:
 spec:
   interval: 1h
   maxHistory: 1
-  chart:
-    kind: OCIRepository
-    spec:
-      interval: 5m
-      ref:
-        tag: 0.16.3
-      url: oci://ghcr.io/aclerici38/charts/pocket-id-operator
-      verify:
-        provider: cosign
-        matchOIDCIdentity:
-          - issuer: ^https://token\.actions\.githubusercontent\.com$
-            subject: ^https://github\.com/aclerici38/pocket-id-operator/.*$
   # chart:
+  #   kind: OCIRepository
   #   spec:
-  #     chart: charts/pocket-id-operator
-  #     reconcileStrategy: Revision
-  #     sourceRef:
-  #       kind: GitRepository
-  #       name: pocket-id-operator-main
+  #     interval: 5m
+  #     ref:
+  #       tag: 0.16.3
+  #     url: oci://ghcr.io/aclerici38/charts/pocket-id-operator
+  #     verify:
+  #       provider: cosign
+  #       matchOIDCIdentity:
+  #         - issuer: ^https://token\.actions\.githubusercontent\.com$
+  #           subject: ^https://github\.com/aclerici38/pocket-id-operator/.*$
+  chart:
+    spec:
+      chart: charts/pocket-id-operator
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: pocket-id-operator-preview
   install:
     timeout: 2m
-    remediation:
-      retries: 1
   upgrade:
-    timeout: 2m
-    remediation:
-      retries: 1
+    timeout: 5m
   dependsOn:
     - name: pocket-id-operator-resources
   valuesFrom:
     - kind: ConfigMap
       name: pocket-id-operator-values
       valuesKey: values.yaml
-  # home-only: the pocket-id instance, users and groups (base operator/metrics values
-  # come from the shared pocket-id-operator-values ConfigMap).
   values:
-    # operator:
-    #   image:
-    #     repository: ghcr.io/aclerici38/pocket-id-operator
-    #     tag: 470ce91-main
     pocket-id-instance:
       instance:
         enabled: true
         name: pocket-id
+        podDisruptionBudget:
+          enabled: true
         spec:
-          image: ghcr.io/pocket-id/pocket-id:v2.19.3-distroless@sha256:6a0045a89b80fa6624c091786e7be132a4dde880ca64727a6b019c056b091982
+          image: ghcr.io/pocket-id/pocket-id:next@sha256:f548da6fb1155cc977d3ce8010b873a9cbc8261b3e33bcd8f73ecb7a1d938f1f
+          replicas: 2
           podTemplate:
             spec:
               hostUsers: false
+              topologySpreadConstraints:
+                - maxSkew: 1
+                  topologyKey: kubernetes.io/hostname
+                  whenUnsatisfiable: ScheduleAnyway
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: pocket-id
+                      app.kubernetes.io/instance: pocket-id
               volumes:
                 - name: postgres-cert
                   secret:
@@ -82,7 +83,6 @@ spec:
           appUrl: https://id.clerici.tech
           cimdUrlAllowlist:
             - https://claude.ai/oauth/claude-code-client-metadata
-          hostUsers: false
           # Workload + pod; egress via the smtp-relay-clients CCNP
           labels:
             dormammu.internal/smtp-relay-client: "true"
@@ -119,10 +119,6 @@ spec:
           spec:
             locale: en
             admin: true
-            apiKeys:
-              - name: cloud
-                description: cloud cluster pocket-id-operator
-                expiresAt: "2031-01-01T00:00:00Z"
             email:
               valueFrom:
                 key: EMAIL
@@ -168,3 +164,21 @@ spec:
                 value: opencloud-users
               - key: immich_role
                 value: user
+      oidcClients:
+        - name: cloud-operator
+          spec:
+            name: Cloud Pocket ID operator
+            notes: Manages OIDC clients reconciled by the cloud cluster.
+            logo:
+              autoGenerate: false
+            clientSecretRotation:
+              enabled: true
+              interval: 168h
+            clientSecretOverlap: 24h
+            apiAccess:
+              - builtIn: true
+                clientPermissions:
+                  - apis:read
+                  - groups:read
+                  - oidc-clients:read
+                  - oidc-clients:write

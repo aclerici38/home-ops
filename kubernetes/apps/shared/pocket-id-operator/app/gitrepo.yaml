@@ -3,9 +3,10 @@
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
-  name: pocket-id-operator-main
+  name: pocket-id-operator-preview
 spec:
   interval: 5m
   ref:
     branch: main
+    commit: 73d387269e360091e1426c3400b62e94b1d96f18
   url: https://github.com/aclerici38/pocket-id-operator.git
