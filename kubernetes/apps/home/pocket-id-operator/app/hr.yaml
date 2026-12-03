@@ -4,6 +4,9 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: pocket-id-operator
+  annotations:
+    reconcile.fluxcd.io/requestedAt: "2026-12-03T06:40:52Z"
+    reconcile.fluxcd.io/resetAt: "2026-12-03T06:40:52Z"
 spec:
   interval: 1h
   maxHistory: 1
