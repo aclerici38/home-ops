@@ -17,6 +17,13 @@ logo:
   nameOverride: {{ $name }}
 clientID: {{ $clientID }}
 launchUrl: https://{{ $host }}
+{{- /* Pin to the cluster's own PocketIDInstance (home: in-cluster, cloud: external
+       to id.clerici.tech) by the labels its chart sets, so a second instance can't
+       make the operator's "exactly one" fallback fail. Override via spec.oidcClient. */}}
+instanceSelector:
+  matchLabels:
+    app.kubernetes.io/name: pocket-id
+    app.kubernetes.io/component: instance
 pkceEnabled: true
 skipConsent: {{ dig "skipConsent" true $p }}
 {{- /* A public client has no secret; the CRD rejects clientSecretOverlap on one. */}}

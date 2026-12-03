@@ -103,7 +103,8 @@
 #   external: false       # pocket-id isn't in this cluster: egress to the public
 #                         # id.clerici.tech instead of the external gateway
 #   spec:
-#     oidcClient: {}      # PocketIDOIDCClient
+#     oidcClient: {}      # PocketIDOIDCClient (instanceSelector defaults to the
+#                         # chart's pocket-id instance labels)
 #     networkPolicy: {}   # Cilium only, skipped with oidc: CiliumNetworkPolicy
 #                         # <app>-pocket-id (allow-only egress from podLabels)
 
