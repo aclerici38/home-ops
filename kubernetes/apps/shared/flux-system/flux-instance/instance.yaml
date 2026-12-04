@@ -28,6 +28,13 @@ spec:
     path: "${FLUX_PATH}"
   kustomize:
     patches:
+      - patch: |
+          - op: add
+            path: /metadata/labels/dormammu.internal~1external-gateway
+            value: "true"
+        target:
+          kind: Namespace
+          name: flux-system
       - # apiserver egress via the apiserver-clients CCNP
         patch: |
           - op: add

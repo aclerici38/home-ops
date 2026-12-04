@@ -29,6 +29,13 @@ spec:
     patches:
       - patch: |
           - op: add
+            path: /metadata/labels/dormammu.internal~1external-gateway
+            value: "true"
+        target:
+          kind: Namespace
+          name: flux-system
+      - patch: |
+          - op: add
             path: /spec/template/spec/containers/0/args/-
             value: --concurrent=20
           - op: add
