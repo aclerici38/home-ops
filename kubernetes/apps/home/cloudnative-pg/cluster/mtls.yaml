@@ -132,7 +132,6 @@ spec:
       max_prepared_statements: "200"
       client_tls_sslmode: verify-full
       server_tls_sslmode: verify-full
-      client_tls_protocols: tlsv1.3
       server_tls_protocols: tlsv1.3
     pg_hba:
       - hostssl sameuser all all cert
@@ -202,7 +201,6 @@ spec:
       server_idle_timeout: "180"
       client_tls_sslmode: verify-full
       server_tls_sslmode: verify-full
-      client_tls_protocols: tlsv1.3
       server_tls_protocols: tlsv1.3
       # pgmqtt always sends these Postgres settings when it connects, and
       # pgbouncer drops any client that sends one it doesn't track. They only

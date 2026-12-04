@@ -182,7 +182,6 @@ spec:
       # Clients must use TLS; pooler -> Postgres verifies pg18-rw's cert and name.
       client_tls_sslmode: require
       server_tls_sslmode: verify-full
-      client_tls_protocols: tlsv1.3
       server_tls_protocols: tlsv1.3
     # TLS + SCRAM only, each role to its own database.
     pg_hba:
@@ -242,7 +241,6 @@ spec:
       # Clients must use TLS; pooler -> Postgres verifies pg18-rw's cert and name.
       client_tls_sslmode: require
       server_tls_sslmode: verify-full
-      client_tls_protocols: tlsv1.3
       server_tls_protocols: tlsv1.3
     # Ahead of the operator's `host all all 0.0.0.0/0 md5` fallback, which the
     # reject makes unreachable: TLS + SCRAM only, each role to its own database.
