@@ -65,12 +65,6 @@ spec:
       podLabels:
         app.kubernetes.io/instance: immich
         app.kubernetes.io/controller: server
-      spec:
-        oidcClient:
-          secret:
-            storeClientSecret: false
-          clientSecretRotation:
-            enabled: false
       callbackUrls:
         - app.immich:///oauth-callback
       callbackPaths:

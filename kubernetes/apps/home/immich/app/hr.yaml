@@ -23,7 +23,7 @@ spec:
   install:
     timeout: 5m
   upgrade:
-    timeout: 5m
+    timeout: 15m
   dependsOn:
     - name: nfs-server
       namespace: nfs-server
@@ -62,19 +62,46 @@ spec:
           immich-server:
             image:
               repository: ghcr.io/immich-app/immich-server
-              tag: v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
+              tag: v4.0.0-rc.0@sha256:83d61f9eaa7375bebec144ec3b8ac8f4b12e06ff56c3bb52b1ee5c8b924d23fe
             env:
-              IMMICH_LOG_LEVEL: verbose
               REDIS_HOSTNAME: immich-dragonfly-db
               IMMICH_TELEMETRY_INCLUDE: all
               IMMICH_IGNORE_MOUNT_CHECK_ERRORS: true
               IMMICH_TRUSTED_PROXIES: ${CLUSTER_POD_CIDR}
               IMMICH_PROCESS_INVALID_IMAGES: true
+              IMMICH_ALLOW_SETUP: false
               DB_URL:
                 valueFrom:
                   configMapKeyRef:
                     name: immich-postgres
                     key: uri
+              IMMICH_CONFIG_LOGGING_LEVEL: verbose
+              IMMICH_CONFIG_OAUTH_ENABLED: true
+              IMMICH_CONFIG_OAUTH_ISSUER_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: immich-oidc-credentials
+                    key: discovery_url
+              IMMICH_CONFIG_OAUTH_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: immich-oidc-credentials
+                    key: client_id
+              IMMICH_CONFIG_OAUTH_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: immich-oidc-credentials
+                    key: client_secret
+              IMMICH_CONFIG_PASSWORD_LOGIN_ENABLED: false
+              IMMICH_CONFIG_PASSKEY_ENABLED: false
+              IMMICH_CONFIG_BACKUP_DATABASE_ENABLED: false
+              IMMICH_CONFIG_NEW_VERSION_CHECK_ENABLED: false
+              IMMICH_CONFIG_MACHINE_LEARNING_URLS: http://immich-ml:3003
+              IMMICH_CONFIG_FFMPEG_ACCEL: qsv
+              IMMICH_CONFIG_NOTIFICATIONS_SMTP_ENABLED: true
+              IMMICH_CONFIG_NOTIFICATIONS_SMTP_FROM: Immich <bot@clerici.tech>
+              IMMICH_CONFIG_NOTIFICATIONS_SMTP_TRANSPORT_HOST: smtp-relay.smtp-relay.svc.cluster.local
+              IMMICH_CONFIG_NOTIFICATIONS_SMTP_TRANSPORT_PORT: 25
             probes:
               liveness: &probes
                 custom: true
@@ -90,7 +117,8 @@ spec:
                     path: /api/server/ping
                     port: *port
                   periodSeconds: 5
-                  failureThreshold: 18
+                  # migrations + vector reindexing run before the API listens
+                  failureThreshold: 120
                   initialDelaySeconds: 2
                   timeoutSeconds: 1
             securityContext: &contSec
@@ -113,7 +141,7 @@ spec:
           immich-ml:
             image:
               repository: ghcr.io/immich-app/immich-machine-learning
-              tag: v3.4.1-openvino@sha256:97f60b06c5938c326d3ba416bcf24bc94d233f34554c05f3b76336f98ffd5ea9
+              tag: v4.0.0-rc.0-openvino@sha256:08f466f4dc7dbf9f64ae476054dc67a5231c75ca39e7e8a18cc9674e59ba6e23
             env:
               HF_HOME: /cache/hf
               IMMICH_LOG_LEVEL: verbose
