@@ -160,7 +160,7 @@ spec:
             url: https://s3.clerici.tech/_/health
             conditions:
               - "[STATUS] == 200"
-              - "[CERTIFICATE_EXPIRATION] > 240h"
+              - "[CERTIFICATE_EXPIRATION] > 48h"
             client:
               dns-resolver: udp://${K8S_GATEWAY_CLUSTER_IP}:53
         ports:

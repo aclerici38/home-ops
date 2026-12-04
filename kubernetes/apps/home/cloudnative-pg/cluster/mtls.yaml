@@ -41,6 +41,8 @@ metadata:
 spec:
   secretName: pg18-pooler-mtls
   secretTemplate:
+    annotations:
+      reloader.stakater.com/ignore: "true"
     labels:
       cnpg.io/reload: "true"
   dnsNames:
@@ -55,8 +57,8 @@ spec:
   usages:
     - server auth
     - digital signature
-  duration: 720h
-  renewBefore: 240h
+  duration: 160h
+  renewBefore: 72h
   privateKey:
     algorithm: ECDSA
     size: 384
@@ -130,6 +132,7 @@ spec:
       max_prepared_statements: "200"
       client_tls_sslmode: verify-full
       server_tls_sslmode: verify-full
+      client_tls_protocols: tlsv1.3
       server_tls_protocols: tlsv1.3
     pg_hba:
       - hostssl sameuser all all cert
@@ -199,6 +202,7 @@ spec:
       server_idle_timeout: "180"
       client_tls_sslmode: verify-full
       server_tls_sslmode: verify-full
+      client_tls_protocols: tlsv1.3
       server_tls_protocols: tlsv1.3
       # pgmqtt always sends these Postgres settings when it connects, and
       # pgbouncer drops any client that sends one it doesn't track. They only

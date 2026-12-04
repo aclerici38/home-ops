@@ -40,8 +40,8 @@ metadata:
   name: opencloud-idm-ldaps
 spec:
   secretName: opencloud-idm-ldaps
-  duration: 8760h # 1y
-  renewBefore: 720h # 30d
+  duration: 160h
+  renewBefore: 72h
   issuerRef:
     name: opencloud-ldap-ca
     kind: Issuer
@@ -52,5 +52,5 @@ spec:
     - opencloud-idm.opencloud.svc.cluster.local
   privateKey:
     algorithm: ECDSA
-    size: 256
+    size: 384
     rotationPolicy: Always

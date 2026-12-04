@@ -5,6 +5,7 @@ kind: Namespace
 metadata:
   name: opencloud
   labels:
+    dormammu.internal/external-gateway: "true"
     kustomize.toolkit.fluxcd.io/prune: disabled
     # Collabora (CODE) requires seccompProfile=Unconfined
     pod-security.kubernetes.io/enforce: privileged

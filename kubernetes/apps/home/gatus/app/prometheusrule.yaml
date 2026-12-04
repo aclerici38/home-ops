@@ -28,12 +28,11 @@ spec:
               The {{ $labels.group }} {{ $labels.name }} endpoint has a public DNS record
           labels:
             severity: critical
-        # The cert actually served, seen from outside: cloud's gateway and its
-        # directly-served certs. Home's own routes (external group) are watched
-        # from cloud instead of once per route here.
+        # Warn with 48 hours remaining, after renewal starts at 72 hours.
+        # Cloud monitors home's own externally served certificate.
         - alert: GatusCertificateExpiringSoon
           expr: |-
-            gatus_results_certificate_expiration_seconds{group!="external"} < 14 * 86400
+            gatus_results_certificate_expiration_seconds{group!="external"} < 2 * 86400
           for: 1h
           annotations:
             summary: >-

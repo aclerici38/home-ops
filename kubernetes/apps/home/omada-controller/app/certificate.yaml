@@ -7,10 +7,12 @@ metadata:
 spec:
   secretName: omada-controller-tls
   issuerRef:
-    name: letsencrypt-production
+    name: letsencrypt-shortlived
     kind: ClusterIssuer
-  commonName: omada-controller.clerici.tech
   dnsNames:
     - omada-controller.clerici.tech
+  renewBefore: 72h
   privateKey:
+    algorithm: ECDSA
+    size: 384
     rotationPolicy: Always

@@ -10,8 +10,9 @@ spec:
     - vps.clerici.tech
   issuerRef:
     kind: ClusterIssuer
-    name: letsencrypt-production
+    name: letsencrypt-shortlived
+  renewBefore: 72h
   privateKey:
     algorithm: ECDSA
-    size: 256
+    size: 384
     rotationPolicy: Always

@@ -5,10 +5,12 @@ kind: ClientTrafficPolicy
 metadata:
   name: client-traffic-policy
 spec:
-  # A Gateway accepts only one ClientTrafficPolicy; a second is marked
-  # Conflicted, so every downstream setting belongs in this one.
   targetSelectors:
     - kind: Gateway
+  tls:
+    minVersion: "1.3"
+    ecdhCurves:
+      - X25519MLKEM768
   proxyProtocol:
     # Towonel sends PROXY, LAN clients do not.
     optional: true
@@ -28,6 +30,8 @@ spec:
       set:
         - name: X-Robots-Tag
           value: "noindex, nofollow, noarchive, nosnippet, noimageindex"
+        - name: Strict-Transport-Security
+          value: max-age=86400
   http2:
     onInvalidMessage: TerminateStream
   connection:

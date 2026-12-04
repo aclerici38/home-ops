@@ -95,6 +95,7 @@ spec:
       - name: vchord
       - name: postgis
     parameters:
+      ssl_groups: "X25519MLKEM768:X25519:prime256v1"
       shared_buffers: 1GB
       work_mem: 16MB
       maintenance_work_mem: 256MB
@@ -181,6 +182,7 @@ spec:
       # Clients must use TLS; pooler -> Postgres verifies pg18-rw's cert and name.
       client_tls_sslmode: require
       server_tls_sslmode: verify-full
+      client_tls_protocols: tlsv1.3
       server_tls_protocols: tlsv1.3
     # TLS + SCRAM only, each role to its own database.
     pg_hba:
@@ -240,6 +242,7 @@ spec:
       # Clients must use TLS; pooler -> Postgres verifies pg18-rw's cert and name.
       client_tls_sslmode: require
       server_tls_sslmode: verify-full
+      client_tls_protocols: tlsv1.3
       server_tls_protocols: tlsv1.3
     # Ahead of the operator's `host all all 0.0.0.0/0 md5` fallback, which the
     # reject makes unreachable: TLS + SCRAM only, each role to its own database.

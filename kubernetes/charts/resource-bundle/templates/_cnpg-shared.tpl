@@ -156,8 +156,8 @@ commonName: {{ $i.role }}
 usages:
   - client auth
   - digital signature
-duration: 720h
-renewBefore: 240h
+duration: 160h
+renewBefore: 72h
 privateKey:
   algorithm: ECDSA
   size: 384

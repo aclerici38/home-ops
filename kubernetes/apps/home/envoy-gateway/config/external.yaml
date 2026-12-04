@@ -34,7 +34,10 @@ spec:
       hostname: "*.clerici.tech"
       allowedRoutes:
         namespaces:
-          from: All
+          from: Selector
+          selector:
+            matchLabels:
+              dormammu.internal/external-gateway: "true"
       tls:
         certificateRefs:
           - kind: Secret

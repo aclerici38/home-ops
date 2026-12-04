@@ -7,10 +7,12 @@ metadata:
 spec:
   secretName: blocky-tls
   issuerRef:
-    name: letsencrypt-production
+    name: letsencrypt-shortlived
     kind: ClusterIssuer
-  commonName: dot.clerici.tech
   dnsNames:
     - dot.clerici.tech
+  renewBefore: 72h
   privateKey:
+    algorithm: ECDSA
+    size: 384
     rotationPolicy: Always

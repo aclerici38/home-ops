@@ -5,6 +5,7 @@ kind: Namespace
 metadata:
   name: towonel-node
   labels:
+    dormammu.internal/external-gateway: "true"
     kustomize.toolkit.fluxcd.io/prune: disabled
     pod-security.kubernetes.io/enforce: privileged
     pod-security.kubernetes.io/audit: privileged

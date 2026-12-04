@@ -7,12 +7,12 @@ metadata:
 spec:
   secretName: versitygw-tls
   issuerRef:
-    name: letsencrypt-production
+    name: letsencrypt-shortlived
     kind: ClusterIssuer
-  commonName: s3.clerici.tech
   dnsNames:
     - s3.clerici.tech
+  renewBefore: 72h
   privateKey:
     algorithm: ECDSA
-    size: 256
+    size: 384
     rotationPolicy: Always

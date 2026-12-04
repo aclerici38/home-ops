@@ -49,7 +49,7 @@ spec:
               start_time: "%START_TIME%"
               authority: "%REQ(:AUTHORITY)%"
               method: "%REQ(:METHOD)%"
-              path: "%REQ(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+              path: "%PATH(NQ:ORIG_OR_PATH)%"
               protocol: "%PROTOCOL%"
               response_code: "%RESPONSE_CODE%"
               response_code_details: "%RESPONSE_CODE_DETAILS%"

@@ -27,6 +27,8 @@ spec:
     controllers:
       iroh-relay:
         type: daemonset
+        annotations:
+          secrets.exclude.reloader.stakater.com/reload: iroh-relay-tls
         pod:
           # The relay needs a routable address; bind the node's host network so
           # agents/edges can reach :8444 (TCP) and :7842 (UDP) directly.
