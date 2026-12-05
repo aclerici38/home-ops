@@ -59,11 +59,14 @@ spec:
               class error
           - name: prometheus
             parameters: 0.0.0.0:9153
+          # Authoritative for cluster reverse zones only, so pod IPs outside any Service
+          # get NXDOMAIN instead of falling through to forward's except (SERVFAIL)
           - name: kubernetes
-            parameters: cluster.local in-addr.arpa ip6.arpa
+            parameters: >-
+              cluster.local 16.172.in-addr.arpa 17.172.in-addr.arpa
+              0.1.8.4.7.1.d.f.3.d.6.f.d.f.ip6.arpa 0.0.0.2.8.4.7.1.d.f.3.d.6.f.d.f.ip6.arpa
             configBlock: |-
               pods verified
-              fallthrough in-addr.arpa ip6.arpa
           # Enable ECS so blocky gets the client's ip as source instead of coredns
           # Disabled: the rewrite adds a 4096-byte OPT to non-EDNS queries, so CoreDNS
           # sends >512B uncompressed replies that musl/Cilium-proxy clients can't read
