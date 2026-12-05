@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/0xERR0R/blocky/refs/tags/v0.37.0/docs/config.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/0xERR0R/blocky/refs/tags/v0.38.0/docs/config.schema.json
 caching:
   minTime: 2m
   maxTime: 1h
@@ -26,6 +26,9 @@ ports:
   dns: 53
   tls: 853
   http: 4000
+# DoH arrives via envoy; without this every DoH client is the envoy pod (ads-strict)
+trustedProxies:
+  - ${CLUSTER_POD_CIDR}
 
 prometheus:
   enable: true
@@ -36,6 +39,12 @@ pprof:
 # In-memory rolling 24h stats served at /api/stats
 statistics:
   enable: true
+
+# Firefox canary: NOERROR without A/AAAA keeps Firefox's default DoH off
+customDNS:
+  zone: |
+    $ORIGIN use-application-dns.net.
+    @ 3600 TXT "blocky"
 
 conditional:
   fallbackUpstream: false

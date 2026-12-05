@@ -57,7 +57,7 @@ spec:
           blocky:
             image:
               repository: ghcr.io/0xerr0r/blocky
-              tag: v0.37.0@sha256:d9b6344d7c8f3fe577a47bc97b523faa116f7ea8a8901bfaf800a4dbdce64c96
+              tag: v0.38.0@sha256:04a5467be7b950b04e0070a50bf6d5e8b701f60ca58dc5753f514390dc884092
             env:
               PGCONNECT_TIMEOUT: 10
               PGSSLMODE: verify-full
@@ -141,15 +141,11 @@ spec:
         endpoints:
           - port: http
     route:
-      blocky-DOH:
-        annotations:
-          # google.com base64
-          gatus.home-operations.com/endpoint: |-
-            url: https://dns.clerici.tech/dns-query?dns=AAABAAABAAAAAAAABmdvb2dsZQNjb20AAAEAAQ
+      blocky-doh:
         hostnames:
           - dns.clerici.tech
         parentRefs:
-          - name: external
+          - name: internal
             namespace: envoy-gateway
         rules:
           - matches:
@@ -174,11 +170,11 @@ spec:
                   - {port: "53", protocol: UDP}
                   - {port: "53", protocol: TCP}
                   - {port: "853", protocol: TCP}
-          # DoH via the Route, and blocky-ui's API calls
+          # DoH via the internal Route, and blocky-ui's API calls
           - fromEndpoints:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: envoy-gateway
-                  gateway.envoyproxy.io/owning-gateway-name: external
+                  gateway.envoyproxy.io/owning-gateway-name: internal
               - matchLabels:
                   app.kubernetes.io/instance: blocky-ui
             toPorts:
