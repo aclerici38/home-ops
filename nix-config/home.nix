@@ -92,6 +92,14 @@ in
       t = "talosctl";
     };
 
+    # Old mise can't finish a lock bump in one run: install the pinned build first.
+    functions.mise-install = ''
+      command mise install aqua:jdx/mise; or return
+      set -l m (command mise where aqua:jdx/mise)/mise/bin/mise
+      $m activate fish | source
+      $m install $argv
+    '';
+
     shellAbbrs = {
       drs = "sudo ${rebuild} switch --flake ~/home-ops/nix-config";
     };

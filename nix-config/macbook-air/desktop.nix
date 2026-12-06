@@ -77,9 +77,25 @@
   home-manager.users.anthony = {
     programs.ssh.settings."*".IdentityAgent = "~/.1password/agent.sock";
     programs.git.signing.signer = lib.getExe' config.programs._1password-gui.package "op-ssh-sign";
+
+    # Ghostty as XFCE's default terminal (panel, Ctrl+Alt+T); XFCE ships no helper for it.
+    xdg.dataFile."xfce4/helpers/ghostty.desktop".text = ''
+      [Desktop Entry]
+      Version=1.0
+      Type=X-XFCE-Helper
+      Icon=com.mitchellh.ghostty
+      Name=Ghostty
+      StartupNotify=false
+      X-XFCE-Binaries=ghostty;
+      X-XFCE-Category=TerminalEmulator
+      X-XFCE-Commands=%B;
+      X-XFCE-CommandsWithParameter=%B -e %s;
+    '';
+    xdg.configFile."xfce4/helpers.rc".text = "TerminalEmulator=ghostty\n";
   };
 
   environment.systemPackages = with pkgs; [
+    ghostty
     thunderbird
     zed-editor
     networkmanagerapplet
