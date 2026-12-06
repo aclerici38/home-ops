@@ -15,6 +15,9 @@ data:
           app.kubernetes.io/component: crds-upgrade
           dormammu.internal/apiserver-client: "true"
     cleanPrometheusOperatorObjectNames: true
+    defaultRules:
+      disabled:
+        KubeHpaMaxedOut: true # replaced in prometheusrule.yaml
     alertmanager:
       enabled: true
       ingress:

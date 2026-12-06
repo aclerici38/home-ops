@@ -22,3 +22,25 @@ spec:
           expr: count(time() - container_last_seen{image=~"(docker.io).*",container!=""} < 30) > 100
           labels:
             severity: critical
+    - name: hpa
+      rules:
+        # Upstream rule minus scale-to-zero gates, where "maxed out" just means "on"
+        - alert: KubeHpaMaxedOut
+          annotations:
+            summary: HPA {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }} has been running at max replicas for longer than 15 minutes.
+          expr: |-
+            (
+              kube_horizontalpodautoscaler_status_current_replicas{job="kube-state-metrics"}
+                ==
+              kube_horizontalpodautoscaler_spec_max_replicas{job="kube-state-metrics"}
+            )
+            and on (namespace, horizontalpodautoscaler, cluster) (
+              kube_horizontalpodautoscaler_spec_max_replicas{job="kube-state-metrics"}
+                !=
+              kube_horizontalpodautoscaler_spec_min_replicas{job="kube-state-metrics"}
+            )
+            and on (namespace, horizontalpodautoscaler, cluster)
+              kube_horizontalpodautoscaler_spec_min_replicas{job="kube-state-metrics"} > 0
+          for: 15m
+          labels:
+            severity: warning
