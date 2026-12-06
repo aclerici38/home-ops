@@ -50,19 +50,19 @@ spec:
             image: &image
               repository: ghcr.io/getpaseo/paseo
               tag: 0.19.2@sha256:59b50665006dfd3d2bebfdf82211650bb70a22eaa74e8b8fd505371e21661851
-            # Copy the repo's mise config to the default global path (writable, so mise
-            # can relock it), refreshed every start to pick up bumps; works without a checkout
+            # mise config from the configmap (reloader rolls on change); sidecar locks from main
             command:
               - sh
               - -c
               - |
-                mkdir -p /home/paseo/.config/mise
-                cp /etc/home-ops/.mise.toml /home/paseo/.config/mise/config.toml
-                cp /etc/home-ops/mise.lock /home/paseo/.config/mise/mise.lock
+                c=/home/paseo/.config/mise d=$(mktemp -d) && mkdir -p $c && cp /etc/home-ops/.mise.toml /etc/home-ops/mise.lock $c &&
+                git clone -q --bare --depth 1 --filter=blob:none https://github.com/aclerici38/home-ops $d &&
+                git --git-dir=$d --work-tree=$c checkout HEAD -- .mise &&
                 exec /opt/mise/bin/mise install claude-code codex gh
             env:
               <<: &mise
                 KUBE_VERSION: ${KUBE_VERSION}
+                MISE_GLOBAL_CONFIG_FILE: /home/paseo/.config/mise/.mise.toml
                 MISE_TRUSTED_CONFIG_PATHS: /workspace
                 # Image ships node; mise comes from the image volume
                 MISE_DISABLE_TOOLS: node,aqua:jdx/mise
