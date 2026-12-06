@@ -58,7 +58,8 @@ spec:
                 c=/home/paseo/.config/mise d=$(mktemp -d) && mkdir -p $c && cp /etc/home-ops/.mise.toml /etc/home-ops/mise.lock $c &&
                 git clone -q --bare --depth 1 --filter=blob:none https://github.com/aclerici38/home-ops $d &&
                 git --git-dir=$d --work-tree=$c checkout HEAD -- .mise &&
-                exec /opt/mise/bin/mise install claude-code codex gh
+                /opt/mise/bin/mise install claude-code codex gh &&
+                { /opt/mise/bin/mise prune -y || true; }
             env:
               <<: &mise
                 KUBE_VERSION: ${KUBE_VERSION}
@@ -87,6 +88,7 @@ spec:
               PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/mise/bin:/home/paseo/.local/share/mise/shims
               SHELL: /bin/bash
               KUBECONFIG: /etc/kube/config
+              GOCACHE: /tmp/go-build
               PASEO_HOSTNAMES: paseo.clerici.tech
               PASEO_TRUSTED_PROXIES: ${CLUSTER_POD_CIDR},${CLUSTER_POD_CIDR_V6}
               PASEO_RELAY_ENABLED: false
