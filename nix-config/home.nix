@@ -92,10 +92,10 @@ in
       t = "talosctl";
     };
 
-    # Old mise can't finish a lock bump in one run: install the pinned build first.
+    # Install the pinned mise first; skip the lock there since an older mise may not read it.
     functions.mise-install = ''
-      command mise install aqua:jdx/mise; or return
-      set -l m (command mise where aqua:jdx/mise)/mise/bin/mise
+      MISE_LOCKFILE=false command mise install aqua:jdx/mise; or return
+      set -l m (MISE_LOCKFILE=false command mise where aqua:jdx/mise)/mise/bin/mise
       $m activate fish | source
       $m install $argv
     '';
