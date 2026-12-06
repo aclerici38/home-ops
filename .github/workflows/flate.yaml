@@ -58,8 +58,9 @@ jobs:
       - name: Run flate test
         run: flate test all --path ./kubernetes/flux/${{ matrix.cluster }}
 
+      # flate >=0.8.1 changed-only diff can't resolve dependsOn into sibling Kustomizations (home); re-enable on fix
       - name: Check new images have linux/${{ matrix.arch }}
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && matrix.cluster != 'home'
         shell: bash
         env:
           ARCH: ${{ matrix.arch }}
