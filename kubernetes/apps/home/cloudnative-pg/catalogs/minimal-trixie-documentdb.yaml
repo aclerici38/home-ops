@@ -11,7 +11,7 @@ spec:
   images:
     # DocumentDB doesn't immediately support new postgres versions apparently
     - major: 18
-      image: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie@sha256:b98ae0b74a12f20ccff32219be0e33fdd35c7e2e8e73c8bff9173f1128e167d1
+      image: ghcr.io/cloudnative-pg/postgresql:19.0-minimal-trixie@sha256:e0e62f175db53e4aa6b019b83c3999bb3db6ff04feb9325b7e311b59873c0c23
       extensions:
         - name: pgvector
           image:
