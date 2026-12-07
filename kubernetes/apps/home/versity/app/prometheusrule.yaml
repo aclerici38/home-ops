@@ -56,6 +56,20 @@ spec:
           labels:
             severity: warning
 
+        # Other 4xx have a zero baseline; they mean a client and the gateway disagree on
+        # S3 semantics (e.g. v1.12's per-action body limits, conditional headers).
+        - alert: VersityClientErrors
+          expr: |-
+            sum by (action, status) (
+              increase(versitygw_failed_count{job="versity", status=~"4..", status!~"403|404"}[1h])
+            ) > 0
+          annotations:
+            summary: >-
+              versity rejected {{ $value | humanize }} {{ $labels.action }} requests with
+              {{ $labels.status }} in the last hour — check the access log for the client.
+          labels:
+            severity: warning
+
         # CNPG archives a WAL segment at least every archive_timeout (5m default) to
         # s3://cnpg, making it the only guaranteed continuous writer. No objects landing
         # there for an hour means either archiving or the gateway's write path broke.
