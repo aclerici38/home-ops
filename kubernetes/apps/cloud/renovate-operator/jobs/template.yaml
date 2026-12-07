@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/renovate-operator/7.0.0/renovatejobtemplate_v1alpha1.json
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/renovate-operator/7.1.0/renovatejobtemplate_v1alpha1.json
 apiVersion: renovate-operator.mogenius.com/v1alpha1
 kind: RenovateJobTemplate
 metadata:
@@ -53,7 +53,7 @@ spec:
         secretKeyRef:
           name: renovate-operator
           key: DOCKERHUB_TOKEN
-  image: ghcr.io/renovatebot/renovate:45.16.2-full@sha256:4cf6bde23fbd495b0ad2cf10675aba1122ca66a7a09ea144e68279cef3aacb9e
+  image: ghcr.io/renovatebot/renovate:45.20.0-full@sha256:726a689e22d944036d94cc7664af81724b2151acb5bf85201cb6a21e591c1bea
   parallelism: 1
   scratchVolume:
     medium: Memory
