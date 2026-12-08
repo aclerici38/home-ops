@@ -11,6 +11,8 @@ spec:
     minVersion: "1.3"
     ecdhCurves:
       - X25519MLKEM768
+      # towonel-agent lacks ML-KEM
+      - X25519
   proxyProtocol:
     # Towonel sends PROXY, LAN clients do not.
     optional: true
