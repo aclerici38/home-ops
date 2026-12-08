@@ -39,6 +39,14 @@ spec:
       toPorts:
         - ports:
             - {port: "1414", protocol: UDP}
+    # external Gateway
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway
+            gateway.envoyproxy.io/owning-gateway-name: external
+      toPorts:
+        - ports:
+            - {port: "10443", protocol: TCP}
     # Client logos, Claude Code CIMD metadata, usage heartbeat and passkey metadata
     - toFQDNs:
         - matchName: cdn.jsdelivr.net
