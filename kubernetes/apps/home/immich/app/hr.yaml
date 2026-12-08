@@ -62,7 +62,7 @@ spec:
           immich-server:
             image:
               repository: ghcr.io/immich-app/immich-server
-              tag: v4.0.0-rc.0@sha256:83d61f9eaa7375bebec144ec3b8ac8f4b12e06ff56c3bb52b1ee5c8b924d23fe
+              tag: v4.0.0-rc.1@sha256:a03e4eee4f0134f97f16e2b9e2a5e8bea8ba391559675f257e8610c285ac0ff3
             env:
               REDIS_HOSTNAME: immich-dragonfly-db
               IMMICH_TELEMETRY_INCLUDE: all
@@ -141,7 +141,7 @@ spec:
           immich-ml:
             image:
               repository: ghcr.io/immich-app/immich-machine-learning
-              tag: v4.0.0-rc.0-openvino@sha256:08f466f4dc7dbf9f64ae476054dc67a5231c75ca39e7e8a18cc9674e59ba6e23
+              tag: v4.0.0-rc.1-openvino@sha256:f54cca7167d78157beaca3549aa0553a3d522f1d4ee0c86f4fc9d0f7163eecb4
             env:
               HF_HOME: /cache/hf
               IMMICH_LOG_LEVEL: verbose
