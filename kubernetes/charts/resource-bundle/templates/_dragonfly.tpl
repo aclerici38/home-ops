@@ -1,7 +1,7 @@
 {{- /* Own YAML line so the renovate regex manager sees a bare quoted tag. */ -}}
 {{- define "resources.dragonfly.image" -}}
 # renovate: datasource=docker depName=ghcr.io/dragonflydb/dragonfly
-tag: "v2.1.0@sha256:94891bb22ce2fb0f7a5a3ff1bb3b2fbbc5830e2523293e47723d87fa3e5b1184"
+tag: "v2.2.0@sha256:563b19c32763003629516770f6123fbd04b18eaa4946d24f51394a9239652dfa"
 {{- end -}}
 
 {{- define "resources.dragonfly.spec" -}}
