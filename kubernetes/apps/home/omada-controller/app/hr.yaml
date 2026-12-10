@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.1/helmrelease_v2.json
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -52,7 +52,7 @@ spec:
     image:
       repository: mirror.gcr.io/mbentley/omada-controller
       pullPolicy: IfNotPresent
-      tag: 6.3.0.112-openj9@sha256:6b0af3c4a1a156aec5f73c39ae1b22feefea21ea5368ae6052c80ca522520988
+      tag: 6.3.0.112-openj9@sha256:39535d8ec6a5098a620472058cc267b38a75da0fe0dcf10e8bc663c09ccf36d7
     serviceAccount:
       create: false
     config:

@@ -33,7 +33,7 @@ spec:
         name: kube-root-ca.crt
     hostname: kubernetes.default.svc
 ---
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/envoy-gateway/1.10.0/securitypolicy_v1alpha1.json
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/envoy-gateway/1.10.1/securitypolicy_v1alpha1.json
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
@@ -54,7 +54,7 @@ spec:
         remoteJWKS:
           uri: https://id.clerici.tech/.well-known/jwks.json
 ---
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/envoy-gateway/1.10.0/backendtrafficpolicy_v1alpha1.json
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/envoy-gateway/1.10.1/backendtrafficpolicy_v1alpha1.json
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
 metadata:

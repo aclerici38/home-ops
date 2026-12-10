@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.1/helmrelease_v2.json?values=app-template/5.4.0
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json?values=app-template/5.4.0
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -46,7 +46,7 @@ spec:
           tududi:
             image:
               repository: mirror.gcr.io/chrisvel/tududi
-              tag: 2.1.6@sha256:45bfc09171664b21d7f62f15a1260214c258f980e2e32b785e506618178200c8
+              tag: 2.1.7@sha256:92b54a524f1d1bbd14f15b426246ce5f6c78c9fa56684c35c0276bc204a5333d
             # docker-entrypoint.sh only exists to chown /app and su-exec down; it
             # needs root, so skip straight to the start script it would exec.
             command:

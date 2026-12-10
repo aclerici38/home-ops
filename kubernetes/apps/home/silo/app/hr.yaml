@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.1/helmrelease_v2.json?values=app-template/5.4.0
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json?values=app-template/5.4.0
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -66,7 +66,7 @@ spec:
           silo:
             image: &image
               repository: ghcr.io/silo-server/silo-server
-              tag: latest@sha256:0915961ff24164e5017696e21eefe966906ab93903468b8ddb84b25fa3f8bdfe
+              tag: latest@sha256:090fd8e818db87dc7cf06e2054efa2f0ea667a5290f1fdf21448a71135685a68
             # Skip s6 /init
             command: &command
               - silo
