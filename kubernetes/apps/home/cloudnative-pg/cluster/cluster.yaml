@@ -134,6 +134,131 @@ spec:
         # pg_upgrade resets the system ID and timeline; keep the pg18 archive separate
         serverName: pg19
 ---
+# Successor to pg18 under a version-agnostic name. Follows pg18's archive until
+# promoted at cutover (replica.enabled: false). The password poolers are not
+# carried over (no app used them).
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cloudnative-pg/0.30.0/cluster_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgres
+spec:
+  instances: 3
+  # Instance pods + Jobs: instance manager and barman sidecar use the apiserver
+  inheritedMetadata:
+    labels:
+      dormammu.internal/apiserver-client: "true"
+  primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: switchover
+  # Default 3600s: the final WAL archive hangs forever when versity (bonds-local) is drained alongside the primary
+  switchoverDelay: 120
+  # Pooler min_pool_size conns never close, so smart shutdown just refused new logins for 180s before going fast anyway
+  smartShutdownTimeout: 0
+  enablePDB: true
+  affinity:
+    podAntiAffinityType: preferred
+    nodeSelector:
+      storage.openebs.io/hostpath: "true"
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ClusterImageCatalog
+    major: 19
+    name: postgresql-minimal-trixie
+  # Requests only (Burstable): without them the instances are BestEffort and evicted first
+  resources:
+    requests: {cpu: 250m, memory: 3Gi}
+  resourcesUpdateStrategy: inPlace
+  storage:
+    size: 80Gi
+    storageClass: openebs-hostpath
+  # `kubectl cnpg psql` uses the local socket (peer auth)
+  enableSuperuserAccess: false
+  bootstrap:
+    recovery:
+      source: pg18
+  replica:
+    enabled: true
+    source: pg18
+  externalClusters:
+    - name: pg18
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: pg18
+          serverName: pg19
+  # Resolved to pod IPs for the $${podselector:NAME} pg_hba addresses
+  podSelectorRefs:
+    - name: mtls-poolers
+      selector:
+        matchLabels:
+          cnpg.io/cluster: postgres
+          cnpg.io/podRole: pooler
+        matchExpressions:
+          - key: cnpg.io/poolerName
+            operator: In
+            values:
+              - postgres-pooler-mtls-rw
+              - postgres-pooler-mtls-session-rw
+  postgresql:
+    # Only the mTLS pooler pods, only TLS, each role only to the database named
+    # after it: cert as pgbouncer_mtls (auth_query in `postgres`), acting for
+    # +cert_apps members via the "mtls" ident map. No passwords.
+    pg_hba:
+      - hostssl postgres pgbouncer_mtls $${podselector:mtls-poolers} cert
+      - hostssl sameuser +cert_apps $${podselector:mtls-poolers} cert map=mtls
+      # Read-only roles on another app's database (resource-bundle cnpg.readers).
+      - hostssl blocky blocky-grafana $${podselector:mtls-poolers} cert map=mtls
+      - hostssl blocky blocky-ui $${podselector:mtls-poolers} cert map=mtls
+      - host all all all reject
+    pg_ident:
+      - mtls pgbouncer_mtls +cert_apps
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: preferred
+      failoverQuorum: true
+    shared_preload_libraries:
+      - vchord.so
+    extensions:
+      - name: pgvector
+      - name: vchord
+      - name: postgis
+    parameters:
+      ssl_groups: "X25519MLKEM768:X25519:prime256v1"
+      shared_buffers: 1GB
+      work_mem: 16MB
+      maintenance_work_mem: 256MB
+      effective_cache_size: 3GB
+      wal_buffers: 32MB
+      checkpoint_timeout: 10min
+      max_wal_size: 8GB
+      min_wal_size: 2GB
+      max_slot_wal_keep_size: 20GB
+      checkpoint_completion_target: "0.9"
+      wal_keep_size: 8GB
+      wal_sender_timeout: 60s
+      wal_receiver_timeout: 60s
+      max_connections: "400"
+      log_min_duration_statement: "500"
+      log_checkpoints: "on"
+      log_autovacuum_min_duration: "250"
+      log_temp_files: 128MB
+      log_lock_waits: "on"
+      log_connections: "on"
+      log_disconnections: "on"
+      autovacuum_vacuum_cost_limit: "2000"
+      autovacuum_max_workers: "4"
+      autovacuum_naptime: 20s
+      wal_compression: zstd
+      random_page_cost: "1.1"
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      enabled: true
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: postgres
+        serverName: postgres
+---
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cloudnative-pg/0.30.0/pooler_v1.json
 apiVersion: postgresql.cnpg.io/v1
 kind: Pooler

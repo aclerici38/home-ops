@@ -20,6 +20,28 @@ spec:
     resources:
       requests: {cpu: 20m, memory: 256Mi}
 ---
+# Same bucket as pg18; the Cluster's serverName keeps the archives apart.
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/plugin-barman-cloud/0.9.0/objectstore_v1.json
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: postgres
+spec:
+  retentionPolicy: 14d
+  configuration:
+    # gzip pins one core for the whole backup; immediateCheckpoint skips the spread checkpoint wait
+    data: {compression: zstd, jobs: 8, immediateCheckpoint: true}
+    wal: {compression: zstd, maxParallel: 12}
+    destinationPath: s3://cnpg
+    endpointURL: https://s3.clerici.tech
+    historyTags: {keepHistory: "true"}
+    s3Credentials:
+      accessKeyId: {name: cloudnative-pg, key: versity-access-key-id}
+      secretAccessKey: {name: cloudnative-pg, key: versity-secret-access-key}
+  instanceSidecarConfiguration:
+    resources:
+      requests: {cpu: 20m, memory: 256Mi}
+---
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cloudnative-pg/0.30.0/scheduledbackup_v1.json
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
@@ -48,6 +70,21 @@ spec:
   selector:
     matchLabels:
       cnpg.io/cluster: pg18
+      cnpg.io/podRole: instance
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/monitoring.coreos.com/podmonitor_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: postgres
+  labels:
+    cnpg.io/cluster: postgres
+spec:
+  podMetricsEndpoints:
+    - port: metrics
+  selector:
+    matchLabels:
+      cnpg.io/cluster: postgres
       cnpg.io/podRole: instance
 ---
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/monitoring.coreos.com/podmonitor_v1.json
