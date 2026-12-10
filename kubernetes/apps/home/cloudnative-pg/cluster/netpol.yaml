@@ -5,7 +5,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: pg18
 spec:
-  # Instances plus the cluster's join/recovery Jobs. Postgres is reachable only
+  # Instances plus the cluster's Jobs (major upgrade). Postgres is reachable only
   # from the poolers, the operator and the cluster's own pods.
   endpointSelector:
     matchLabels:

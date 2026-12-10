@@ -32,11 +32,12 @@ databaseRoleReclaimPolicy: retain
 {{- if $i.mtls }}{{ $in = append $in "cert_apps" }}{{ end }}
 {{- /* Readers: SELECT everywhere, fenced to one database by pg_hba. */}}
 {{- if $i.readOnly }}{{ $in = append $in "pg_read_all_data" }}{{ end }}
+password:
 {{- if $i.mtls }}
-disablePassword: true
+  mode: setNull
 {{- else }}
-passwordSecret:
-  name: {{ include "resources.app" . }}-role
+  mode: secret
+  secret: {{ include "resources.app" . }}-role
 {{- end }}
 {{- with $in }}
 inRoles:
@@ -51,6 +52,17 @@ owner: {{ $i.role }}
 cluster:
   name: {{ $i.cluster }}
 databaseReclaimPolicy: retain
+{{- /* CNPG 1.31 only closes databases it creates; this closes existing ones too. */}}
+permissions:
+  connect:
+    - name: cnpg_metrics_exporter
+      type: grant
+    {{- range dig "readers" list .Values.cnpg }}
+    - name: {{ .name }}
+      type: grant
+    {{- end }}
+    - name: public
+      type: revoke
 {{- end -}}
 
 {{- define "resources.cnpgShared.roleSecretSpec" -}}

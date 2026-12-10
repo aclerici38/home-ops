@@ -16,6 +16,8 @@ inheritedMetadata:
     dormammu.internal/apiserver-client: "true"
 primaryUpdateStrategy: unsupervised
 primaryUpdateMethod: {{ ternary "restart" "switchover" $single }}
+# Explicit: clusters created before CNPG 1.31 stored the old 180s default
+smartShutdownTimeout: 0
 enablePDB: {{ not $single }}
 imageCatalogRef:
   apiGroup: postgresql.cnpg.io
@@ -25,6 +27,7 @@ imageCatalogRef:
 # Requests only (Burstable): without them the instances are BestEffort and evicted first
 resources:
   requests: {cpu: 100m, memory: 1Gi}
+resourcesUpdateStrategy: inPlace
 storage:
   size: 2Gi
   storageClass: openebs-hostpath

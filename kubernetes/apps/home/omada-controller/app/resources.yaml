@@ -73,15 +73,32 @@ spec:
               documentdb.enableBypassDocumentValidation: "true"
               documentdb.enableUserCrud: "true"
               documentdb.maxUserLimit: "100"
-        # The metrics exporter (cnpg_metrics_exporter, non-superuser since
-        # CVE-2026-44477) fails every default metric query in this db:
-        # documentdb's planner hooks resolve their own functions/operators as
-        # the calling role on every query, which needs schema USAGE. The CRDs
-        # can't express grants; applied once by hand on the primary (persists
-        # in the catalog and in backups, replicates to standbys):
-        #   GRANT USAGE ON SCHEMA documentdb_core, documentdb_api_internal,
-        #     documentdb_api_catalog, documentdb_api TO cnpg_metrics_exporter;
         database:
+          # The metrics exporter (non-superuser since CVE-2026-44477) needs USAGE
+          # here: documentdb's planner hooks resolve their functions as the caller.
+          # Schemas reconcile before extensions, so on a fresh initdb CNPG would
+          # create these empty first; fine for restore, where they already exist.
+          schemas:
+            - name: documentdb_core
+              permissions:
+                usage:
+                  - name: cnpg_metrics_exporter
+                    type: grant
+            - name: documentdb_api_internal
+              permissions:
+                usage:
+                  - name: cnpg_metrics_exporter
+                    type: grant
+            - name: documentdb_api_catalog
+              permissions:
+                usage:
+                  - name: cnpg_metrics_exporter
+                    type: grant
+            - name: documentdb_api
+              permissions:
+                usage:
+                  - name: cnpg_metrics_exporter
+                    type: grant
           extensions:
             - {name: pg_cron, ensure: present}
             - {name: tsm_system_rows, ensure: present}

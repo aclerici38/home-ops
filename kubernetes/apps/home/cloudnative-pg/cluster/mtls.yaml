@@ -26,7 +26,8 @@ spec:
     name: pg18
   name: pgbouncer_mtls
   login: true
-  disablePassword: true
+  password:
+    mode: setNull
   databaseRoleReclaimPolicy: retain
   clientCertificate:
     enabled: true

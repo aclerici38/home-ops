@@ -14,6 +14,8 @@ spec:
   primaryUpdateMethod: switchover
   # Default 3600s: the final WAL archive hangs forever when versity (bonds-local) is drained alongside the primary
   switchoverDelay: 120
+  # Pooler min_pool_size conns never close, so smart shutdown just refused new logins for 180s before going fast anyway
+  smartShutdownTimeout: 0
   enablePDB: true
   affinity:
     podAntiAffinityType: preferred
@@ -27,6 +29,7 @@ spec:
   # Requests only (Burstable): without them the instances are BestEffort and evicted first
   resources:
     requests: {cpu: 250m, memory: 3Gi}
+  resourcesUpdateStrategy: inPlace
   storage:
     size: 80Gi
     storageClass: openebs-hostpath
