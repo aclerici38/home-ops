@@ -18,3 +18,9 @@ spec:
   name: app
   owner: postgres
   databaseReclaimPolicy: retain
+  permissions:
+    connect:
+      - name: cnpg_metrics_exporter
+        type: grant
+      - name: public
+        type: revoke

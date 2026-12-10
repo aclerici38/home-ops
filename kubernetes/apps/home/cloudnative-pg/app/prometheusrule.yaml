@@ -80,6 +80,13 @@ spec:
           annotations:
             summary: "CNPG standby {{ $labels.namespace }}/{{ $labels.pod }} is not streaming from the primary"
             description: "The standby is in recovery but its WAL receiver is down. With synchronous replication this can stall commits on the primary."
+        - alert: CNPGReplicaDiverged
+          expr: max by (namespace, job) (cnpg_collector_replicas_diverged) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: "CNPG cluster {{ $labels.job }} has {{ $value }} diverged replica(s)"
+            description: "A replica replayed WAL past the primary's timeline fork and is fenced until rebuilt; HA is reduced. Find it in the cluster's status.divergedInstances and run `kubectl cnpg destroy <cluster> <instance>`."
         - alert: CNPGClusterPhysicalReplicationLagWarning
           expr: max by (namespace, job) (cnpg_pg_replication_lag) > 1
           for: 5m
