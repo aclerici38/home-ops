@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.1/helmrelease_v2.json
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -12,8 +12,8 @@ spec:
     spec:
       interval: 5m
       ref:
-        tag: 0.43.0
-        digest: sha256:c68104d0c6ffb49f705ed0cffcff6d2de4b081ece38fa5bea2d8daacaee978b5
+        tag: 0.44.0
+        digest: sha256:a96335b2d8f66448e53c2b31aa85a1596316e1f0c78af208e2f33f7ebce1914b
       url: oci://ghcr.io/grafana-community/helm-charts/grafana-mcp
   install:
     timeout: 2m
