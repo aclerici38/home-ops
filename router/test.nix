@@ -120,13 +120,14 @@ pkgs.testers.runNixOSTest {
         client.wait_until_succeeds(scrape.format(9153, "dnsmasq_leases [1-9]"))
         client.wait_until_succeeds(scrape.format(9153, 'dnsmasq_lease_expiry{.*ip_addr="10.0.70.'))
 
-    with subtest("omada: web UI from trusted VLANs, device ports from omada VLANs"):
+    with subtest("omada: web UI from nodes and admins, device ports from omada VLANs"):
         router.wait_for_open_port(8043, timeout=900)
         router.wait_for_open_port(29811, timeout=300)
         router.succeed("grep -q -- '--wiredTigerCacheSizeGB 0.25' /var/lib/omada/properties/omada.properties")
         client.succeed("ip netns exec lab nc -zw2 10.0.30.1 8043")
         client.succeed("nc -zw2 10.0.0.1 29811")
         client.fail("nc -zw2 10.0.30.1 4000")
+        client.fail("nc -zw2 10.0.30.1 8043")
         client.fail("ip netns exec lab nc -zw2 10.0.30.1 29811")
         client.fail("ip netns exec guest nc -zw2 10.0.70.1 8043")
 

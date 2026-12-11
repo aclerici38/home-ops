@@ -61,21 +61,6 @@
       versioningTemplate: "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}",
     },
     {
-      // Pins track the extension's own releases (v1.0-0): the operator image tag doesn't encode
-      // it (image 1.0.1 is a gateway-only rebuild of extension 1.0-0). Gated on the image in groups.json5.
-      description: "Detect CNPG Database CRD documentdb extension version pins",
-      customType: "regex",
-      managerFilePatterns: ["/(^|/)kubernetes/apps/.+\\.ya?ml$/"],
-      matchStrings: [
-        '\\{name: (?<depType>documentdb(?:_core)?), ensure: present, version: "(?<currentValue>\\d+\\.\\d+-\\d+)"\\}',
-      ],
-      datasourceTemplate: "github-releases",
-      depNameTemplate: "documentdb/documentdb",
-      extractVersionTemplate: "^v(?<version>.+)$",
-      // RC tags (v1.0-RC2) don't match, so prereleases are never proposed
-      versioningTemplate: "regex:^(?<major>\\d+)\\.(?<minor>\\d+)-(?<patch>\\d+)$",
-    },
-    {
       // Pins follow the catalog's rolling `X.Y.Z-19-trixie` tags (not the timestamped rebuilds)
       description: "Detect CNPG Database CRD pgvector/postgis extension version pins",
       customType: "regex",

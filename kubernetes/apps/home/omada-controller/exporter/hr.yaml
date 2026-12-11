@@ -24,8 +24,7 @@ spec:
   upgrade:
     timeout: 2m
   dependsOn:
-    - name: omada-controller
-      namespace: omada-controller
+    - name: omada-exporter-resources
   values:
     controllers:
       omada-exporter:
@@ -44,16 +43,16 @@ spec:
               repository: ghcr.io/charlie-haley/omada_exporter
               tag: 0.13.1@sha256:f1b939655866d87bcc5df4e6017627cfe690dee81c4a8550382d108e9e852171
             env:
-              OMADA_HOST: https://omada-controller
+              OMADA_HOST: https://10.0.30.1:8043
               OMADA_INSECURE: true
               OMADA_SITE: Lab
               OMADA_USER:
                 secretKeyRef:
-                  name: omada-controller
+                  name: omada-exporter
                   key: username
               OMADA_PASS:
                 secretKeyRef:
-                  name: omada-controller
+                  name: omada-exporter
                   key: password
     service:
       omada-exporter:
@@ -69,13 +68,11 @@ spec:
           - {}
         egress:
           # OMADA_HOST
-          - toEndpoints:
-              - matchLabels:
-                  app.kubernetes.io/instance: omada-controller
-                  app.kubernetes.io/name: omada-controller
+          - toCIDR:
+              - 10.0.30.1/32
             toPorts:
               - ports:
-                  - {port: "443", protocol: TCP}
+                  - {port: "8043", protocol: TCP}
     serviceMonitor:
       exporter:
         serviceName: omada-exporter

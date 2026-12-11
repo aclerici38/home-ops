@@ -37,8 +37,7 @@ spec:
             runbook_url: https://github.com/cloudnative-pg/charts/blob/main/charts/cluster/docs/runbooks/CNPGInstanceMetricsAbsent.md
         - alert: CNPGMetricsQueryErrors
           # Canary for broken monitoring queries: pg18's were all failing
-          # unnoticed for 5 weeks (dropped `app` db), omada's after the
-          # CVE-2026-44477 exporter role change (documentdb grants).
+          # unnoticed for 5 weeks (dropped `app` db).
           expr: max by (namespace, job, pod) (cnpg_last_error) > 0
           for: 15m
           labels:

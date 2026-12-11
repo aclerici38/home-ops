@@ -32,7 +32,9 @@ chain input {
 
   # Omada devices: anything, but only to their own VLAN's address
   iifname @omada_ifaces fib daddr . iif type local accept
-  iifname @trusted_ifaces tcp dport 8043 accept
+  # Omada UI: the trusted gateway, and admins directly
+  iifname $lab ip saddr @bgp_peers4 tcp dport 8043 accept
+  iifname @trusted_ifaces ip saddr @admin4 tcp dport 8043 accept
 
   iifname { "wan", $house } udp dport $wg_port accept
   iifname $lab ct status dnat udp dport $wg_port accept
