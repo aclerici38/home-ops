@@ -2148,7 +2148,7 @@ spec:
         {
           "id": 40,
           "type": "timeseries",
-          "title": "eBGP routes: RIB vs kernel FIB",
+          "title": "Routes: RIB vs kernel FIB",
           "datasource": {
             "type": "prometheus",
             "uid": "$${datasource}"
@@ -2160,7 +2160,7 @@ spec:
                 "type": "prometheus",
                 "uid": "$${datasource}"
               },
-              "expr": "frr_route_rib_count{job=\"router-frr\", route_type=\"ebgp\"}",
+              "expr": "frr_route_total{job=\"router-frr\"}",
               "legendFormat": "{{afi}} RIB"
             },
             {
@@ -2169,7 +2169,7 @@ spec:
                 "type": "prometheus",
                 "uid": "$${datasource}"
               },
-              "expr": "frr_route_fib_count{job=\"router-frr\", route_type=\"ebgp\"}",
+              "expr": "frr_route_total_fib{job=\"router-frr\"}",
               "legendFormat": "{{afi}} FIB"
             }
           ],

@@ -10,15 +10,16 @@ spec:
       rules:
         # The 2026-06 OPNsense outage: routes best in BGP, never installed in
         # the kernel, so the VIP pool was black-holed with every session up.
+        # frr_exporter only exports all-protocol totals, not per route type.
         - alert: RouterBGPRoutesNotInstalled
           expr: |-
-            frr_route_rib_count{job="router-frr", route_type="ebgp"}
-              > frr_route_fib_count{job="router-frr", route_type="ebgp"}
+            frr_route_total{job="router-frr"}
+              - frr_route_total_fib{job="router-frr"} > 0
           for: 5m
           annotations:
             summary: >-
-              {{ $labels.afi }} BGP routes are in the router's RIB but not its
-              kernel FIB; restart frr on the router
+              {{ $value }} {{ $labels.afi }} routes are in the router's RIB but
+              not its kernel FIB; restart frr on the router
           labels:
             severity: critical
         - alert: RouterBGPAllPeersDown
