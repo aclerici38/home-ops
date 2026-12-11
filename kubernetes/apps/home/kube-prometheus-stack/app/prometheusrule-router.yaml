@@ -72,3 +72,40 @@ spec:
               {{ $value }} times in the last hour
           labels:
             severity: warning
+    - name: router-comin.rules
+      rules:
+        # router-deploy only moves after CI passes, so a failure here is the
+        # router itself (disk, substituters, activation), not the config.
+        - alert: RouterCominDeployFailed
+          expr: |-
+            comin_last_eval_failed{job="router-comin"}
+              + comin_last_build_failed{job="router-comin"}
+              + comin_last_deployment_failed{job="router-comin"}
+              > 0
+          for: 15m
+          annotations:
+            summary: >-
+              comin on the router failed to evaluate, build or deploy the
+              latest router-deploy commit; check `journalctl -u comin`
+          labels:
+            severity: warning
+        - alert: RouterCominFetchFailing
+          expr: |-
+            comin_last_fetch_failed{job="router-comin"} == 1
+          for: 1h
+          annotations:
+            summary: >-
+              comin on the router can't fetch {{ $labels.remote_name }};
+              merged router changes aren't being deployed
+          labels:
+            severity: warning
+        - alert: RouterCominSuspended
+          expr: |-
+            comin_is_suspended{job="router-comin"} == 1
+          for: 24h
+          annotations:
+            summary: >-
+              comin on the router has been suspended for a day; resume it
+              with `comin resume`
+          labels:
+            severity: warning

@@ -12,6 +12,7 @@ in
     ./bgp.nix
     ./scrutiny.nix
     ./monitoring.nix
+    ./comin.nix
   ];
 
   # Provisioned by hand, outside git.

@@ -10,6 +10,8 @@
     sops-nix.inputs.nixpkgs.follows = "nixpkgs";
     deploy-rs.url = "github:serokell/deploy-rs";
     deploy-rs.inputs.nixpkgs.follows = "nixpkgs";
+    comin.url = "github:nlewo/comin";
+    comin.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
@@ -20,6 +22,7 @@
       disko,
       sops-nix,
       deploy-rs,
+      comin,
       ...
     }:
     let
@@ -42,11 +45,13 @@
         router-base = host [ ];
         router = host [
           sops-nix.nixosModules.sops
+          comin.nixosModules.comin
           ./router.nix
         ];
       };
 
-      # Rolls back on its own if the new generation breaks SSH.
+      # Break-glass only: comin (comin.nix) deploys from git. deploy-rs rolls
+      # back on its own if the new generation breaks SSH.
       deploy.nodes.router = {
         hostname = "10.0.20.1";
         sshUser = "anthony";
@@ -58,7 +63,12 @@
       checks.${system} = deploy-rs.lib.${system}.deployChecks self.deploy // {
         network = import ./test.nix {
           pkgs = nixpkgs.legacyPackages.${system};
-          inherit disko sops-nix pkgs-unstable;
+          inherit
+            disko
+            sops-nix
+            comin
+            pkgs-unstable
+            ;
         };
       };
     };

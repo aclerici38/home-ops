@@ -3,6 +3,7 @@
   pkgs,
   disko,
   sops-nix,
+  comin,
   pkgs-unstable,
 }:
 let
@@ -42,6 +43,7 @@ pkgs.testers.runNixOSTest {
       imports = [
         disko.nixosModules.disko
         sops-nix.nixosModules.sops
+        comin.nixosModules.comin
         ./base.nix
         ./router.nix
       ];
@@ -122,13 +124,13 @@ pkgs.testers.runNixOSTest {
     with subtest("a cluster node can scrape every exporter"):
         client.succeed("ip netns add lab; ip link add link inside name lab30 type vlan id 30; ip link set lab30 netns lab; ip -n lab link set lab30 up; ip -n lab addr add 10.0.30.9/24 dev lab30")
         scrape = "ip netns exec lab ${pkgs.curl}/bin/curl -sf --max-time 5 http://10.0.30.1:{}/metrics | grep '^{}' >/dev/null"
-        for port, prefix in [(9100, "node_"), (9123, "chrony_tracking_"), (9586, "wireguard_"), (4000, "blocky_"), (9342, "frr_bgp_peer_state")]:
+        for port, prefix in [(9100, "node_"), (9123, "chrony_tracking_"), (9586, "wireguard_"), (4000, "blocky_"), (9342, "frr_bgp_peer_state"), (4243, "comin_build_info")]:
             client.wait_until_succeeds(scrape.format(port, prefix))
         # Also proves dnsmasq can still write its leases.
         client.wait_until_succeeds(scrape.format(9153, "dnsmasq_leases [1-9]"))
 
     with subtest("nothing listens on WAN"):
-        for port in [22, 53, 179, 443, 4000, 9100, 9123, 9153, 9342, 9586]:
+        for port in [22, 53, 179, 443, 4000, 4243, 9100, 9123, 9153, 9342, 9586]:
             client.fail(f"ip netns exec wan nc -zw1 203.0.113.1 {port}")
   '';
 }

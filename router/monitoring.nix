@@ -13,6 +13,7 @@ let
   blockyPort = 4000;
   ports = map (e: toString config.services.prometheus.exporters.${e}.port) exporters ++ [
     (toString blockyPort)
+    (toString config.services.comin.exporter.port)
   ];
 in
 {
