@@ -1,27 +1,4 @@
 ---
-# postgres' externalClusters source; goes with pg18
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/plugin-barman-cloud/0.9.0/objectstore_v1.json
-apiVersion: barmancloud.cnpg.io/v1
-kind: ObjectStore
-metadata:
-  name: pg18
-spec:
-  retentionPolicy: 14d
-  configuration:
-    # gzip pins one core for the whole backup; immediateCheckpoint skips the spread checkpoint wait
-    data: {compression: zstd, jobs: 8, immediateCheckpoint: true}
-    wal: {compression: zstd, maxParallel: 12}
-    destinationPath: s3://cnpg
-    endpointURL: https://s3.clerici.tech
-    historyTags: {keepHistory: "true"}
-    s3Credentials:
-      accessKeyId: {name: cloudnative-pg, key: versity-access-key-id}
-      secretAccessKey: {name: cloudnative-pg, key: versity-secret-access-key}
-  instanceSidecarConfiguration:
-    resources:
-      requests: {cpu: 20m, memory: 256Mi}
----
-# Same bucket as pg18; the Cluster's serverName keeps the archives apart.
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/plugin-barman-cloud/0.9.0/objectstore_v1.json
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore

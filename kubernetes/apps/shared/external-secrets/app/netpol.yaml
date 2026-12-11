@@ -5,8 +5,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: external-secrets
 spec:
-  # controller, webhook and cert-controller; apiserver egress (incl. the
-  # cnpg-role-secrets kubernetes store) comes from the apiserver-clients CCNP
+  # controller, webhook and cert-controller; apiserver egress comes from the apiserver-clients CCNP
   endpointSelector:
     matchLabels:
       app.kubernetes.io/instance: external-secrets
