@@ -250,6 +250,8 @@ spec:
               - "opencloud collaboration server"
             env:
               COLLABORATION_WOPI_SRC: http://opencloud-wopi:9300
+              # registry pod IPs get cached forever by reva's pool and redialed for 30m after a rollout
+              OC_REVA_GATEWAY: dns:///opencloud.opencloud.svc.cluster.local:9142
               COLLABORATION_APP_NAME: CollaboraOnline
               COLLABORATION_APP_PRODUCT: Collabora
               COLLABORATION_APP_INSECURE: true
