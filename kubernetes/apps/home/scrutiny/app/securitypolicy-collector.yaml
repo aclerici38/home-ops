@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/envoy-gateway/1.10.1/securitypolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: scrutiny-collector
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: scrutiny-collector
+  # XFF is trusted only from pods, so this is the router's real address
+  # (the VIPs route via v30). The envoy-trusted netpol already admits it.
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: router
+        action: Allow
+        principal:
+          clientCIDRs:
+            - 10.0.30.1/32

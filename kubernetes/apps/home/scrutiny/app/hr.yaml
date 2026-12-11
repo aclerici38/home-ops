@@ -263,6 +263,29 @@ spec:
           - backendRefs:
               - identifier: scrutiny
                 port: *port
+      # The router's collector (router/scrutiny.nix) can't do OIDC. Collector
+      # writes only, from the router only (securitypolicy-collector.yaml).
+      collector:
+        annotations:
+          gatus.home-operations.com/enabled: "false"
+        hostnames:
+          - scrutiny.clerici.tech
+        parentRefs:
+          - name: trusted
+            namespace: envoy-gateway
+        rules:
+          - matches:
+              - method: POST
+                path:
+                  type: Exact
+                  value: /api/devices/register
+              - method: POST
+                path:
+                  type: PathPrefix
+                  value: /api/device
+            backendRefs:
+              - identifier: scrutiny
+                port: *port
     persistence:
       config:
         existingClaim: scrutiny

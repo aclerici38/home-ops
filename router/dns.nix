@@ -124,7 +124,14 @@ in
       };
 
       blocking = {
-        loading.strategy = "fast";
+        loading = {
+          strategy = "fast";
+          # Blocky starts before the WAN is up
+          downloads = {
+            attempts = 12;
+            cooldown = "10s";
+          };
+        };
         # Default 6h delays allowlist changes.
         blockTTL = "1m";
         denylists = {
