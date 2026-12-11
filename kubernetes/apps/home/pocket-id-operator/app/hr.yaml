@@ -10,25 +10,25 @@ metadata:
 spec:
   interval: 1h
   maxHistory: 1
-  # chart:
-  #   kind: OCIRepository
-  #   spec:
-  #     interval: 5m
-  #     ref:
-  #       tag: 0.16.3
-  #     url: oci://ghcr.io/aclerici38/charts/pocket-id-operator
-  #     verify:
-  #       provider: cosign
-  #       matchOIDCIdentity:
-  #         - issuer: ^https://token\.actions\.githubusercontent\.com$
-  #           subject: ^https://github\.com/aclerici38/pocket-id-operator/.*$
   chart:
+    kind: OCIRepository
     spec:
-      chart: charts/pocket-id-operator
-      reconcileStrategy: Revision
-      sourceRef:
-        kind: GitRepository
-        name: pocket-id-operator-preview
+      interval: 5m
+      ref:
+        tag: 1.0.0
+      url: oci://ghcr.io/aclerici38/charts/pocket-id-operator
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: ^https://token\.actions\.githubusercontent\.com$
+            subject: ^https://github\.com/aclerici38/pocket-id-operator/.*$
+  # chart:
+  #   spec:
+  #     chart: charts/pocket-id-operator
+  #     reconcileStrategy: Revision
+  #     sourceRef:
+  #       kind: GitRepository
+  #       name: pocket-id-operator-preview
   install:
     timeout: 2m
   upgrade:
