@@ -152,7 +152,7 @@ jobs:
         with:
           determinate: false
       - run: nix flake check ./router --no-update-lock-file -L
-      - run: nix build --no-link ./router#nixosConfigurations.{router-base,router}.config.system.build.toplevel
+      - run: nix build --no-link ./router#nixosConfigurations.router.config.system.build.toplevel
 
   success:
     if: ${{ !cancelled() }}

@@ -29,12 +29,6 @@ in
       linkConfig.Name = "trunk";
     };
   };
-  assertions = [
-    {
-      assertion = ports.wan != ports.trunk;
-      message = "WAN and trunk must match different interfaces";
-    }
-  ];
 
   disko.devices.disk.router = {
     type = "disk";

@@ -5,6 +5,8 @@ let
 in
 {
   imports = [
+    ./base.nix
+    ./hardware.nix
     ./network.nix
     ./firewall.nix
     ./wireguard.nix

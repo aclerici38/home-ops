@@ -28,22 +28,13 @@
     let
       system = "x86_64-linux";
       pkgs-unstable = nixpkgs-unstable.legacyPackages.${system};
-      host =
-        modules:
-        nixpkgs.lib.nixosSystem {
-          inherit system;
-          specialArgs = { inherit pkgs-unstable; };
-          modules = [
-            disko.nixosModules.disko
-            ./base.nix
-          ]
-          ++ modules;
-        };
     in
     {
-      nixosConfigurations = {
-        router-base = host [ ];
-        router = host [
+      nixosConfigurations.router = nixpkgs.lib.nixosSystem {
+        inherit system;
+        specialArgs = { inherit pkgs-unstable; };
+        modules = [
+          disko.nixosModules.disko
           opnix.nixosModules.default
           comin.nixosModules.comin
           ./router.nix

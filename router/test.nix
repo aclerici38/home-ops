@@ -21,7 +21,6 @@ pkgs.testers.runNixOSTest {
         disko.nixosModules.disko
         opnix.nixosModules.default
         comin.nixosModules.comin
-        ./base.nix
         ./router.nix
       ];
       virtualisation.vlans = [ ];

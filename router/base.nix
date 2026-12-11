@@ -1,11 +1,6 @@
-# Recovery system. router.nix builds on top of it.
-{ lib, pkgs, ... }:
-let
-  site = import ./site.nix;
-in
+# Boot, Nix, admin user and SSH.
+{ pkgs, ... }:
 {
-  imports = [ ./hardware.nix ];
-
   system.stateVersion = "26.11";
   networking.hostName = "router";
 
@@ -48,17 +43,6 @@ in
 
   networking.useDHCP = false;
   systemd.network.enable = true;
-
-  # Defaults, so router.nix can replace them.
-  systemd.network.networks."20-trunk" = lib.mkDefault {
-    matchConfig.Name = "trunk";
-    address = [ "10.0.0.1/24" ];
-    networkConfig.IPv6AcceptRA = false;
-  };
-  networking.nftables.enable = true;
-  networking.firewall.extraInputRules = lib.mkDefault ''
-    iifname "trunk" ip saddr ${site.recoveryHost} tcp dport 22 accept
-  '';
 
   environment.systemPackages = with pkgs; [
     ethtool

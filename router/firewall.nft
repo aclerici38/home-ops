@@ -77,7 +77,7 @@ chain forward {
 
 chain prerouting {
   type nat hook prerouting priority dstnat; policy accept;
-  # Old OPNsense WireGuard port
+  # towonel's home-wireguard tunnel: its netpol denies 51820 to private ranges.
   iifname $lab ip daddr $lab_router udp dport 51823 redirect to :$wg_port
   # forceDns, IPv4
   fib daddr type != local meta nfproto ipv4 meta l4proto { tcp, udp } th dport 53 dnat ip to iifname map @dns_redirect4
