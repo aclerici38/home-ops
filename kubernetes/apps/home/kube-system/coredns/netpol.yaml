@@ -3,19 +3,24 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: coredns-blocky
+  name: coredns-upstreams
 spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/instance: coredns
       app.kubernetes.io/name: coredns
   egress:
-    # forward . ${BLOCKY_CLUSTER_IP} (blocky-k8s)
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: dns
-            app.kubernetes.io/instance: blocky
-            app.kubernetes.io/name: blocky
+    # forward . ${NODE_GATEWAY} (the router's blocky)
+    - toCIDR:
+        - ${NODE_GATEWAY}/32
       toPorts:
         - ports:
             - {port: "53", protocol: ANY}
+    # clerici.tech -> k8s-gateway (Service 53 -> 1053)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dns
+            app.kubernetes.io/instance: k8s-gateway
+      toPorts:
+        - ports:
+            - {port: "1053", protocol: ANY}

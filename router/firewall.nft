@@ -1,0 +1,91 @@
+# Body of `table inet edge`. The @sets and $defines come from firewall.nix.
+
+chain input {
+  type filter hook input priority filter; policy drop;
+  iifname "lo" accept
+
+  # Before the rpfilter check: these come from hosts with no address yet.
+  iifname "wan" udp sport 67 udp dport 68 accept
+  # Xfinity replies from a GUA and not always from port 547 (matches OPNsense).
+  iifname "wan" ip6 daddr fe80::/10 udp dport 546 accept
+  iifname @local_ifaces udp sport 68 udp dport 67 accept
+  ip6 hoplimit 255 icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert } accept
+  iifname "wan" ip6 saddr fe80::/10 ip6 hoplimit 255 icmpv6 type nd-router-advert accept
+  iifname @local_ifaces ip6 hoplimit 255 icmpv6 type nd-router-solicit accept
+
+  ct state invalid drop
+  fib saddr . iif oif missing drop
+  ct state established,related accept
+  icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem } accept
+
+  iifname @local_ifaces icmp type echo-request accept
+  iifname @local_ifaces icmpv6 type echo-request accept
+  iifname @local_ifaces meta l4proto { tcp, udp } th dport 53 accept
+  iifname @local_ifaces udp dport 123 accept
+
+  iifname $lan ip saddr $recovery_host tcp dport 22 accept
+  iifname @trusted_ifaces ip saddr @admin4 tcp dport 22 accept
+  iifname @trusted_ifaces ip6 saddr @admin6 tcp dport 22 accept
+
+  iifname $lab ip saddr @bgp_peers4 tcp dport { 179, $metrics_ports } accept
+  iifname $lab ip6 saddr @bgp_peers6 tcp dport 179 accept
+
+  iifname { "wan", $house } udp dport $wg_port accept
+  iifname $lab ct status dnat udp dport $wg_port accept
+}
+
+chain forward {
+  type filter hook forward priority filter; policy drop;
+  ct state invalid drop
+  fib saddr . iif oif missing drop
+  ct state established,related accept
+
+  # Modem status page
+  iifname @trusted_ifaces oifname "wan" ip daddr $modem tcp dport { 80, 443 } accept
+  oifname "wan" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } drop
+  oifname "wan" ip6 daddr fc00::/7 drop
+  # forceDns: blocky can't map a GUA source to a VLAN, so refuse IPv6 DNS and DoT/DoQ.
+  iifname @force_dns_ifaces meta nfproto ipv6 meta l4proto { tcp, udp } th dport 53 reject
+  iifname @force_dns_ifaces meta l4proto { tcp, udp } th dport 853 reject
+  iifname @internet_ifaces oifname "wan" accept
+  # NTP even for VLANs without internet.
+  iifname @local_ifaces oifname "wan" udp dport 123 accept
+
+  # Cilium policy gates these.
+  iifname @local_ifaces oifname $lab ip daddr @cluster_vips4 meta l4proto { tcp, udp } accept
+  iifname @local_ifaces oifname $lab ip6 daddr @cluster_vips6 meta l4proto { tcp, udp } accept
+
+  iifname { $house, $cottage } oifname $lab ip saddr @admin4 ip daddr $lab_subnet accept
+  iifname { $house, $cottage } oifname $lab ip6 saddr @admin6 accept
+
+  iifname @trusted_ifaces oifname "wg0" ip daddr @wg_reachable accept
+  iifname @trusted_ifaces oifname @local_ifaces meta l4proto { tcp, udp } th dport { 22, 80, 443, 5900, 5901, 8080 } accept
+  iifname @trusted_ifaces oifname @local_ifaces meta l4proto { icmp, ipv6-icmp } accept
+
+  # Kubernetes and Talos APIs
+  iifname @trusted_ifaces oifname @trusted_ifaces tcp dport { 6443, 50000, 50001 } accept
+
+  iifname $lab oifname { $cottage, $voip } meta l4proto { tcp, udp } th dport { 554, 1935, 8000, 2020 } accept # cameras, from the lab
+  iifname { $house, $lab, $cottage } oifname $iot meta l4proto { tcp, udp } th dport { 6638, 7638 } accept
+  iifname @trusted_ifaces oifname $iot tcp dport 2324 accept # kiosk satellite admin
+  iifname @trusted_ifaces oifname $security meta l4proto { tcp, udp } th dport 9000 accept # Reolink cameras
+  iifname $lab oifname $iot tcp dport 8899 accept # pool serial adapter, from k8s
+  iifname $lab oifname $cottage tcp dport 11434 accept # Ollama, from k8s
+  iifname $lab ip daddr 10.0.40.140 tcp dport 9443 accept # LLMKube to the mac-mini
+  iifname $cottage ip daddr 10.0.20.25 tcp dport 1400 accept # cottage Sonos to Home Assistant
+}
+
+chain prerouting {
+  type nat hook prerouting priority dstnat; policy accept;
+  # towonel's home-wireguard tunnel: its netpol denies 51820 to private ranges.
+  iifname $lab ip daddr $lab_router udp dport 51823 redirect to :$wg_port
+  # forceDns, IPv4
+  fib daddr type != local meta nfproto ipv4 meta l4proto { tcp, udp } th dport 53 dnat ip to iifname map @dns_redirect4
+}
+
+chain postrouting {
+  type nat hook postrouting priority srcnat; policy accept;
+  # Keeps source ports unless they clash; `to :th sport` would drop the clash instead.
+  oifname "wan" meta nfproto ipv4 masquerade
+  oifname "wan" ip6 saddr $site_ula masquerade
+}

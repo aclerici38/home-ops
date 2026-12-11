@@ -1,0 +1,244 @@
+# Blocky serves clients. Dnsmasq does DHCP and home names, and answers only blocky.
+{ lib, pkgs-unstable, ... }:
+let
+  site = import ./site.nix;
+  inherit (site) cluster wireguard;
+  vlans = lib.attrValues site.vlans;
+  withIPv6 = lib.filter (v: v.ipv6) vlans;
+
+  dnsmasq = "127.0.0.1:1053";
+
+  hosts = lib.concatLists (
+    lib.mapAttrsToList (
+      vlan:
+      lib.mapAttrsToList (
+        name: spec:
+        let
+          v = site.vlans.${vlan};
+          fields = lib.splitString " " spec;
+        in
+        {
+          inherit name;
+          fqdn = "${name}.${v.domain}";
+          ip = "${v.v4.prefix}.${lib.head fields}";
+          ids = lib.tail fields;
+        }
+      )
+    ) (import ./reservations.nix)
+  );
+
+  cidrs = v: [ v.v4.subnet ] ++ lib.optional v.ipv6 v.ula.subnet;
+  blocklistGroups = lib.listToAttrs (
+    lib.concatMap (
+      v:
+      map (
+        cidr:
+        lib.nameValuePair cidr [
+          v.blocklist
+          "security"
+        ]
+      ) (cidrs v)
+    ) (lib.filter (v: v.blocklist != null) vlans)
+  );
+in
+{
+  networking.nameservers = [ "127.0.0.1" ];
+  services.resolved.enable = false;
+
+  services.blocky = {
+    enable = true;
+    package = pkgs-unstable.blocky;
+    settings = {
+      ports = {
+        dns = [
+          "127.0.0.1:53"
+          "${wireguard.router}:53"
+        ]
+        ++ map (v: "${v.v4.router}:53") vlans
+        ++ map (v: "[${v.ula.router}]:53") withIPv6;
+        # Addresses may not exist yet at startup.
+        freeBind = true;
+      };
+
+      bootstrapDns = [
+        "8.8.8.8"
+        "1.1.1.1"
+        "9.9.9.9"
+        "2620:fe::fe"
+        "2606:4700:4700::1111"
+        "2001:4860:4860::8888"
+      ];
+      upstreams = {
+        init.strategy = "fast";
+        groups.default = [
+          "quic://dns.quad9.net"
+          "quic://p0.freedns.controld.com"
+          "https://doh.opendns.com/dns-query"
+          "https://cloudflare-dns.com/dns-query"
+        ];
+      };
+
+      # Conditional answers are never cached, so no exclusions are needed.
+      caching = {
+        minTime = "2m";
+        maxTime = "1h";
+        maxItemsCount = 0;
+        prefetching = true;
+        prefetchExpires = "1h";
+        prefetchThreshold = 30;
+        prefetchMaxItemsCount = 0;
+        # Never cache NXDOMAIN or empty answers; errors aren't cached either way.
+        cacheTimeNegative = "-1m";
+      };
+
+      # In-memory rolling 24h stats at /api/stats.
+      statistics.enable = true;
+
+      # Names in the query log come from DHCP leases.
+      clientLookup = {
+        upstream = dnsmasq;
+        clients.localhost = [ "127.0.0.1" ];
+      };
+
+      # Firefox canary: NOERROR without A/AAAA keeps Firefox's default DoH off.
+      customDNS.zone = ''
+        $ORIGIN use-application-dns.net.
+        @ 3600 TXT "blocky"
+      '';
+
+      # Most specific match wins.
+      conditional = {
+        fallbackUpstream = false;
+        mapping = {
+          # Private reverse zones stay local rather than going to Quad9.
+          internal = dnsmasq;
+          "10.in-addr.arpa" = dnsmasq;
+          "168.192.in-addr.arpa" = dnsmasq;
+          # Cluster pods and services; their v6 ranges sit inside the /48 below.
+          "16.172.in-addr.arpa" = dnsmasq;
+          "17.172.in-addr.arpa" = dnsmasq;
+          "8.4.7.1.d.f.3.d.6.f.d.f.ip6.arpa" = dnsmasq; # fdf6:d3fd:1748::/48
+
+          "clerici.tech" = cluster.dns;
+        };
+      };
+
+      blocking = {
+        loading.strategy = "fast";
+        # Default 6h delays allowlist changes.
+        blockTTL = "1m";
+        denylists = {
+          security = [ "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.txt" ];
+          ads = [ "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/multi.txt" ];
+          ads-strict = [ "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.plus.txt" ];
+        };
+        allowlists.ads = [
+          ''
+            epi-graphql.conde.digital
+          ''
+        ];
+        clientGroupsBlock = {
+          default = [ "security" ];
+          ${wireguard.subnet} = [
+            "ads"
+            "security"
+          ];
+        }
+        // blocklistGroups;
+      };
+    };
+  };
+
+  # The query log (~30k lines/h) stays in RAM: `journalctl --namespace=blocky`.
+  systemd.services.blocky.serviceConfig.LogNamespace = "blocky";
+  environment.etc."systemd/journald@blocky.conf".text = ''
+    [Journal]
+    Storage=volatile
+    RuntimeMaxUse=64M
+  '';
+
+  # The stock unit only sets PrivateTmp, ProtectSystem and ProtectHome.
+  # Starts as root, then drops to the dnsmasq user keeping the NET_* caps.
+  systemd.services.dnsmasq.serviceConfig = {
+    CapabilityBoundingSet = [
+      "CAP_CHOWN"
+      "CAP_NET_ADMIN"
+      "CAP_NET_BIND_SERVICE"
+      "CAP_NET_RAW"
+      "CAP_SETGID"
+      "CAP_SETUID"
+    ];
+    DevicePolicy = "closed";
+    LockPersonality = true;
+    MemoryDenyWriteExecute = true;
+    NoNewPrivileges = true;
+    ProtectClock = true;
+    ProtectControlGroups = true;
+    ProtectHostname = true;
+    ProtectKernelLogs = true;
+    ProtectKernelModules = true;
+    ProtectKernelTunables = true;
+    RestrictAddressFamilies = [
+      "AF_UNIX"
+      "AF_INET"
+      "AF_INET6"
+      "AF_NETLINK"
+    ];
+    RestrictNamespaces = true;
+    RestrictRealtime = true;
+    RestrictSUIDSGID = true;
+    SystemCallArchitectures = "native";
+    SystemCallFilter = [ "@system-service" ];
+    SystemCallErrorNumber = "EPERM";
+  };
+
+  services.dnsmasq = {
+    enable = true;
+    resolveLocalQueries = false;
+    settings = {
+      port = 1053;
+      interface = [ "lo" ] ++ map (v: v.iface) vlans;
+      bind-dynamic = true;
+      # Answer renewals of leases it doesn't know about.
+      dhcp-authoritative = true;
+
+      no-resolv = true;
+      domain-needed = true;
+      bogus-priv = true;
+      local = [
+        "/internal/"
+        "/in-addr.arpa/"
+        "/ip6.arpa/"
+      ];
+      host-record = map (h: "${h.fqdn},${h.ip}") hosts;
+      dhcp-host = map (
+        h:
+        lib.concatStringsSep "," (
+          h.ids
+          ++ [
+            h.ip
+            h.name
+          ]
+        )
+      ) hosts;
+
+      domain = map (v: "${v.domain},${v.v4.subnet}") vlans;
+      dhcp-range = map (
+        v:
+        let
+          host = n: "${v.v4.prefix}.${toString n}";
+          first = builtins.elemAt v.dhcp 0;
+          last = builtins.elemAt v.dhcp 1;
+        in
+        "set:${v.iface},${host first},${host last},12h"
+      ) vlans;
+      dhcp-option =
+        lib.concatMap (v: [
+          "tag:${v.iface},option:dns-server,${v.v4.router}"
+          "tag:${v.iface},option:ntp-server,${v.v4.router}"
+        ]) vlans
+        # Option 138: Omada controller address.
+        ++ map (v: "tag:${v.iface},138,${cluster.omadaController}") (lib.filter (v: v.omada) vlans);
+    };
+  };
+}

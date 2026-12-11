@@ -9,12 +9,12 @@ spec:
     - name: "lab"
       localASN: 64513
       peers:
-        - name: "opnsense"
+        - name: "router"
           peerASN: 64523
           peerAddress: ${NODE_GATEWAY}
           peerConfigRef:
             name: "cilium-peer-v4"
-        - name: "opnsense-v6"
+        - name: "router-v6"
           peerASN: 64523
           peerAddress: ${NODE_GATEWAY_V6}
           peerConfigRef:
@@ -26,6 +26,10 @@ kind: CiliumBGPPeerConfig
 metadata:
   name: cilium-peer-v4
 spec:
+  # Same as router/bgp.nix
+  timers:
+    holdTimeSeconds: 9
+    keepAliveTimeSeconds: 3
   families:
     - afi: ipv4
       safi: unicast
@@ -38,6 +42,10 @@ kind: CiliumBGPPeerConfig
 metadata:
   name: cilium-peer-v6
 spec:
+  # Same as router/bgp.nix
+  timers:
+    holdTimeSeconds: 9
+    keepAliveTimeSeconds: 3
   families:
     - afi: ipv6
       safi: unicast

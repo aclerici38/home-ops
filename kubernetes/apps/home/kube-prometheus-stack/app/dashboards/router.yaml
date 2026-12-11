@@ -1,0 +1,2337 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/grafana-operator/5.26.0/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: router
+spec:
+  allowCrossNamespaceImport: true
+  instanceSelector:
+    matchLabels:
+      grafana.internal/instance: grafana
+  # Generated JSON; `$$` escapes Flux variable substitution.
+  json: |-
+    {
+      "title": "Router",
+      "uid": "router",
+      "tags": [
+        "router",
+        "network"
+      ],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "refresh": "1m",
+      "time": {
+        "from": "now-24h",
+        "to": "now"
+      },
+      "links": [
+        {
+          "title": "Node Exporter Full",
+          "type": "link",
+          "icon": "dashboard",
+          "url": "/d/rYdddlPWk/node-exporter-full?var-job=router&var-nodename=router"
+        },
+        {
+          "title": "Blocky",
+          "type": "link",
+          "icon": "dashboard",
+          "url": "/d/blocky-dns/blocky?var-job=router-blocky"
+        },
+        {
+          "title": "FRR BGP",
+          "type": "link",
+          "icon": "dashboard",
+          "url": "/d/deecmekf9dbeoa/frr-exporter-bgp"
+        }
+      ],
+      "templating": {
+        "list": [
+          {
+            "name": "datasource",
+            "label": "Datasource",
+            "type": "datasource",
+            "query": "prometheus",
+            "current": {},
+            "hide": 0
+          },
+          {
+            "name": "target",
+            "label": "Ping target",
+            "type": "query",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "$${datasource}"
+            },
+            "query": {
+              "query": "label_values(smokeping_requests_total{job=\"router-smokeping\"}, ip)",
+              "refId": "target"
+            },
+            "refresh": 1,
+            "current": {
+              "text": "1.1.1.1",
+              "value": "1.1.1.1"
+            },
+            "hide": 0
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "row",
+          "title": "Health",
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 0
+          },
+          "panels": []
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Uptime",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "time() - node_boot_time_seconds{job=\"router\"}",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "yellow",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 3600
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "auto"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 3,
+            "x": 0,
+            "y": 1
+          }
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Failed units",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "count(node_systemd_unit_state{job=\"router\", state=\"failed\"} == 1) or vector(0)",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "auto"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 3,
+            "x": 3,
+            "y": 1
+          }
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Watchdog",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "count(node_watchdog_info{job=\"router\", identity=\"intel_oc_wdt\", state=\"active\"}) or vector(0)",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "1": {
+                      "text": "Armed",
+                      "color": "green"
+                    },
+                    "0": {
+                      "text": "Disarmed",
+                      "color": "red"
+                    }
+                  }
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "auto"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 3,
+            "x": 6,
+            "y": 1
+          }
+        },
+        {
+          "id": 5,
+          "type": "stat",
+          "title": "BGP sessions up",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "sum(frr_bgp_peer_state{job=\"router-frr\"})",
+              "legendFormat": "up",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "count(frr_bgp_peer_state{job=\"router-frr\"})",
+              "legendFormat": "configured",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "auto"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 3,
+            "x": 9,
+            "y": 1
+          }
+        },
+        {
+          "id": 6,
+          "type": "stat",
+          "title": "comin",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "comin_last_eval_failed{job=\"router-comin\"} + comin_last_build_failed{job=\"router-comin\"} + comin_last_deployment_failed{job=\"router-comin\"}",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": {
+                      "text": "OK",
+                      "color": "green"
+                    }
+                  }
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "auto"
+          },
+          "description": "Last evaluation, build and deployment of router-deploy.",
+          "gridPos": {
+            "h": 4,
+            "w": 3,
+            "x": 12,
+            "y": 1
+          }
+        },
+        {
+          "id": 7,
+          "type": "stat",
+          "title": "Conntrack",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "node_nf_conntrack_entries{job=\"router\"} / node_nf_conntrack_entries_limit{job=\"router\"}",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 0.6
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.75
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "auto"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 3,
+            "x": 15,
+            "y": 1
+          }
+        },
+        {
+          "id": 8,
+          "type": "stat",
+          "title": "Clock offset",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "chrony_tracking_system_time_seconds{job=\"router-chrony\"}",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "auto"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 3,
+            "x": 18,
+            "y": 1
+          }
+        },
+        {
+          "id": 9,
+          "type": "stat",
+          "title": "DNS blocking",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "blocky_blocking_enabled{job=\"router-blocky\"}",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "1": {
+                      "text": "On",
+                      "color": "green"
+                    },
+                    "0": {
+                      "text": "Off",
+                      "color": "red"
+                    }
+                  }
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "auto"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 3,
+            "x": 21,
+            "y": 1
+          }
+        },
+        {
+          "id": 10,
+          "type": "row",
+          "title": "WAN",
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 5
+          },
+          "panels": []
+        },
+        {
+          "id": 11,
+          "type": "timeseries",
+          "title": "Packet loss",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "router:smokeping_loss:ratio_rate5m",
+              "legendFormat": "{{target}} {{ip}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              },
+              "min": 0,
+              "max": 1
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "description": "Smokeping, 1 ping/s per target. The modem is one hop away: loss there is the modem or its cable.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 6
+          }
+        },
+        {
+          "id": 12,
+          "type": "timeseries",
+          "title": "Round-trip time",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "rate(smokeping_response_duration_seconds_sum{job=\"router-smokeping\"}[$__rate_interval]) / rate(smokeping_response_duration_seconds_count{job=\"router-smokeping\"}[$__rate_interval])",
+              "legendFormat": "{{target}} {{ip}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 6
+          }
+        },
+        {
+          "id": 13,
+          "type": "heatmap",
+          "title": "RTT distribution: $target",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "sum by (le) (increase(smokeping_response_duration_seconds_bucket{job=\"router-smokeping\", ip=\"$target\"}[$__rate_interval]))",
+              "legendFormat": "{{le}}",
+              "format": "heatmap"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "calculate": false,
+            "yAxis": {
+              "unit": "s"
+            },
+            "color": {
+              "scheme": "Oranges",
+              "mode": "scheme"
+            },
+            "cellGap": 0,
+            "tooltip": {
+              "mode": "single",
+              "yHistogram": true
+            }
+          },
+          "description": "Pick the target above. A wide or rising band is bufferbloat or a congested path.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 14
+          }
+        },
+        {
+          "id": 14,
+          "type": "timeseries",
+          "title": "WAN throughput",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "rate(node_network_receive_bytes_total{job=\"router\", device=\"wan\"}[$__rate_interval]) * 8",
+              "legendFormat": "download"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "-rate(node_network_transmit_bytes_total{job=\"router\", device=\"wan\"}[$__rate_interval]) * 8",
+              "legendFormat": "upload"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bps",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "description": "Upload is drawn below zero. CAKE caps it at the configured upload rate.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 14
+          }
+        },
+        {
+          "id": 15,
+          "type": "timeseries",
+          "title": "CAKE (wan upload shaper)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "rate(node_qdisc_drops_total{job=\"router\", device=\"wan\"}[$__rate_interval])",
+              "legendFormat": "drops/s"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "rate(node_qdisc_overlimits_total{job=\"router\", device=\"wan\"}[$__rate_interval])",
+              "legendFormat": "overlimits/s"
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "node_qdisc_backlog{job=\"router\", device=\"wan\"}",
+              "legendFormat": "backlog bytes"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "backlog bytes"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "bytes"
+                  },
+                  {
+                    "id": "custom.axisPlacement",
+                    "value": "right"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "description": "Overlimits mean the shaper is holding packets back; drops are CAKE's AQM working. Rising backlog with rising RTT is bufferbloat.",
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 0,
+            "y": 22
+          }
+        },
+        {
+          "id": 16,
+          "type": "table",
+          "title": "Default routes",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "node_network_route_info{job=\"router\", dest=\"default\"}",
+              "legendFormat": "",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {},
+          "description": "IPv4 from DHCP, IPv6 from router advertisements.",
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "Value": true,
+                  "__name__": true,
+                  "job": true,
+                  "instance": true,
+                  "dest": true,
+                  "weight": true
+                },
+                "renameByName": {
+                  "gw": "Gateway",
+                  "src": "Source address",
+                  "proto": "Protocol",
+                  "device": "Device",
+                  "priority": "Metric"
+                }
+              }
+            }
+          ],
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 12,
+            "y": 22
+          }
+        },
+        {
+          "id": 17,
+          "type": "row",
+          "title": "Interfaces",
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 29
+          },
+          "panels": []
+        },
+        {
+          "id": 18,
+          "type": "timeseries",
+          "title": "Received by interface",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "rate(node_network_receive_bytes_total{job=\"router\", device=~\"trunk|wan|v[0-9]+|wg0\"}[$__rate_interval]) * 8",
+              "legendFormat": "{{device}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bps",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "description": "On a VLAN interface, received is what that VLAN's clients sent through the router.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 30
+          }
+        },
+        {
+          "id": 19,
+          "type": "timeseries",
+          "title": "Transmitted by interface",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "rate(node_network_transmit_bytes_total{job=\"router\", device=~\"trunk|wan|v[0-9]+|wg0\"}[$__rate_interval]) * 8",
+              "legendFormat": "{{device}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bps",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 30
+          }
+        },
+        {
+          "id": 20,
+          "type": "timeseries",
+          "title": "Errors and drops (wan, trunk)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "rate(node_network_receive_errs_total{job=\"router\", device=~\"wan|trunk\"}[$__rate_interval])",
+              "legendFormat": "{{device}} rx errors"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "rate(node_network_transmit_errs_total{job=\"router\", device=~\"wan|trunk\"}[$__rate_interval])",
+              "legendFormat": "{{device}} tx errors"
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "rate(node_network_receive_drop_total{job=\"router\", device=~\"wan|trunk\"}[$__rate_interval])",
+              "legendFormat": "{{device}} rx drops"
+            },
+            {
+              "refId": "D",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "rate(node_ethtool_received_crc_errors{job=\"router\"}[$__rate_interval])",
+              "legendFormat": "{{device}} CRC"
+            },
+            {
+              "refId": "E",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "rate(node_ethtool_received_missed_errors{job=\"router\"}[$__rate_interval])",
+              "legendFormat": "{{device}} missed"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "pps",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 0,
+            "y": 38
+          }
+        },
+        {
+          "id": 21,
+          "type": "stat",
+          "title": "Link speed",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "node_network_speed_bytes{job=\"router\", device=~\"wan|trunk\"} * 8",
+              "legendFormat": "{{device}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bps",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "auto"
+          },
+          "description": "As of 2026-12: wan 2.5 Gb/s, trunk 1 Gb/s.",
+          "gridPos": {
+            "h": 7,
+            "w": 6,
+            "x": 12,
+            "y": 38
+          }
+        },
+        {
+          "id": 22,
+          "type": "stat",
+          "title": "Carrier",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "node_network_carrier{job=\"router\", device=~\"wan|trunk\"}",
+              "legendFormat": "{{device}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "1": {
+                      "text": "Up",
+                      "color": "green"
+                    },
+                    "0": {
+                      "text": "Down",
+                      "color": "red"
+                    }
+                  }
+                }
+              ]
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "auto"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 6,
+            "x": 18,
+            "y": 38
+          }
+        },
+        {
+          "id": 23,
+          "type": "row",
+          "title": "System",
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 45
+          },
+          "panels": []
+        },
+        {
+          "id": 24,
+          "type": "timeseries",
+          "title": "CPU",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "1 - avg(rate(node_cpu_seconds_total{job=\"router\", mode=\"idle\"}[$__rate_interval]))",
+              "legendFormat": "busy"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "avg(rate(node_cpu_seconds_total{job=\"router\", mode=\"softirq\"}[$__rate_interval]))",
+              "legendFormat": "softirq (packet processing)"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 0,
+            "y": 46
+          }
+        },
+        {
+          "id": 25,
+          "type": "timeseries",
+          "title": "Memory",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "node_memory_MemTotal_bytes{job=\"router\"} - node_memory_MemAvailable_bytes{job=\"router\"}",
+              "legendFormat": "used"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "node_memory_MemTotal_bytes{job=\"router\"}",
+              "legendFormat": "total"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 8,
+            "y": 46
+          }
+        },
+        {
+          "id": 26,
+          "type": "timeseries",
+          "title": "Temperatures",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "node_hwmon_temp_celsius{job=\"router\"}",
+              "legendFormat": "{{chip}} {{sensor}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "celsius",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 16,
+            "y": 46
+          }
+        },
+        {
+          "id": 27,
+          "type": "timeseries",
+          "title": "Conntrack entries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "node_nf_conntrack_entries{job=\"router\"}",
+              "legendFormat": "entries"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 0,
+            "y": 53
+          }
+        },
+        {
+          "id": 28,
+          "type": "bargauge",
+          "title": "Filesystems",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "1 - node_filesystem_avail_bytes{job=\"router\", mountpoint=~\"/|/boot\"} / node_filesystem_size_bytes{job=\"router\", mountpoint=~\"/|/boot\"}",
+              "legendFormat": "{{mountpoint}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 0.8
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.9
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "gradient"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 8,
+            "y": 53
+          }
+        },
+        {
+          "id": 29,
+          "type": "table",
+          "title": "Service restarts in range",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "sort_desc(increase(node_systemd_service_restart_total{job=\"router\"}[$__range]) > 0)",
+              "legendFormat": "",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {},
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "job": true,
+                  "instance": true
+                },
+                "renameByName": {
+                  "name": "Unit",
+                  "Value": "Restarts"
+                }
+              }
+            }
+          ],
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 16,
+            "y": 53
+          }
+        },
+        {
+          "id": 30,
+          "type": "row",
+          "title": "DNS and DHCP",
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 60
+          },
+          "panels": []
+        },
+        {
+          "id": 31,
+          "type": "timeseries",
+          "title": "DNS queries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "sum(rate(blocky_query_total{job=\"router-blocky\"}[$__rate_interval]))",
+              "legendFormat": "queries"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "sum(rate(blocky_response_total{job=\"router-blocky\", response_type=\"BLOCKED\"}[$__rate_interval]))",
+              "legendFormat": "blocked"
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "rate(blocky_error_total{job=\"router-blocky\"}[$__rate_interval])",
+              "legendFormat": "errors"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "description": "The Blocky dashboard has per-client and per-type detail.",
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 0,
+            "y": 61
+          }
+        },
+        {
+          "id": 32,
+          "type": "timeseries",
+          "title": "Responses by type",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "sum by (response_type) (rate(blocky_response_total{job=\"router-blocky\"}[$__rate_interval]))",
+              "legendFormat": "{{response_type}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "normal"
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 8,
+            "y": 61
+          }
+        },
+        {
+          "id": 33,
+          "type": "bargauge",
+          "title": "DHCP pool usage",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "router:dhcp_pool_utilization:ratio",
+              "legendFormat": "{{subnet}}.0/24",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 0.7
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.85
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "gradient"
+          },
+          "description": "Leases inside each VLAN's dynamic range, including reservations that fall in it.",
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 16,
+            "y": 61
+          }
+        },
+        {
+          "id": 34,
+          "type": "row",
+          "title": "Time",
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 69
+          },
+          "panels": []
+        },
+        {
+          "id": 35,
+          "type": "timeseries",
+          "title": "Clock offset",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "chrony_tracking_system_time_seconds{job=\"router-chrony\"}",
+              "legendFormat": "system clock vs reference"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "chrony_tracking_rms_offset_seconds{job=\"router-chrony\"}",
+              "legendFormat": "RMS offset"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 0,
+            "y": 70
+          }
+        },
+        {
+          "id": 36,
+          "type": "table",
+          "title": "NTP sources",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "chrony_sources_state_info{job=\"router-chrony\"}",
+              "legendFormat": "",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "chrony_sources_stratum{job=\"router-chrony\"}",
+              "legendFormat": "",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "chrony_sources_reachability_ratio{job=\"router-chrony\"}",
+              "legendFormat": "",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Reachability"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "percentunit"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {},
+          "transformations": [
+            {
+              "id": "merge",
+              "options": {}
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "job": true,
+                  "instance": true,
+                  "Value #A": true,
+                  "source_mode": true
+                },
+                "renameByName": {
+                  "source_name": "Source",
+                  "source_address": "Address",
+                  "source_state": "State",
+                  "Value #B": "Stratum",
+                  "Value #C": "Reachability"
+                }
+              }
+            }
+          ],
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 12,
+            "y": 70
+          }
+        },
+        {
+          "id": 37,
+          "type": "row",
+          "title": "BGP (cluster VIPs)",
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 77
+          },
+          "panels": []
+        },
+        {
+          "id": 38,
+          "type": "state-timeline",
+          "title": "Peer state",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "frr_bgp_peer_state{job=\"router-frr\"}",
+              "legendFormat": "{{afi}} {{peer}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "1": {
+                      "text": "Established",
+                      "color": "green"
+                    },
+                    "0": {
+                      "text": "Down",
+                      "color": "red"
+                    }
+                  }
+                }
+              ],
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "showValue": "never",
+            "mergeValues": true
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 0,
+            "y": 78
+          }
+        },
+        {
+          "id": 39,
+          "type": "timeseries",
+          "title": "Prefixes received",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "frr_bgp_peer_prefixes_received_count_total{job=\"router-frr\"}",
+              "legendFormat": "{{afi}} {{peer}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "description": "Session resets at 512 (maximum-prefix in router/bgp.nix).",
+          "gridPos": {
+            "h": 7,
+            "w": 6,
+            "x": 12,
+            "y": 78
+          }
+        },
+        {
+          "id": 40,
+          "type": "timeseries",
+          "title": "eBGP routes: RIB vs kernel FIB",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "frr_route_rib_count{job=\"router-frr\", route_type=\"ebgp\"}",
+              "legendFormat": "{{afi}} RIB"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "frr_route_fib_count{job=\"router-frr\", route_type=\"ebgp\"}",
+              "legendFormat": "{{afi}} FIB"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "description": "RIB above FIB means routes aren't being installed: the 2026-06 black-hole.",
+          "gridPos": {
+            "h": 7,
+            "w": 6,
+            "x": 18,
+            "y": 78
+          }
+        },
+        {
+          "id": 41,
+          "type": "row",
+          "title": "WireGuard",
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 85
+          },
+          "panels": []
+        },
+        {
+          "id": 42,
+          "type": "timeseries",
+          "title": "Traffic by peer",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "rate(wireguard_received_bytes_total{job=\"router-wireguard\"}[$__rate_interval]) * 8",
+              "legendFormat": "{{friendly_name}} in"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "-rate(wireguard_sent_bytes_total{job=\"router-wireguard\"}[$__rate_interval]) * 8",
+              "legendFormat": "{{friendly_name}} out"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bps",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "mean",
+                "max",
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 0,
+            "y": 86
+          }
+        },
+        {
+          "id": 43,
+          "type": "bargauge",
+          "title": "Time since last handshake",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$${datasource}"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "wireguard_latest_handshake_delay_seconds{job=\"router-wireguard\"}",
+              "legendFormat": "{{friendly_name}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "text",
+                    "value": 180
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "basic"
+          },
+          "description": "Under ~3 minutes means the tunnel is up. These peers are often offline on purpose.",
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 12,
+            "y": 86
+          }
+        }
+      ]
+    }

@@ -193,7 +193,7 @@ spec:
               - ports:
                   - {port: "53", protocol: UDP}
                   - {port: "53", protocol: TCP}
-          # conditional: house/.internal + PTR on opnsense
+          # conditional: house/.internal + PTR on the router
           - toCIDR:
               - ${NODE_GATEWAY}/32
             toPorts:

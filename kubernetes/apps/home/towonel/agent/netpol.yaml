@@ -19,7 +19,7 @@ spec:
         - ports:
             - {port: "22000", protocol: TCP}
             - {port: "22000", protocol: UDP}
-    # udpServices: home-wireguard on opnsense
+    # udpServices: home-wireguard on the router (51823 is redirected to 51820)
     - toCIDR:
         - 10.0.30.1/32
       toPorts:

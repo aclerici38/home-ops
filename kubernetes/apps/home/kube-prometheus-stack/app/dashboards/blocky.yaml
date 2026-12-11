@@ -3,7 +3,7 @@
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDashboard
 metadata:
-  name: opnsense-exporter
+  name: blocky
 spec:
   allowCrossNamespaceImport: true
   instanceSelector:
@@ -11,5 +11,5 @@ spec:
       grafana.internal/instance: grafana
   datasources:
     - datasourceName: prometheus
-      inputName: DS_PROMETHEUS-K0
-  url: https://grafana.com/api/dashboards/21113/revisions/1/download
+      inputName: DS_PROMETHEUS
+  url: https://grafana.com/api/dashboards/13768/revisions/8/download

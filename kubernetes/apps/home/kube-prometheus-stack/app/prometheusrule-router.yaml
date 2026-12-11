@@ -1,0 +1,441 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/prometheus-operator/0.95.2/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: router-bgp-rules
+spec:
+  groups:
+    - name: router-bgp.rules
+      rules:
+        # The 2026-06 OPNsense outage: routes best in BGP, never installed in
+        # the kernel, so the VIP pool was black-holed with every session up.
+        - alert: RouterBGPRoutesNotInstalled
+          expr: |-
+            frr_route_rib_count{job="router-frr", route_type="ebgp"}
+              > frr_route_fib_count{job="router-frr", route_type="ebgp"}
+          for: 5m
+          annotations:
+            summary: >-
+              {{ $labels.afi }} BGP routes are in the router's RIB but not its
+              kernel FIB; restart frr on the router
+          labels:
+            severity: critical
+        - alert: RouterBGPAllPeersDown
+          expr: |-
+            max by (afi) (frr_bgp_peer_state{job="router-frr"}) < 1
+          for: 1m
+          annotations:
+            summary: >-
+              No {{ $labels.afi }} BGP session to the cluster is up; every
+              LoadBalancer VIP is unreachable from outside the cluster
+          labels:
+            severity: critical
+        - alert: RouterBGPPeerDown
+          expr: |-
+            frr_bgp_peer_state{job="router-frr"} != 1
+          for: 5m
+          annotations:
+            summary: >-
+              BGP session to {{ $labels.peer }} ({{ $labels.afi }}) is down
+          labels:
+            severity: warning
+        # Up but empty: a broken CiliumBGPAdvertisement selector looks healthy otherwise.
+        - alert: RouterBGPPeerNoPrefixes
+          expr: |-
+            frr_bgp_peer_prefixes_received_count_total{job="router-frr"} == 0
+              and on (afi, peer) frr_bgp_peer_state{job="router-frr"} == 1
+          for: 10m
+          annotations:
+            summary: >-
+              {{ $labels.peer }} ({{ $labels.afi }}) is established but
+              advertises no prefixes
+          labels:
+            severity: warning
+        # maximum-prefix 512 in router/bgp.nix drops the session for 5 minutes.
+        - alert: RouterBGPPrefixLimitNear
+          expr: |-
+            frr_bgp_peer_prefixes_received_count_total{job="router-frr"} > 512 * 0.8
+          for: 5m
+          annotations:
+            summary: >-
+              {{ $labels.peer }} ({{ $labels.afi }}) sent {{ $value }} prefixes;
+              the session resets at 512
+          labels:
+            severity: warning
+        - alert: RouterBGPSessionFlapping
+          expr: |-
+            resets(frr_bgp_peer_uptime_seconds{job="router-frr"}[1h]) > 3
+          annotations:
+            summary: >-
+              BGP session to {{ $labels.peer }} ({{ $labels.afi }}) reset
+              {{ $value }} times in the last hour
+          labels:
+            severity: warning
+    - name: router-comin.rules
+      rules:
+        # router-deploy only moves after CI passes, so a failure here is the
+        # router itself (disk, substituters, activation), not the config.
+        - alert: RouterCominDeployFailed
+          expr: |-
+            comin_last_eval_failed{job="router-comin"}
+              + comin_last_build_failed{job="router-comin"}
+              + comin_last_deployment_failed{job="router-comin"}
+              > 0
+          for: 15m
+          annotations:
+            summary: >-
+              comin on the router failed to evaluate, build or deploy the
+              latest router-deploy commit; check `journalctl -u comin`
+          labels:
+            severity: warning
+        - alert: RouterCominFetchFailing
+          expr: |-
+            comin_last_fetch_failed{job="router-comin"} == 1
+          for: 1h
+          annotations:
+            summary: >-
+              comin on the router can't fetch {{ $labels.remote_name }};
+              merged router changes aren't being deployed
+          labels:
+            severity: warning
+        - alert: RouterCominSuspended
+          expr: |-
+            comin_is_suspended{job="router-comin"} == 1
+          for: 24h
+          annotations:
+            summary: >-
+              comin on the router has been suspended for a day; resume it
+              with `comin resume`
+          labels:
+            severity: warning
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/prometheus-operator/0.95.2/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: router-system-rules
+spec:
+  groups:
+    # kube-prometheus-stack's node rules only select job="node-exporter".
+    - name: router-system.rules
+      rules:
+        - alert: RouterCoreServiceDown
+          expr: |-
+            node_systemd_unit_state{job="router", state="active",
+              name=~"(blocky|dnsmasq|frr|chronyd|systemd-networkd|nftables|comin)\\.service"} == 0
+          for: 2m
+          annotations:
+            summary: >-
+              {{ $labels.name }} is not active on the router
+          labels:
+            severity: critical
+        - alert: RouterUnitFailed
+          expr: |-
+            node_systemd_unit_state{job="router", state="failed"} == 1
+          for: 5m
+          annotations:
+            summary: >-
+              {{ $labels.name }} failed on the router; check
+              `journalctl -u {{ $labels.name }}`
+          labels:
+            severity: warning
+        - alert: RouterServiceRestartLoop
+          expr: |-
+            increase(node_systemd_service_restart_total{job="router"}[1h]) > 3
+          annotations:
+            summary: >-
+              {{ $labels.name }} restarted {{ $value | humanize }} times in
+              the last hour on the router
+          labels:
+            severity: warning
+        # Fires for 10 minutes after any boot; watchdog resets look the same.
+        - alert: RouterRebooted
+          expr: |-
+            time() - node_boot_time_seconds{job="router"} < 600
+          annotations:
+            summary: >-
+              The router booted {{ $value | humanizeDuration }} ago
+          labels:
+            severity: warning
+        - alert: RouterWatchdogDisarmed
+          expr: |-
+            node_watchdog_info{job="router", identity="intel_oc_wdt", state!="active"} == 1
+          for: 10m
+          annotations:
+            summary: >-
+              The router's hardware watchdog is {{ $labels.state }}; a hung
+              systemd won't reboot it
+          labels:
+            severity: warning
+        - alert: RouterRebootPending
+          expr: |-
+            comin_need_to_reboot{job="router-comin"} == 1
+          for: 72h
+          annotations:
+            summary: >-
+              The router has been running an older kernel or initrd than its
+              current generation for 3 days
+          labels:
+            severity: warning
+        - alert: RouterFilesystemLow
+          expr: |-
+            node_filesystem_avail_bytes{job="router", mountpoint=~"/|/boot"}
+              / node_filesystem_size_bytes{job="router", mountpoint=~"/|/boot"} < 0.1
+          for: 15m
+          annotations:
+            summary: >-
+              {{ $labels.mountpoint }} on the router is
+              {{ $value | humanizePercentage }} free
+          labels:
+            severity: warning
+        - alert: RouterMemoryLow
+          expr: |-
+            node_memory_MemAvailable_bytes{job="router"}
+              / node_memory_MemTotal_bytes{job="router"} < 0.1
+          for: 15m
+          annotations:
+            summary: >-
+              The router has {{ $value | humanizePercentage }} memory available
+          labels:
+            severity: warning
+        - alert: RouterConntrackNearLimit
+          expr: |-
+            node_nf_conntrack_entries{job="router"}
+              / node_nf_conntrack_entries_limit{job="router"} > 0.75
+          for: 5m
+          annotations:
+            summary: >-
+              The router's conntrack table is {{ $value | humanizePercentage }}
+              full; new connections drop at the limit
+          labels:
+            severity: warning
+        # Not temp_max: the NVMe reports a bogus 65261°C max for temp2.
+        - alert: RouterTemperatureHigh
+          expr: |-
+            node_hwmon_temp_celsius{job="router"}
+              > node_hwmon_temp_crit_celsius{job="router"} - 10
+          for: 10m
+          annotations:
+            summary: >-
+              {{ $labels.chip }} {{ $labels.sensor }} on the router is at
+              {{ $value }}°C, within 10°C of critical
+          labels:
+            severity: warning
+
+    - name: router-interfaces.rules
+      rules:
+        - alert: RouterLinkDown
+          expr: |-
+            node_network_carrier{job="router", device=~"wan|trunk"} == 0
+          for: 1m
+          annotations:
+            summary: >-
+              The router's {{ $labels.device }} port has no carrier
+          labels:
+            severity: critical
+        # Negotiated speeds as of 2026-12: wan 2.5G, trunk 1G (the switch port).
+        - alert: RouterLinkSpeedDegraded
+          expr: |-
+            (
+              node_network_speed_bytes{job="router", device="wan"} < 312500000
+              or node_network_speed_bytes{job="router", device="trunk"} < 125000000
+            )
+            and on (device) node_network_carrier{job="router"} == 1
+          for: 5m
+          annotations:
+            summary: >-
+              The router's {{ $labels.device }} port negotiated
+              {{ $value | humanize1024 }}B/s; check the cable
+          labels:
+            severity: warning
+        - alert: RouterInterfaceErrors
+          expr: |-
+            increase(node_network_receive_errs_total{job="router", device=~"wan|trunk"}[15m])
+              + increase(node_network_transmit_errs_total{job="router", device=~"wan|trunk"}[15m])
+              > 10
+          annotations:
+            summary: >-
+              The router's {{ $labels.device }} port logged
+              {{ $value | humanize }} errors in 15m; node_ethtool_* has the breakdown
+          labels:
+            severity: warning
+
+    - name: router-wan.rules
+      rules:
+        - record: router:smokeping_loss:ratio_rate5m
+          expr: |-
+            1 - (
+              rate(smokeping_response_duration_seconds_count{job="router-smokeping"}[5m])
+                / rate(smokeping_requests_total{job="router-smokeping"}[5m])
+            )
+        - record: router:smokeping_rtt_seconds:avg_rate10m
+          expr: |-
+            rate(smokeping_response_duration_seconds_sum{job="router-smokeping"}[10m])
+              / rate(smokeping_response_duration_seconds_count{job="router-smokeping"}[10m])
+        - alert: RouterWANDefaultRouteMissing
+          expr: |-
+            up{job="router"} == 1
+              unless on () node_network_route_info{job="router", dest="default", device="wan", proto="dhcp"}
+          for: 5m
+          annotations:
+            summary: >-
+              The router has no IPv4 default route; the WAN DHCP lease is gone
+          labels:
+            severity: critical
+        - alert: RouterWANIPv6DefaultRouteMissing
+          expr: |-
+            up{job="router"} == 1
+              unless on () node_network_route_info{job="router", dest="default", device="wan", proto="ra"}
+          for: 15m
+          annotations:
+            summary: >-
+              The router has no IPv6 default route; the ISP stopped sending RAs
+          labels:
+            severity: warning
+        # The modem is one hop away: loss here is the modem or the cable to it.
+        - alert: RouterModemUnreachable
+          expr: |-
+            router:smokeping_loss:ratio_rate5m{target="modem"} > 0.5
+          for: 3m
+          annotations:
+            summary: >-
+              The router is losing {{ $value | humanizePercentage }} of pings
+              to the cable modem
+          labels:
+            severity: critical
+        # Both resolvers at once: the ISP, not one destination. Alertmanager
+        # can't notify until egress returns, but the history is kept.
+        - alert: RouterIPv4EgressDown
+          expr: |-
+            min(router:smokeping_loss:ratio_rate5m{target!="modem", ip!~".*:.*"}) > 0.5
+          for: 3m
+          annotations:
+            summary: >-
+              IPv4 internet from the router is down or losing
+              {{ $value | humanizePercentage }} of packets
+          labels:
+            severity: critical
+        - alert: RouterIPv6EgressDown
+          expr: |-
+            min(router:smokeping_loss:ratio_rate5m{ip=~".*:.*"}) > 0.5
+              unless on () min(router:smokeping_loss:ratio_rate5m{target!="modem", ip!~".*:.*"}) > 0.5
+          for: 10m
+          annotations:
+            summary: >-
+              IPv6 internet from the router is down while IPv4 works; check
+              the delegated prefix and RAs on wan
+          labels:
+            severity: warning
+        - alert: RouterWANPacketLoss
+          expr: |-
+            router:smokeping_loss:ratio_rate5m{target!="modem"} > 0.05
+          for: 10m
+          annotations:
+            summary: >-
+              {{ $value | humanizePercentage }} packet loss from the router to
+              {{ $labels.target }} ({{ $labels.ip }})
+          labels:
+            severity: warning
+        # Baseline is ~20ms to both resolvers.
+        - alert: RouterWANLatencyHigh
+          expr: |-
+            router:smokeping_rtt_seconds:avg_rate10m{target!="modem"} > 0.1
+          for: 15m
+          annotations:
+            summary: >-
+              Average RTT from the router to {{ $labels.target }}
+              ({{ $labels.ip }}) is {{ $value | humanizeDuration }}
+          labels:
+            severity: warning
+
+    - name: router-services.rules
+      rules:
+        - alert: RouterClockNotSynchronized
+          expr: |-
+            count(chrony_sources_state_info{job="router-chrony"})
+              unless count(chrony_sources_state_info{job="router-chrony", source_state="sync"})
+          for: 15m
+          annotations:
+            summary: >-
+              chrony on the router has no selected source; it serves NTP to
+              every VLAN
+          labels:
+            severity: warning
+        - alert: RouterClockOffset
+          expr: |-
+            abs(chrony_tracking_system_time_seconds{job="router-chrony"}) > 0.05
+          for: 15m
+          annotations:
+            summary: >-
+              The router's clock is {{ $value | humanizeDuration }} off
+          labels:
+            severity: warning
+        - alert: RouterBlockyBlockingDisabled
+          expr: |-
+            blocky_blocking_enabled{job="router-blocky"} == 0
+          for: 30m
+          annotations:
+            summary: >-
+              Blocking on the router's blocky has been disabled for 30 minutes
+          labels:
+            severity: warning
+        # A failed download at boot leaves the group empty, not the old list.
+        - alert: RouterBlockyDenylistEmpty
+          expr: |-
+            blocky_denylist_cache_entries{job="router-blocky"} == 0
+          for: 15m
+          annotations:
+            summary: >-
+              blocky's {{ $labels.group }} denylist on the router is empty
+          labels:
+            severity: warning
+        # Lists refresh every 4h by default.
+        - alert: RouterBlockyListsStale
+          expr: |-
+            time() - blocky_last_list_group_refresh_timestamp_seconds{job="router-blocky"} > 12 * 3600
+          annotations:
+            summary: >-
+              blocky's lists on the router were last refreshed
+              {{ $value | humanizeDuration }} ago
+          labels:
+            severity: warning
+        - alert: RouterBlockyErrorRate
+          expr: |-
+            sum(rate(blocky_error_total{job="router-blocky"}[10m]))
+              / sum(rate(blocky_query_total{job="router-blocky"}[10m])) > 0.05
+          for: 15m
+          annotations:
+            summary: >-
+              {{ $value | humanizePercentage }} of DNS queries to the router's
+              blocky are failing; check its upstreams
+          labels:
+            severity: warning
+        # Pool ranges mirror dhcp in router/site.nix: 50-200 by default,
+        # lan 41-245, lab 100-199. Reservations inside a range use it up too.
+        - record: router:dhcp_pool_utilization:ratio
+          expr: |-
+            count by (subnet) (label_replace(
+              dnsmasq_lease_expiry{job="router-dnsmasq",
+                ip_addr=~"10\\.0\\.(10|20|40|50|60|70|80)\\.(5[0-9]|[6-9][0-9]|1[0-9][0-9]|200)"},
+              "subnet", "$$1", "ip_addr", "(10\\.0\\.[0-9]+)\\..*")) / 151
+            or
+            count by (subnet) (label_replace(
+              dnsmasq_lease_expiry{job="router-dnsmasq",
+                ip_addr=~"10\\.0\\.0\\.(4[1-9]|[5-9][0-9]|1[0-9][0-9]|2[0-3][0-9]|24[0-5])"},
+              "subnet", "$$1", "ip_addr", "(10\\.0\\.[0-9]+)\\..*")) / 205
+            or
+            count by (subnet) (label_replace(
+              dnsmasq_lease_expiry{job="router-dnsmasq",
+                ip_addr=~"10\\.0\\.30\\.1[0-9][0-9]"},
+              "subnet", "$$1", "ip_addr", "(10\\.0\\.[0-9]+)\\..*")) / 100
+        - alert: RouterDHCPPoolNearlyFull
+          expr: |-
+            router:dhcp_pool_utilization:ratio > 0.85
+          for: 15m
+          annotations:
+            summary: >-
+              The {{ $labels.subnet }}.0/24 DHCP pool is
+              {{ $value | humanizePercentage }} used
+          labels:
+            severity: warning

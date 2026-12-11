@@ -33,6 +33,22 @@
       },
     },
     {
+      description: "Scrutiny group",
+      matchPackageNames: ["Starosdev/scrutiny", "ghcr.io/starosdev/scrutiny"],
+      groupName: "scrutiny",
+      // 3 home images + router binary
+      minimumGroupSize: 4,
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Scrutiny group (raphael)",
+      matchPackageNames: ["ghcr.io/starosdev/scrutiny"],
+      matchFileNames: ["**/raphael/**"],
+      minimumGroupSize: 2,
+    },
+    {
       description: "Mise tools group",
       groupName: "Mise tools",
       matchManagers: ["mise"],
@@ -347,17 +363,19 @@
       },
     },
     {
-      description: "nix-config flake",
+      description: "nix-config + router flakes, bundled into one weekly auto-merged lock refresh",
       groupName: "Nix Flake",
       groupSlug: "nix-config",
       matchManagers: ["nix"],
-      matchFileNames: ["nix-config/**"],
+      matchFileNames: ["nix-config/**", "router/**"],
       lockFileMaintenance: {
         automerge: true,
         automergeType: "pr",
         platformAutomerge: false,
+        // Saturday instead of the global Monday window (raphael keeps Monday)
+        schedule: ["* 3-4 * * 6"],
         commitMessageAction: "Refresh",
-        commitMessageTopic: "nix flake inputs (nix-config)",
+        commitMessageTopic: "nix flake inputs (nix-config, router)",
       },
     },
     {

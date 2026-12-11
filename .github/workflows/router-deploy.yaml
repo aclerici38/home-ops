@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Router Deploy
+
+# comin on the router follows `router-deploy`. It only moves to a main commit
+# whose Nix workflow (router build + VM network test) passed, and only when
+# router/ changed, so the router never pulls an untested configuration.
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] only successful main pushes; checks out the default branch, head_sha only via env
+    workflows:
+      - "Nix"
+    types:
+      - completed
+    branches:
+      - "main"
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  fast-forward:
+    name: Fast-forward router-deploy
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      # Runs finish out of order: never move the branch backwards, and
+      # force=false makes GitHub refuse anything but a fast-forward.
+      - name: Fast-forward router-deploy to the tested commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if ! deployed="$(git rev-parse -q --verify origin/router-deploy)"; then
+            gh api -X POST "repos/{owner}/{repo}/git/refs" \
+              -f ref="refs/heads/router-deploy" -f sha="$SHA"
+            exit 0
+          fi
+          if git merge-base --is-ancestor "$SHA" "$deployed"; then
+            echo "router-deploy is already at or past $SHA"
+            exit 0
+          fi
+          if git diff --quiet --no-renames "$deployed" "$SHA" -- router/; then
+            echo "No router/ changes since $deployed"
+            exit 0
+          fi
+          gh api -X PATCH "repos/{owner}/{repo}/git/refs/heads/router-deploy" \
+            -f sha="$SHA" -F force=false
+          echo "router-deploy: $deployed -> $SHA" >> "$GITHUB_STEP_SUMMARY"

@@ -10,10 +10,10 @@ connectivity:
     interval: 1m
 
 endpoints:
-  # Plain UDP lookups against the network DNS LB IPs
-  - name: Blocky-IPv4
+  # Plain UDP lookups against the router's blocky
+  - name: Router-IPv4
     group: dns
-    url: ${BLOCKY_LB_IP}:53
+    url: ${NODE_GATEWAY}:53
     dns: &google
       query-name: google.com
       query-type: A
@@ -21,17 +21,17 @@ endpoints:
       - "[DNS_RCODE] == NOERROR"
       - "len([BODY]) > 0"
 
-  - name: Blocky-IPv6
+  - name: Router-IPv6
     group: dns
-    url: "[${BLOCKY_LB_IPV6}]:53"
+    url: "[${NODE_GATEWAY_V6}]:53"
     dns: *google
     conditions: *resolves
 
-  # clerici.tech records, conditionally forwarded to k8s-gateway, must
-  # still point at the right Gateway
-  - name: Blocky-External
+  # clerici.tech records, conditionally forwarded by the router to the
+  # k8s-gateway LB, must still point at the right Gateway
+  - name: Router-External
     group: dns
-    url: ${BLOCKY_LB_IP}:53
+    url: ${NODE_GATEWAY}:53
     dns:
       query-name: id.clerici.tech
       query-type: A
@@ -39,9 +39,9 @@ endpoints:
       - "[DNS_RCODE] == NOERROR"
       - "[BODY] == ${ENVOY_EXTERNAL_LB_IP}"
 
-  - name: Blocky-Internal
+  - name: Router-Internal
     group: dns
-    url: ${BLOCKY_LB_IP}:53
+    url: ${NODE_GATEWAY}:53
     dns:
       query-name: birdseye.clerici.tech
       query-type: A
@@ -49,9 +49,9 @@ endpoints:
       - "[DNS_RCODE] == NOERROR"
       - "[BODY] == ${ENVOY_INTERNAL_LB_IP}"
 
-  - name: Blocky-Trusted
+  - name: Router-Trusted
     group: dns
-    url: ${BLOCKY_LB_IP}:53
+    url: ${NODE_GATEWAY}:53
     dns:
       query-name: blocky.clerici.tech
       query-type: A

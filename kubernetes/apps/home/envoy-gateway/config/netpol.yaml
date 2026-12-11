@@ -47,7 +47,7 @@ spec:
     matchLabels:
       gateway.envoyproxy.io/owning-gateway-name: trusted
       app.kubernetes.io/managed-by: envoy-gateway
-  # Off-cluster clients only from house (20), cottage (40) + VPN
+  # Off-cluster clients only from house (20), cottage (40), VPN + router
   ingressDeny:
     - fromCIDRSet:
         - cidr: 0.0.0.0/0
@@ -55,6 +55,8 @@ spec:
             - 10.0.20.0/24
             - 10.0.40.0/24
             - 10.38.0.0/24
+            # router's scrutiny collector; VIPs route via v30
+            - 10.0.30.1/32
   egress:
     # rook-ceph dashboard (hostNetwork mgr)
     - toEntities:

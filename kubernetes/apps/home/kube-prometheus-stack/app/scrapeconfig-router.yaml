@@ -1,0 +1,42 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/prometheus-operator/0.95.2/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: router
+spec:
+  metricsPath: /metrics
+  scrapeInterval: 60s
+  staticConfigs:
+    - targets:
+        - ${NODE_GATEWAY}:9100
+      labels:
+        job: router
+    - targets:
+        - ${NODE_GATEWAY}:9153
+      labels:
+        job: router-dnsmasq
+    - targets:
+        - ${NODE_GATEWAY}:9123
+      labels:
+        job: router-chrony
+    - targets:
+        - ${NODE_GATEWAY}:9586
+      labels:
+        job: router-wireguard
+    - targets:
+        - ${NODE_GATEWAY}:4000
+      labels:
+        job: router-blocky
+    - targets:
+        - ${NODE_GATEWAY}:9342
+      labels:
+        job: router-frr
+    - targets:
+        - ${NODE_GATEWAY}:4243
+      labels:
+        job: router-comin
+    - targets:
+        - ${NODE_GATEWAY}:9374
+      labels:
+        job: router-smokeping

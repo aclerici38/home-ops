@@ -1,0 +1,6 @@
+version: 2
+secret:
+  ignored_matches:
+    # router/wireguard.nix: `onepassword-secrets.secrets = lib.genAttrs' ...` read as a generic password
+    - name: router/wireguard.nix lib.genAttrs'
+      match: 7f6c3e9c16c4a67fd84156f2aebcde74cebc13beae73f4fd8ad071b3ffc7bda4

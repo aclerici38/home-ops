@@ -54,9 +54,12 @@ spec:
           - name: loop
           - name: reload
           - name: loadbalance
-    serviceType: ClusterIP
+    # LAN resolvers (the router's blocky) forward clerici.tech here
+    serviceType: LoadBalancer
     service:
       clusterIP: ${K8S_GATEWAY_CLUSTER_IP}
+      annotations:
+        lbipam.cilium.io/ips: ${K8S_GATEWAY_LB_IP}
     prometheus:
       service:
         enabled: true
