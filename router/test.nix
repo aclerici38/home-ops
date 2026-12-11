@@ -11,8 +11,6 @@ let
 in
 pkgs.testers.runNixOSTest {
   name = "router-network";
-  requiredFeatures.kvm = false;
-  qemu.forceAccel = false;
   node.specialArgs = { inherit pkgs-unstable; };
   nodes.router =
     { config, lib, ... }:
@@ -74,7 +72,6 @@ pkgs.testers.runNixOSTest {
   };
   testScript = ''
     start_all()
-    # Slow without KVM.
     router.wait_for_console_text("Queued start job for default target Multi-User System", timeout=900)
     router.wait_for_unit("nftables.service")
     router.wait_for_unit("dnsmasq.service")
