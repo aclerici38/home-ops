@@ -1,10 +1,5 @@
 # Blocky serves clients. Dnsmasq does DHCP and home names, and answers only blocky.
-{
-  config,
-  lib,
-  pkgs-unstable,
-  ...
-}:
+{ lib, pkgs-unstable, ... }:
 let
   site = import ./site.nix;
   inherit (site) cluster wireguard;
@@ -12,6 +7,25 @@ let
   withIPv6 = lib.filter (v: v.ipv6) vlans;
 
   dnsmasq = "127.0.0.1:1053";
+
+  hosts = lib.concatLists (
+    lib.mapAttrsToList (
+      vlan:
+      lib.mapAttrsToList (
+        name: spec:
+        let
+          v = site.vlans.${vlan};
+          fields = lib.splitString " " spec;
+        in
+        {
+          inherit name;
+          fqdn = "${name}.${v.domain}";
+          ip = "${v.v4.prefix}.${lib.head fields}";
+          ids = lib.tail fields;
+        }
+      )
+    ) (import ./reservations.nix)
+  );
 
   cidrs = v: [ v.v4.subnet ] ++ lib.optional v.ipv6 v.ula.subnet;
   blocklistGroups = lib.listToAttrs (
@@ -144,12 +158,6 @@ in
     RuntimeMaxUse=64M
   '';
 
-  # host-record= and dhcp-host= lines.
-  services.onepassword-secrets.secrets.reservations = {
-    reference = "op://router/router/reservations";
-    services = [ "dnsmasq" ];
-  };
-
   # The stock unit only sets PrivateTmp, ProtectSystem and ProtectHome.
   # Starts as root, then drops to the dnsmasq user keeping the NET_* caps.
   systemd.services.dnsmasq.serviceConfig = {
@@ -203,7 +211,17 @@ in
         "/in-addr.arpa/"
         "/ip6.arpa/"
       ];
-      conf-file = config.services.onepassword-secrets.secretPaths.reservations;
+      host-record = map (h: "${h.fqdn},${h.ip}") hosts;
+      dhcp-host = map (
+        h:
+        lib.concatStringsSep "," (
+          h.ids
+          ++ [
+            h.ip
+            h.name
+          ]
+        )
+      ) hosts;
 
       domain = map (v: "${v.domain},${v.v4.subnet}") vlans;
       dhcp-range = map (

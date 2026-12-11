@@ -39,19 +39,17 @@ pkgs.testers.runNixOSTest {
       # The script retries ttyS0 itself.
       systemd.services.backdoor.requires = lib.mkForce [ "dev-hvc0.device" ];
       systemd.services.backdoor.after = lib.mkForce [ "dev-hvc0.device" ];
-      # Stands in for 1Password: a fresh key for each secret but the reservations.
+      # Stands in for 1Password: a fresh key for each secret.
       systemd.services.opnix-secrets = {
         path = [ pkgs.wireguard-tools ];
         script =
           let
             inherit (config.services.onepassword-secrets) secrets secretPaths;
-            value =
-              name: if name == "reservations" then "echo host-record=test.internal,10.0.20.42" else "wg genkey";
           in
           lib.mkForce (
             lib.concatLines (
               lib.mapAttrsToList (
-                name: s: "${value name} | install -D -m ${s.mode} -o ${s.owner} /dev/stdin ${secretPaths.${name}}"
+                name: s: "wg genkey | install -D -m ${s.mode} -o ${s.owner} /dev/stdin ${secretPaths.${name}}"
               ) secrets
             )
           );
@@ -92,7 +90,7 @@ pkgs.testers.runNixOSTest {
         client.wait_for_unit("multi-user.target")
         client.succeed("ip link set inside up; ip address add 10.0.0.2/24 dev inside")
         client.wait_until_succeeds("nc -zw2 10.0.0.1 22")
-        client.succeed("dig +short @10.0.0.1 test.internal | grep -Fx 10.0.20.42")
+        client.succeed("dig +short @10.0.0.1 yealink.voip.internal | grep -Fx 10.0.60.76")
 
     with subtest("guest VLAN: DHCP, NATed egress, isolation"):
         client.succeed("ip netns add wan; ip link set outside netns wan; ip -n wan link set outside up; ip -n wan addr add 203.0.113.2/24 dev outside")
@@ -102,10 +100,10 @@ pkgs.testers.runNixOSTest {
         client.succeed("ip netns exec guest ping -c1 -W3 203.0.113.2")
         client.fail("ip netns exec guest nc -zw2 10.0.0.1 22")
         client.fail("ip netns exec guest ping -c1 -W2 10.0.0.2")
-        client.wait_until_succeeds("ip netns exec guest dig +short @fdf6:d3fd:1748:70::1 test.internal | grep -Fx 10.0.20.42")
+        client.wait_until_succeeds("ip netns exec guest dig +short @fdf6:d3fd:1748:70::1 yealink.voip.internal | grep -Fx 10.0.60.76")
 
     with subtest("guest DNS to an outside resolver is answered by the router"):
-        client.succeed("ip netns exec guest dig +short +time=3 @203.0.113.2 test.internal | grep -Fx 10.0.20.42")
+        client.succeed("ip netns exec guest dig +short +time=3 @203.0.113.2 yealink.voip.internal | grep -Fx 10.0.60.76")
 
     with subtest("guest DoT to an outside resolver is refused"):
         client.succeed("ip netns exec wan sh -c 'nc -lk 853 >/dev/null 2>&1 & nc -lk 8443 >/dev/null 2>&1 &'")
