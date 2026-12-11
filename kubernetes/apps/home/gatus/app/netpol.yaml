@@ -32,12 +32,10 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
-    # Blocky checks: the LB IPs are translated to the blocky pods in-cluster
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: dns
-            app.kubernetes.io/instance: blocky
-            app.kubernetes.io/controller: blocky
+    # Router DNS checks
+    - toCIDR:
+        - ${NODE_GATEWAY}/32
+        - ${NODE_GATEWAY_V6}/128
       toPorts:
         - ports:
             - {port: "53", protocol: UDP}

@@ -54,6 +54,8 @@ let
       ];
       internet = true;
       trusted = true;
+      # Pods egress masqueraded to node IPs.
+      blocklist = "ads-strict";
     };
     cottage = {
       id = 40;
@@ -142,7 +144,8 @@ in
       "25"
       "28"
     ];
-    dns = "10.38.55.25";
+    # k8s-gateway LB (K8S_GATEWAY_LB_IP), authoritative for clerici.tech.
+    dns = "10.38.55.26";
     omadaController = "10.38.55.10";
     # BGP host routes are accepted only inside these.
     vips = {

@@ -114,13 +114,12 @@ in
           internal = dnsmasq;
           "10.in-addr.arpa" = dnsmasq;
           "168.192.in-addr.arpa" = dnsmasq;
+          # Cluster pods and services; their v6 ranges sit inside the /48 below.
+          "16.172.in-addr.arpa" = dnsmasq;
+          "17.172.in-addr.arpa" = dnsmasq;
           "8.4.7.1.d.f.3.d.6.f.d.f.ip6.arpa" = dnsmasq; # fdf6:d3fd:1748::/48
 
           "clerici.tech" = cluster.dns;
-          "cluster.local" = cluster.dns;
-          "16.172.in-addr.arpa" = cluster.dns; # pods
-          "0.1.8.4.7.1.d.f.3.d.6.f.d.f.ip6.arpa" = cluster.dns; # pods, fdf6:d3fd:1748:1000::/56
-          "0.0.0.2.8.4.7.1.d.f.3.d.6.f.d.f.ip6.arpa" = cluster.dns; # fdf6:d3fd:1748:2000::/64
         };
       };
 

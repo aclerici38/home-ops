@@ -8,7 +8,7 @@ spec:
   interval: 1h
   maxHistory: 1
   dependsOn:
-    - name: blocky
+    - name: k8s-gateway
       namespace: dns
   chart:
     kind: OCIRepository
@@ -74,9 +74,29 @@ spec:
           # against the original request.
           # - name: rewrite
           #   parameters: edns0 subnet set 32 128
+          # Rides out router restarts / comin switches
+          - name: cache
+            parameters: 30
+            configBlock: |-
+              serve_stale 1h
           - name: forward
-            parameters: . ${BLOCKY_CLUSTER_IP}
+            parameters: . ${NODE_GATEWAY}
             configBlock: |-
               except cluster.local 16.172.in-addr.arpa 0.1.8.4.7.1.d.f.3.d.6.f.d.f.ip6.arpa 0.0.0.2.8.4.7.1.d.f.3.d.6.f.d.f.ip6.arpa
           - name: loop
           - name: reload
+      # Straight to k8s-gateway rather than hairpinning through the router
+      - zones:
+          - zone: clerici.tech
+            scheme: dns://
+            use_tcp: true
+        port: 53
+        plugins:
+          - name: errors
+          - name: log
+            configBlock: |-
+              class error
+          - name: prometheus
+            parameters: 0.0.0.0:9153
+          - name: forward
+            parameters: . ${K8S_GATEWAY_CLUSTER_IP}
