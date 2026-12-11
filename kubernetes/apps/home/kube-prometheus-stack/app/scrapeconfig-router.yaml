@@ -36,3 +36,7 @@ spec:
         - ${NODE_GATEWAY}:4243
       labels:
         job: router-comin
+    - targets:
+        - ${NODE_GATEWAY}:9374
+      labels:
+        job: router-smokeping

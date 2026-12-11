@@ -113,13 +113,18 @@ pkgs.testers.runNixOSTest {
     with subtest("a cluster node can scrape every exporter"):
         client.succeed("ip netns add lab; ip link add link inside name lab30 type vlan id 30; ip link set lab30 netns lab; ip -n lab link set lab30 up; ip -n lab addr add 10.0.30.9/24 dev lab30")
         scrape = "ip netns exec lab ${pkgs.curl}/bin/curl -sf --max-time 5 http://10.0.30.1:{}/metrics | grep '^{}' >/dev/null"
-        for port, prefix in [(9100, "node_"), (9123, "chrony_tracking_"), (9586, "wireguard_"), (4000, "blocky_"), (9342, "frr_bgp_peer_state"), (4243, "comin_build_info")]:
+        for port, prefix in [(9100, "node_"), (9123, "chrony_tracking_"), (9586, "wireguard_"), (4000, "blocky_"), (9342, "frr_bgp_peer_state"), (4243, "comin_build_info"), (9374, "smokeping_requests_total")]:
             client.wait_until_succeeds(scrape.format(port, prefix))
+        # Collectors that need dbus, netlink or ioctls the sandbox could block.
+        for prefix in ["node_systemd_unit_state", 'node_qdisc_drops_total{device="wan"', 'node_ethtool_info{.*device="trunk"', 'node_network_route_info']:
+            client.wait_until_succeeds(scrape.format(9100, prefix))
+        client.wait_until_succeeds(scrape.format(9586, 'wireguard_latest_handshake_seconds{.*friendly_name="raphael"'))
         # Also proves dnsmasq can still write its leases.
         client.wait_until_succeeds(scrape.format(9153, "dnsmasq_leases [1-9]"))
+        client.wait_until_succeeds(scrape.format(9153, 'dnsmasq_lease_expiry{.*ip_addr="10.0.70.'))
 
     with subtest("nothing listens on WAN"):
-        for port in [22, 53, 179, 443, 4000, 4243, 9100, 9123, 9153, 9342, 9586]:
+        for port in [22, 53, 179, 443, 4000, 4243, 9100, 9123, 9153, 9342, 9374, 9586]:
             client.fail(f"ip netns exec wan nc -zw1 203.0.113.1 {port}")
   '';
 }
