@@ -47,7 +47,8 @@
 #     role: {}            # DatabaseRole
 #     database: {}        # Database
 #     certificate: {}     # Certificate <app>-postgres-cert
-#                         # (160h / renewBefore 72h, ECDSA-384, postgres-mtls)
+#                         # (160h / renewBefore 72h in a 04:30 PT window, ECDSA-384,
+#                         # postgres-mtls)
 #     networkPolicy: {}   # Cilium only: CiliumNetworkPolicy <app>-postgres
 #                         # (allow-only egress to the pooler from cnpg.podLabels)
 

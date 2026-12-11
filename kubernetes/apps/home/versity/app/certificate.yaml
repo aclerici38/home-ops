@@ -12,6 +12,14 @@ spec:
   dnsNames:
     - s3.clerici.tech
   renewBefore: 72h
+  # Reloader restarts versity on renewal, interrupting WAL archiving; keep it
+  # clear of the 03:00 kopiur and 20:00 CNPG backups
+  renewal:
+    policy: RenewBefore
+    windows:
+      - cron: "30 4 * * *"
+        timezone: America/Los_Angeles
+        windowDuration: 1h
   privateKey:
     algorithm: ECDSA
     size: 384

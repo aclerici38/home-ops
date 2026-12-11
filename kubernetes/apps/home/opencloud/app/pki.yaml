@@ -42,6 +42,13 @@ spec:
   secretName: opencloud-idm-ldaps
   duration: 160h
   renewBefore: 72h
+  # Reloader restarts opencloud on renewal; keep that at night
+  renewal:
+    policy: RenewBefore
+    windows:
+      - cron: "30 4 * * *"
+        timezone: America/Los_Angeles
+        windowDuration: 1h
   issuerRef:
     name: opencloud-ldap-ca
     kind: Issuer

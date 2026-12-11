@@ -86,7 +86,8 @@ egress:
 {{/* Client cert for the mTLS pooler, CN = the role the pooler acts for.
      Renewal rewrites the Secret, which reloader watches, so the app is rolled:
      many drivers read sslcert/sslkey once and pin the PEM for the life of the
-     process, and would otherwise keep presenting the expired cert. */}}
+     process, and would otherwise keep presenting the expired cert. The renewal
+     window keeps those restarts at night. */}}
 {{- define "resources.cnpg.certificateSpec" -}}
 {{- $i := fromYaml (include "resources.cnpg.ident" .) -}}
 secretName: {{ include "resources.cnpg.certName" . }}
@@ -96,6 +97,13 @@ usages:
   - digital signature
 duration: 160h
 renewBefore: 72h
+renewal:
+  # Unset policy is rejected by the controller, not defaulted
+  policy: RenewBefore
+  windows:
+    - cron: "30 4 * * *"
+      timezone: America/Los_Angeles
+      windowDuration: 1h
 privateKey:
   algorithm: ECDSA
   size: 384
