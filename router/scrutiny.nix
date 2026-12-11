@@ -1,21 +1,47 @@
-# Starosdev fork, to match the hub. Not services.scrutiny.collector: that also
-# enables smartd and has no hardening.
-{ pkgs, ... }:
+# Starosdev fork, to match the hub. Not services.scrutiny.collector: it has
+# no hardening.
+#
+# The fork's static release binary. Renovate bumps both values from the
+# release's SHA256SUMS.txt.
+{ config, pkgs, ... }:
 let
-  collector = pkgs.scrutiny-collector.overrideAttrs (
-    finalAttrs: _: {
-      version = "1.80.6";
-      src = pkgs.fetchFromGitHub {
-        owner = "Starosdev";
-        repo = "scrutiny";
-        tag = "v${finalAttrs.version}";
-        hash = "sha256-XU343pwGUmud1+7grMgs3NYAca+xz3h/jX+/zInEW4s=";
-      };
-      vendorHash = "sha256-/6ZRLc/JdNVAYMek87au39IzfSDrtGzoIompknpzF34=";
-    }
-  );
+  version = "v1.80.6";
+  sha256 = "c4dd758c474e7d621477b16ce977784b644ce1a436b1140f760a652a7c62a130";
+
+  collector = pkgs.stdenvNoCC.mkDerivation {
+    pname = "scrutiny-collector";
+    version = pkgs.lib.removePrefix "v" version;
+
+    src = pkgs.fetchurl {
+      url = "https://github.com/Starosdev/scrutiny/releases/download/${version}/scrutiny-collector-metrics-linux-amd64";
+      inherit sha256;
+    };
+    dontUnpack = true;
+
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    installPhase = ''
+      install -Dm755 $src $out/bin/scrutiny-collector-metrics
+      wrapProgram $out/bin/scrutiny-collector-metrics \
+        --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.smartmontools ]}
+    '';
+
+    meta.mainProgram = "scrutiny-collector-metrics";
+  };
 in
 {
+  # The collector only reads results. Same schedule as home/raphael.
+  services.smartd = {
+    enable = true;
+    autodetect = false;
+    notifications.wall.enable = false;
+    devices = [
+      {
+        inherit (config.disko.devices.disk.router) device;
+        options = "-s (S/../(08|16|22)/./00|L/../03/./02)";
+      }
+    ];
+  };
+
   systemd.timers.scrutiny = {
     wantedBy = [ "timers.target" ];
     timerConfig = {

@@ -30,6 +30,18 @@
       versioningTemplate: "semver",
     },
     {
+      // Same shape as llmkube; the new digest comes from SHA256SUMS.txt.
+      description: ["Track the router's Starosdev scrutiny collector binary"],
+      customType: "regex",
+      managerFilePatterns: ["/(^|/)router/scrutiny\\.nix$/"],
+      matchStrings: [
+        'version = "(?<currentValue>v[^"]+)";\\s+sha256 = "(?<currentDigest>[a-f0-9]{64})";',
+      ],
+      depNameTemplate: "Starosdev/scrutiny",
+      datasourceTemplate: "github-release-attachments",
+      versioningTemplate: "semver",
+    },
+    {
       description: ["Process various other dependencies"],
       customType: "regex",
       managerFilePatterns: ["!/^renovate\\//"],
