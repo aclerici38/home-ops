@@ -8,6 +8,8 @@
   Any other cluster is managed with raw CNPG manifests, not this chart.
 */}}
 {{- if hasKey .Values "cnpg" }}
+{{- /* helm-controller hands `cnpg: {}` over as null. */}}
+{{- $_ := set .Values "cnpg" (.Values.cnpg | default dict) }}
 {{- $c := .Values.cnpg -}}
 {{- /* The owner role first, then one read-only role per cnpg.readers entry on the
        same database. Each gets a context whose Values.app is its role name, so
