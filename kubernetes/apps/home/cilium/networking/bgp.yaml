@@ -9,12 +9,12 @@ spec:
     - name: "lab"
       localASN: 64513
       peers:
-        - name: "opnsense"
+        - name: "router"
           peerASN: 64523
           peerAddress: ${NODE_GATEWAY}
           peerConfigRef:
             name: "cilium-peer-v4"
-        - name: "opnsense-v6"
+        - name: "router-v6"
           peerASN: 64523
           peerAddress: ${NODE_GATEWAY_V6}
           peerConfigRef:

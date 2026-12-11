@@ -3,7 +3,7 @@
 apiVersion: monitoring.coreos.com/v1alpha1
 kind: ScrapeConfig
 metadata:
-  name: opnsense
+  name: router
 spec:
   metricsPath: /metrics
   scrapeInterval: 60s
@@ -11,7 +11,7 @@ spec:
     - targets:
         - ${NODE_GATEWAY}:9100
       labels:
-        job: opnsense
+        job: router
     - targets:
         - ${NODE_GATEWAY}:9153
       labels:

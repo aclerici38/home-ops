@@ -32,6 +32,7 @@ let
       define recovery_host = ${site.recoveryHost}
       define lab_router = ${lab.v4.router}
       define lab_subnet = ${lab.v4.subnet}
+      define modem = ${site.wan.modem}
       define site_ula = ${site.ula}::/48
     ''
     (lib.concatMapStrings (v: "define ${v.name} = \"${v.iface}\"\n") vlans)
@@ -43,13 +44,12 @@ let
     (nftSet "bgp_peers4" "ipv4_addr" (map (n: "${lab.v4.prefix}.${n}") cluster.nodes))
     (nftSet "bgp_peers6" "ipv6_addr" (map (n: "${lab.ula.prefix}::${n}") cluster.nodes))
     (nftSet "cluster_vips4" "ipv4_addr" [ cluster.vips.v4 ])
+    (nftSet "cluster_vips6" "ipv6_addr" [ cluster.vips.v6 ])
     (nftSet "wg_reachable" "ipv4_addr" wireguard.reachable)
     (nftMap "dns_redirect4" "ifname : ipv4_addr" (
       lib.listToAttrs (map (v: lib.nameValuePair v.iface v.v4.router) forceDns)
     ))
-    (nftMap "dns_redirect6" "ifname : ipv6_addr" (
-      lib.listToAttrs (map (v: lib.nameValuePair v.iface v.ula.router) (lib.filter (v: v.ipv6) forceDns))
-    ))
+    (nftSet "force_dns_ifaces" "ifname" (quote (ifaces forceDns)))
   ];
 in
 {

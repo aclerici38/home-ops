@@ -114,6 +114,11 @@ pkgs.testers.runNixOSTest {
     with subtest("guest DNS to an outside resolver is answered by the router"):
         client.succeed("ip netns exec guest dig +short +time=3 @203.0.113.2 test.internal | grep -Fx 10.0.20.42")
 
+    with subtest("guest DoT to an outside resolver is refused"):
+        client.succeed("ip netns exec wan sh -c 'nc -lk 853 >/dev/null 2>&1 & nc -lk 8443 >/dev/null 2>&1 &'")
+        client.wait_until_succeeds("ip netns exec guest nc -zw2 203.0.113.2 8443")
+        client.fail("ip netns exec guest nc -zw2 203.0.113.2 853")
+
     with subtest("a cluster node can scrape every exporter"):
         client.succeed("ip netns add lab; ip link add link inside name lab30 type vlan id 30; ip link set lab30 netns lab; ip -n lab link set lab30 up; ip -n lab addr add 10.0.30.9/24 dev lab30")
         scrape = "ip netns exec lab ${pkgs.curl}/bin/curl -sf --max-time 5 http://10.0.30.1:{}/metrics | grep '^{}' >/dev/null"

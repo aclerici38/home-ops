@@ -25,7 +25,7 @@ spec:
         - ports:
             - {port: "9090", protocol: TCP}
   egress:
-    # opnsense ScrapeConfig (NODE_GATEWAY)
+    # router ScrapeConfig (NODE_GATEWAY)
     - toCIDR:
         - ${NODE_GATEWAY}/32
       toPorts:

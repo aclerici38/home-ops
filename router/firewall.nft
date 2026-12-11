@@ -40,14 +40,20 @@ chain forward {
   fib saddr . iif oif missing drop
   ct state established,related accept
 
+  # Modem status page
+  iifname @trusted_ifaces oifname "wan" ip daddr $modem tcp dport { 80, 443 } accept
   oifname "wan" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } drop
   oifname "wan" ip6 daddr fc00::/7 drop
+  # forceDns: blocky can't map a GUA source to a VLAN, so refuse IPv6 DNS and DoT/DoQ.
+  iifname @force_dns_ifaces meta nfproto ipv6 meta l4proto { tcp, udp } th dport 53 reject
+  iifname @force_dns_ifaces meta l4proto { tcp, udp } th dport 853 reject
   iifname @internet_ifaces oifname "wan" accept
   # NTP even for VLANs without internet.
   iifname @local_ifaces oifname "wan" udp dport 123 accept
 
   # Cilium policy gates these.
   iifname @local_ifaces oifname $lab ip daddr @cluster_vips4 meta l4proto { tcp, udp } accept
+  iifname @local_ifaces oifname $lab ip6 daddr @cluster_vips6 meta l4proto { tcp, udp } accept
 
   iifname { $house, $cottage } oifname $lab ip saddr @admin4 ip daddr $lab_subnet accept
   iifname { $house, $cottage } oifname $lab ip6 saddr @admin6 accept
@@ -58,7 +64,6 @@ chain forward {
 
   # Kubernetes and Talos APIs
   iifname @trusted_ifaces oifname @trusted_ifaces tcp dport { 6443, 50000, 50001 } accept
-  iifname { $house, $cottage } oifname $lab udp dport { 6443, 50000, 50001 } accept
 
   iifname $lab oifname { $cottage, $voip } meta l4proto { tcp, udp } th dport { 554, 1935, 8000, 2020 } accept # cameras, from the lab
   iifname { $house, $lab, $cottage } oifname $iot meta l4proto { tcp, udp } th dport { 6638, 7638 } accept
@@ -74,15 +79,13 @@ chain prerouting {
   type nat hook prerouting priority dstnat; policy accept;
   # Old OPNsense WireGuard port
   iifname $lab ip daddr $lab_router udp dport 51823 redirect to :$wg_port
-  # forceDns
+  # forceDns, IPv4
   fib daddr type != local meta nfproto ipv4 meta l4proto { tcp, udp } th dport 53 dnat ip to iifname map @dns_redirect4
-  fib daddr type != local meta nfproto ipv6 meta l4proto { tcp, udp } th dport 53 dnat ip6 to iifname map @dns_redirect6
 }
 
 chain postrouting {
   type nat hook postrouting priority srcnat; policy accept;
-  # VoIP keeps its source ports where it can.
-  oifname "wan" iifname $voip meta nfproto ipv4 meta l4proto { tcp, udp } masquerade to :th sport
+  # Keeps source ports unless they clash; `to :th sport` would drop the clash instead.
   oifname "wan" meta nfproto ipv4 masquerade
   oifname "wan" ip6 saddr $site_ula masquerade
 }

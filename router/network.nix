@@ -86,6 +86,21 @@ in
           PrefixDelegationHint = "::/60";
         };
         ipv6AcceptRAConfig.UseDNS = false;
+        # Some modems only answer their own subnet.
+        address = [ "${site.wan.modemAddress}" ];
+        # Upload shaping only.
+        cakeConfig = {
+          Bandwidth = "${toString site.wan.uploadMbps}M";
+          # tc-cake `docsis`
+          OverheadBytes = 18;
+          MPUBytes = 64;
+          CompensationMode = "none";
+          NAT = true;
+          FlowIsolationMode = "dual-src-host";
+          PriorityQueueingPreset = "diffserv4";
+          # A 1 Gbps download's ACKs alone can fill most of the upload.
+          AckFilter = true;
+        };
       };
     };
   };

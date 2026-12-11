@@ -4,7 +4,7 @@ let
 
   # id is the VLAN tag (0 = untagged) and names the subnets: 10.0.<id>.0/24, <ula>:<id>::/64.
   # trusted: admin ports to every VLAN, plus the WireGuard sites.
-  # forceDns: DNS sent anywhere else is answered by blocky.
+  # forceDns: outside DNS is redirected to blocky (IPv4) or refused (IPv6, DoT).
   vlanDefaults = {
     ipv6 = true;
     slaac = true;
@@ -113,6 +113,13 @@ in
   vlans = builtins.mapAttrs withDerived vlans;
 
   recoveryHost = "10.0.0.2";
+
+  wan = {
+    modem = "192.168.100.1";
+    modemAddress = "192.168.100.2/24";
+    # CAKE: ~93% of the 40 Mbps plan.
+    uploadMbps = 37;
+  };
 
   # SSH to the router, and the whole lab subnet.
   admins = {

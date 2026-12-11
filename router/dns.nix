@@ -112,6 +112,8 @@ in
 
       blocking = {
         loading.strategy = "fast";
+        # Default 6h delays allowlist changes.
+        blockTTL = "1m";
         denylists = {
           security = [ "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.txt" ];
           ads = [ "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/multi.txt" ];
