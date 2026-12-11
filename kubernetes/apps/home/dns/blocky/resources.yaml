@@ -25,14 +25,10 @@ spec:
       namespace: dragonfly-operator
   values:
     cnpg:
-      mode: shared
-      mtls: true
       # Read-only roles on the blocky database (pg_hba lines in cloudnative-pg/cluster).
       readers:
         - name: blocky-ui
-          mtls: true
         - name: blocky-grafana
-          mtls: true
           certNamespace: grafana-operator
           allowFrom:
             - namespaceSelector:

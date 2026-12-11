@@ -1,222 +1,127 @@
-{{- define "resources.cnpg.clusterSpec" -}}
+{{/* Identity on the shared cluster — each feeds two or more documents. */}}
+{{- define "resources.cnpg.ident" -}}
 {{- $app := include "resources.app" . -}}
 {{- $c := .Values.cnpg -}}
-{{- /* One instance: nothing to anti-affine, no replica to promote, no second
-       pod for a PDB, no standby for sync replication. */ -}}
-{{- $single := eq (int (dig "instances" 3 $c)) 1 -}}
-{{- $backup := ne $c.mode "no-backup" -}}
-affinity:
-  podAntiAffinityType: {{ ternary "preferred" "required" $single }}
-  nodeSelector:
-    storage.openebs.io/hostpath: "true"
-instances: {{ dig "instances" 3 $c }}
-# Instance pods + Jobs: instance manager and barman sidecar use the apiserver
-inheritedMetadata:
-  labels:
-    dormammu.internal/apiserver-client: "true"
-primaryUpdateStrategy: unsupervised
-primaryUpdateMethod: {{ ternary "restart" "switchover" $single }}
-# Explicit: clusters created before CNPG 1.31 stored the old 180s default
-smartShutdownTimeout: 0
-enablePDB: {{ not $single }}
-imageCatalogRef:
-  apiGroup: postgresql.cnpg.io
-  kind: ClusterImageCatalog
-  major: 19
-  name: postgresql-minimal-trixie
-# Requests only (Burstable): without them the instances are BestEffort and evicted first
-resources:
-  requests: {cpu: 100m, memory: 1Gi}
-resourcesUpdateStrategy: inPlace
-storage:
-  size: 2Gi
-  storageClass: openebs-hostpath
-enableSuperuserAccess: false
-{{- $ns := include "resources.ns" . }}
-certificates:
-  # The pooler serves this server cert; list its Service for sslmode=verify-full.
-  serverAltDNSNames:
-    - {{ $app }}-pooler-rw
-    - {{ $app }}-pooler-rw.{{ $ns }}
-    - {{ $app }}-pooler-rw.{{ $ns }}.svc
-    - {{ $app }}-pooler-rw.{{ $ns }}.svc.cluster.local
-podSelectorRefs:
-  - name: poolers
-    selector:
-      matchLabels:
-        cnpg.io/cluster: {{ $app }}-db
-        cnpg.io/podRole: pooler
-postgresql:
-  # Only the pooler, over TLS with its client cert, each role to its own
-  # database; the reject shadows CNPG's `host all all all` fallback. Overriding
-  # spec.cluster.postgresql.pg_hba REPLACES this list, so keep these two last.
-  pg_hba:
-    - hostssl sameuser all ${podselector:poolers} scram-sha-256 clientcert=verify-ca
-    - host all all all reject
-  {{- if not $single }}
-  synchronous:
-    method: any
-    number: 1
-    dataDurability: preferred
-    failoverQuorum: true
-  {{- end }}
-  parameters:
-    shared_buffers: 512MB
-    work_mem: 8MB
-    maintenance_work_mem: 128MB
-    effective_cache_size: 1536MB
-    wal_buffers: 16MB
-    checkpoint_timeout: 10min
-    max_wal_size: 4GB
-    min_wal_size: 1GB
-    max_slot_wal_keep_size: 10GB
-    checkpoint_completion_target: "0.9"
-    wal_keep_size: 4GB
-    wal_sender_timeout: 60s
-    wal_receiver_timeout: 60s
-    log_min_duration_statement: "500"
-    log_checkpoints: "on"
-    log_autovacuum_min_duration: "250"
-    log_temp_files: 128MB
-    log_lock_waits: "on"
-    log_connections: "on"
-    log_disconnections: "on"
-    autovacuum_vacuum_cost_limit: "2000"
-    autovacuum_max_workers: "3"
-    autovacuum_naptime: 20s
-    wal_compression: zstd
-    random_page_cost: "1.1"
-{{- if $backup }}
-plugins:
-  - name: barman-cloud.cloudnative-pg.io
-    enabled: true
-    isWALArchiver: true
-    parameters:
-      barmanObjectName: {{ $app }}
-      serverName: {{ $app }}-db
+{{- range $k := list "mode" "mtls" "instances" }}
+{{- if hasKey $c $k }}{{ fail (printf "cnpg.%s was removed (role %s): cnpg only attaches to the shared cluster, always over mTLS" $k $app) }}{{ end }}
 {{- end }}
-{{- if eq $c.mode "restore" }}
-bootstrap:
-  recovery:
-    source: {{ $app }}-db
-externalClusters:
-  - name: {{ $app }}-db
-    plugin:
-      name: barman-cloud.cloudnative-pg.io
-      parameters:
-        barmanObjectName: {{ $app }}
-        serverName: {{ $app }}-db
-{{- end }}
+{{- $cnpgNs := dig "clusterNamespace" "cloudnative-pg" $c -}}
+{{- $session := eq (dig "poolMode" "transaction" $c) "session" -}}
+{{- $cluster := dig "cluster" "postgres" $c -}}
+{{- /* Session-scoped apps use the session pooler, everyone else transaction. */}}
+{{- $pooler := printf "%s-pooler-mtls%s-rw" $cluster ($session | ternary "-session" "") }}
+readOnly: {{ dig "readOnly" false $c }}
+cluster: {{ $cluster }}
+namespace: {{ $cnpgNs }}
+database: {{ dig "database" $app $c }}
+role: {{ $app }}
+pooler: {{ $pooler }}
+host: {{ printf "%s.%s.svc.cluster.local" $pooler $cnpgNs }}
 {{- end -}}
 
-{{- define "resources.cnpg.poolerSpec" -}}
-{{- $app := include "resources.app" . -}}
+{{- define "resources.cnpg.roleSpec" -}}
+{{- $i := fromYaml (include "resources.cnpg.ident" .) -}}
 cluster:
-  name: {{ $app }}-db
-instances: 1
-template:
-  metadata:
-    labels:
-      dormammu.internal/apiserver-client: "true"
-  spec:
-    containers:
-      - name: pgbouncer
-        resources:
-          requests: {cpu: 10m, memory: 64Mi}
-type: rw
-pgbouncer:
-  {{- /* Same catalog as the cluster (spec.cluster.imageCatalogRef override included). */}}
-  imageCatalogRef:
-    apiGroup: postgresql.cnpg.io
-    kind: ClusterImageCatalog
-    name: {{ dig "spec" "cluster" "imageCatalogRef" "name" "postgresql-minimal-trixie" .Values.cnpg }}
-    key: pgbouncer
-  {{- /* Also selects the shared-cluster pooler service in cnpg-shared.yaml. */}}
-  poolMode: {{ dig "poolMode" "transaction" .Values.cnpg | quote }}
-  parameters:
-    default_pool_size: "30"
-    min_pool_size: "5"
-    reserve_pool_size: "10"
-    reserve_pool_timeout: "5"
-    max_client_conn: "500"
-    listen_backlog: "1024"
-    query_wait_timeout: "120"
-    idle_transaction_timeout: "60"
-    server_idle_timeout: "180"
-    max_prepared_statements: "200"
-    client_tls_sslmode: require
-    server_tls_sslmode: verify-full
-    server_tls_protocols: tlsv1.3
-  pg_hba:
-    - hostssl sameuser all all scram-sha-256
-    - host all all all reject
+  name: {{ $i.cluster }}
+name: {{ $i.role }}
+ensure: present
+login: true
+databaseRoleReclaimPolicy: retain
+{{- /* No password at all; cert_apps is what the mTLS poolers may act for. */}}
+{{- $in := list "cert_apps" }}
+{{- /* Readers: SELECT everywhere, fenced to one database by pg_hba. */}}
+{{- if $i.readOnly }}{{ $in = append $in "pg_read_all_data" }}{{ end }}
+password:
+  mode: setNull
+inRoles:
+  {{- toYaml $in | nindent 2 }}
 {{- end -}}
 
 {{- define "resources.cnpg.databaseSpec" -}}
-{{- $app := include "resources.app" . -}}
-name: app
-owner: app
+{{- $i := fromYaml (include "resources.cnpg.ident" .) -}}
+name: {{ $i.database }}
+owner: {{ $i.role }}
 cluster:
-  name: {{ $app }}-db
+  name: {{ $i.cluster }}
+databaseReclaimPolicy: retain
+{{- /* CNPG 1.31 only closes databases it creates; this closes existing ones too. */}}
+permissions:
+  connect:
+    - name: cnpg_metrics_exporter
+      type: grant
+    {{- range dig "readers" list .Values.cnpg }}
+    - name: {{ .name }}
+      type: grant
+    {{- end }}
+    - name: public
+      type: revoke
 {{- end -}}
 
-{{- define "resources.cnpg.objectStoreSpec" -}}
-retentionPolicy: 14d
-configuration:
-  # gzip pins one core for the whole backup; immediateCheckpoint skips the spread checkpoint wait
-  data: {compression: zstd, jobs: 8, immediateCheckpoint: true}
-  wal: {compression: zstd, maxParallel: 12}
-  destinationPath: s3://cnpg
-  endpointURL: https://s3.clerici.tech
-  historyTags: {keepHistory: "true"}
-  s3Credentials:
-    accessKeyId: {name: cloudnative-pg, key: versity-access-key-id}
-    secretAccessKey: {name: cloudnative-pg, key: versity-secret-access-key}
-instanceSidecarConfiguration:
-  resources:
-    requests: {cpu: 20m, memory: 256Mi}
+{{- define "resources.cnpg.networkPolicySpec" -}}
+{{- $i := fromYaml (include "resources.cnpg.ident" .) -}}
+{{- /* A named knob, not a spec override: mergeSpec would add labels, never drop the default. */}}
+{{- $labels := dig "podLabels" (dict "app.kubernetes.io/instance" (include "resources.app" .)) .Values.cnpg -}}
+endpointSelector:
+  matchLabels:
+    {{- toYaml $labels | nindent 4 }}
+enableDefaultDeny:
+  ingress: false
+  egress: false
+egress:
+  - toEndpoints:
+      - matchLabels:
+          k8s:io.kubernetes.pod.namespace: {{ $i.namespace }}
+          cnpg.io/poolerName: {{ $i.pooler }}
+    toPorts:
+      - ports:
+          - {port: "5432", protocol: TCP}
 {{- end -}}
 
-{{- define "resources.cnpg.scheduledBackupSpec" -}}
-{{- $app := include "resources.app" . -}}
-schedule: "0 0 4 * * *"
-immediate: true
-backupOwnerReference: self
-cluster:
-  name: {{ $app }}-db
-method: plugin
-pluginConfiguration:
-  name: barman-cloud.cloudnative-pg.io
+{{- /* Where apps mount the client cert Secret (tls.crt, tls.key, ca.crt). */}}
+{{- define "resources.cnpg.certDir" -}}/var/run/secrets/postgresql{{- end -}}
+
+{{- /* Name of the client cert Certificate and the Secret it writes. */}}
+{{- define "resources.cnpg.certName" -}}{{ include "resources.app" . }}-postgres-cert{{- end -}}
+
+{{/* Client cert for the mTLS pooler, CN = the role the pooler acts for.
+     Renewal rewrites the Secret, which reloader watches, so the app is rolled:
+     many drivers read sslcert/sslkey once and pin the PEM for the life of the
+     process, and would otherwise keep presenting the expired cert. */}}
+{{- define "resources.cnpg.certificateSpec" -}}
+{{- $i := fromYaml (include "resources.cnpg.ident" .) -}}
+secretName: {{ include "resources.cnpg.certName" . }}
+commonName: {{ $i.role }}
+usages:
+  - client auth
+  - digital signature
+duration: 160h
+renewBefore: 72h
+privateKey:
+  algorithm: ECDSA
+  size: 384
+  encoding: PKCS8
+  rotationPolicy: Always
+issuerRef:
+  group: cert-manager.io
+  kind: ClusterIssuer
+  name: postgres-mtls
 {{- end -}}
 
-{{- define "resources.cnpg.appSecretSpec" -}}
-{{- $app := include "resources.app" . -}}
-{{- $host := printf "%s-pooler-rw.%s.svc.cluster.local" $app (include "resources.ns" .) -}}
-{{- $pw := "{{ .password }}" -}}
-refreshPolicy: OnChange
-target:
-  creationPolicy: Orphan
-  template:
-    engineVersion: v2
-    metadata:
-      labels:
-        cnpg.io/cluster: {{ $app }}-db
-        cnpg.io/userType: app
-        cnpg.io/reload: "true"
-    data:
-      user: app
-      username: app
-      dbname: app
-      host: {{ $host | quote }}
-      password: {{ $pw | quote }}
-      port: "5432"
-      pgpass: {{ printf "%s:5432:app:app:%s" $host $pw | quote }}
-      jdbc-uri: {{ printf "jdbc:postgresql://%s:5432/app?password=%s&user=app" $host $pw | quote }}
-      uri: {{ printf "postgresql://app:%s@%s:5432/app" $pw $host | quote }}
-dataFrom:
-  - sourceRef:
-      generatorRef:
-        apiVersion: generators.external-secrets.io/v1alpha1
-        kind: ClusterGenerator
-        name: cnpg-pass-generator
+{{- /* Connection settings: nothing secret, so a ConfigMap. */}}
+{{- define "resources.cnpg.configData" -}}
+{{- $i := fromYaml (include "resources.cnpg.ident" .) -}}
+{{- $dir := include "resources.cnpg.certDir" . -}}
+{{- $tls := printf "sslmode=verify-full&sslcert=%s/tls.crt&sslkey=%s/tls.key&sslrootcert=%s/ca.crt" $dir $dir $dir -}}
+user: {{ $i.role }}
+username: {{ $i.role }}
+dbname: {{ $i.database }}
+host: {{ $i.host | quote }}
+port: "5432"
+sslmode: verify-full
+sslcert: {{ $dir }}/tls.crt
+sslkey: {{ $dir }}/tls.key
+sslrootcert: {{ $dir }}/ca.crt
+uri: {{ printf "postgresql://%s@%s:5432/%s?%s" $i.role $i.host $i.database $tls | quote }}
+{{- /* Npgsql (.NET) connection-string form of the same settings. */}}
+npgsql: {{ printf "Host=%s;Port=5432;Database=%s;Username=%s;SSL Mode=VerifyFull;Root Certificate=%s/ca.crt;SSL Certificate=%s/tls.crt;SSL Key=%s/tls.key" $i.host $i.database $i.role $dir $dir $dir | quote }}
 {{- end -}}

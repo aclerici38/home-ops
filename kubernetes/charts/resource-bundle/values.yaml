@@ -16,48 +16,39 @@
 # append/prepend or a computed value is a named knob instead. Fully derived
 # resources (credential plumbing, PodMonitors) have no merge key by design.
 
-# cnpg:
-#   mode: init            # REQUIRED: init | restore | no-backup | shared
-#   instances: 3          # 1 drops the PDB, sync replication and switchover
-#   poolMode: transaction # transaction | session (also picks the shared pooler)
-#   database: <app>       # shared: db + role name
-#   cluster: postgres     # shared: target Cluster (pooler: <cluster>-pooler-mtls[-session]-rw)
-#   clusterNamespace: cloudnative-pg
-#   allowFrom: []         # extra NetworkPolicyPeers admitted to the pooler; the
-#                         # app's own namespace is always allowed
-#   readers: []           # shared: extra read-only roles (pg_read_all_data) on
-#                         # this database, each rendered like the owner with its
-#                         # own <name>-postgres Secret/ConfigMap and pooler policy:
-#                         #   - name: blocky-ui     # role name
-#                         #     mtls: false
-#                         #     poolMode: transaction
-#                         #     allowFrom: []
-#                         #     certNamespace: ""  # mtls: put the cert Secret
-#                         #       # here instead, when the pod that mounts it
-#                         #       # runs outside this release's namespace
-#                         # sameuser in pg_hba refuses them until a line in
-#                         # cloudnative-pg/cluster (Postgres + pooler) names them.
-#   podLabels:            # shared, Cilium only: pods the <app>-postgres egress
-#                         # policy selects (default app.kubernetes.io/instance: <app>)
-#   mtls: false           # shared: REQUIRED true. Role joins cert_apps with no
-#                         # password; app uses the postgres-pooler-mtls-* pooler and
-#                         # the <app>-postgres ConfigMap (uri/sslcert/... paths).
-#                         # Renders a Certificate whose Secret the app mounts:
+# cnpg:                   # database + cert-only role on the shared CNPG cluster;
+#                         # other clusters are raw CNPG manifests, not this chart.
+#                         # The app mounts <app>-postgres-cert and reads the
+#                         # <app>-postgres ConfigMap (uri/npgsql/sslcert/... paths):
 #                         #   persistence:
 #                         #     postgres-cert:
 #                         #       type: secret
 #                         #       name: <app>-postgres-cert
 #                         #       globalMounts: [{path: /var/run/secrets/postgresql}]
+#   poolMode: transaction # transaction | session (picks <cluster>-pooler-mtls[-session]-rw)
+#   database: <app>       # db + role name
+#   cluster: postgres
+#   clusterNamespace: cloudnative-pg
+#   allowFrom: []         # extra NetworkPolicyPeers admitted to the pooler; the
+#                         # app's own namespace is always allowed
+#   readers: []           # extra read-only roles (pg_read_all_data) on this
+#                         # database, each with its own cert, ConfigMap and pooler policy:
+#                         #   - name: blocky-ui     # role name
+#                         #     poolMode: transaction
+#                         #     allowFrom: []
+#                         #     certNamespace: ""  # put the cert Secret here instead,
+#                         #       # when the pod that mounts it runs outside this
+#                         #       # release's namespace
+#                         # sameuser in pg_hba refuses them until a line in
+#                         # cloudnative-pg/cluster (Postgres + pooler) names them.
+#   podLabels:            # Cilium only: pods the <app>-postgres egress policy
+#                         # selects (default app.kubernetes.io/instance: <app>)
 #   spec:
-#     cluster: {}         # Cluster
-#     pooler: {}          # Pooler
+#     role: {}            # DatabaseRole
 #     database: {}        # Database
-#     objectStore: {}     # ObjectStore
-#     scheduledBackup: {} # ScheduledBackup
-#     role: {}            # shared: DatabaseRole
-#     certificate: {}     # shared+mtls: Certificate <app>-postgres-cert
-#                         # (720h / renewBefore 240h, ECDSA-384, postgres-mtls)
-#     networkPolicy: {}   # shared, Cilium only: CiliumNetworkPolicy <app>-postgres
+#     certificate: {}     # Certificate <app>-postgres-cert
+#                         # (160h / renewBefore 72h, ECDSA-384, postgres-mtls)
+#     networkPolicy: {}   # Cilium only: CiliumNetworkPolicy <app>-postgres
 #                         # (allow-only egress to the pooler from cnpg.podLabels)
 
 # mqtt:                   # account on the shared pgmqtt broker; the broker's

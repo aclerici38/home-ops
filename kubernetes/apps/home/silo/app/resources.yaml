@@ -39,8 +39,6 @@ spec:
           kind: StatefulSet
           replicas: 1
     cnpg:
-      mode: shared
-      mtls: true
       # Session-scoped pg_advisory_lock (pglock, provider recheck) needs a pinned connection.
       poolMode: session
       spec:

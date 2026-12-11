@@ -1,274 +1,119 @@
-{{- /* Legacy per-app cluster. mode: shared is handled by cnpg-shared.yaml. */}}
-{{- if and (hasKey .Values "cnpg") (ne (dig "mode" "" .Values.cnpg) "shared") }}
+{{- /*
+  cnpg — the app's database and role on the shared "postgres" cluster. No
+  passwords: the app mounts a client cert (CN = role) and talks to the mTLS
+  pooler; this renders the DatabaseRole/Database, the Certificate, a ConfigMap
+  with the connection settings and the pooler network policies.
+  cnpg.readers adds read-only roles (pg_read_all_data) on the same database;
+  sameuser in pg_hba refuses them until cloudnative-pg/cluster names them.
+  Any other cluster is managed with raw CNPG manifests, not this chart.
+*/}}
+{{- if hasKey .Values "cnpg" }}
+{{- $c := .Values.cnpg -}}
+{{- /* The owner role first, then one read-only role per cnpg.readers entry on the
+       same database. Each gets a context whose Values.app is its role name, so
+       the helpers below render its role/Certificate/ConfigMap/NetworkPolicy. */ -}}
+{{- $db := dig "database" (include "resources.app" .) $c -}}
+{{- $roles := list (dict "ctx" $ "owner" true) -}}
+{{- range $r := dig "readers" list $c }}
+{{- if hasKey $r "mtls" }}{{ fail (printf "cnpg.readers[].mtls was removed (reader %s): readers are always mTLS" $r.name) }}{{ end }}
+{{- $rc := dict "database" $db "readOnly" true "poolMode" (dig "poolMode" "transaction" $r) "allowFrom" (dig "allowFrom" list $r) "certNamespace" (dig "certNamespace" "" $r) -}}
+{{- $rc = merge $rc (pick $c "cluster" "clusterNamespace") -}}
+{{- $roles = append $roles (dict "ctx" (dict "Values" (dict "app" $r.name "cnpg" $rc) "Release" $.Release) "owner" false) -}}
+{{- end }}
+{{- range $roles }}
+{{- $owner := .owner -}}
+{{- with .ctx }}
 {{- $app := include "resources.app" . -}}
 {{- $c := .Values.cnpg -}}
-{{- /* Per-resource overrides, deep-merged onto each rendered .spec. */ -}}
-{{- $spec := dig "spec" dict $c -}}
-{{- if not (hasKey $c "mode") }}{{ fail "cnpg.mode is required (init | restore | no-backup | shared)" }}{{- end -}}
-{{- /* mode gates the ObjectStore + ScheduledBackup docs, the WAL archiver,
-       the recovery bootstrap and an annotation. */ -}}
-{{- $backup := ne $c.mode "no-backup" -}}
-{{- $restore := eq $c.mode "restore" -}}
+{{- /* Per-resource overrides, deep-merged onto each rendered .spec (owner only). */ -}}
+{{- $spec := $owner | ternary (dig "spec" dict $c) dict -}}
+{{- $ns := include "resources.ns" . -}}
+{{- /* No right-chomp: keeps each iteration's `---` on its own line. */}}
+{{- $i := fromYaml (include "resources.cnpg.ident" .) }}
 ---
 apiVersion: postgresql.cnpg.io/v1
-kind: Cluster
+kind: DatabaseRole
 metadata:
-  name: {{ $app }}-db
-  {{- if $restore }}
-  annotations:
-    cnpg.io/skipEmptyWalArchiveCheck: enabled
-  {{- end }}
+  name: {{ $app }}
+  namespace: {{ $i.namespace }}
 spec:
-  {{- include "resources.mergeSpec" (list (include "resources.cnpg.clusterSpec" .) (dig "cluster" dict $spec)) | nindent 2 }}
----
-apiVersion: postgresql.cnpg.io/v1
-kind: Pooler
-metadata:
-  name: {{ $app }}-pooler-rw
-spec:
-  {{- include "resources.mergeSpec" (list (include "resources.cnpg.poolerSpec" .) (dig "pooler" dict $spec)) | nindent 2 }}
+  {{- include "resources.mergeSpec" (list (include "resources.cnpg.roleSpec" .) (dig "role" dict $spec)) | nindent 2 }}
+{{- if $owner }}
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
 metadata:
   name: {{ $app }}
+  namespace: {{ $i.namespace }}
 spec:
   {{- include "resources.mergeSpec" (list (include "resources.cnpg.databaseSpec" .) (dig "database" dict $spec)) | nindent 2 }}
----
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: {{ $app }}-db-app
-  labels:
-    dormammu.internal/component: cnpg
-spec:
-  {{- include "resources.cnpg.appSecretSpec" . | nindent 2 }}
----
-# Referenced by the ObjectStore's s3Credentials.
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: cloudnative-pg
-  labels:
-    dormammu.internal/component: cnpg
-spec:
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: ClusterSecretStore
-    name: onepassword-connect
-  data:
-    - secretKey: versity-access-key-id
-      remoteRef:
-        key: versity
-        property: username
-    - secretKey: versity-secret-access-key
-      remoteRef:
-        key: versity
-        property: password
-{{- if $backup }}
----
-apiVersion: barmancloud.cnpg.io/v1
-kind: ObjectStore
-metadata:
-  name: {{ $app }}
-spec:
-  {{- include "resources.mergeSpec" (list (include "resources.cnpg.objectStoreSpec" .) (dig "objectStore" dict $spec)) | nindent 2 }}
----
-apiVersion: postgresql.cnpg.io/v1
-kind: ScheduledBackup
-metadata:
-  name: {{ $app }}
-spec:
-  {{- include "resources.mergeSpec" (list (include "resources.cnpg.scheduledBackupSpec" .) (dig "scheduledBackup" dict $spec)) | nindent 2 }}
 {{- end }}
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: PodMonitor
-metadata:
-  name: {{ $app }}-db
-  labels:
-    cnpg.io/cluster: {{ $app }}-db
-spec:
-  podMetricsEndpoints:
-    - port: metrics
-  selector:
-    matchLabels:
-      cnpg.io/cluster: {{ $app }}-db
-      cnpg.io/podRole: instance
----
-apiVersion: monitoring.coreos.com/v1
-kind: PodMonitor
-metadata:
-  name: {{ $app }}-pooler-rw
-  labels:
-    cnpg.io/poolerName: {{ $app }}-pooler-rw
-spec:
-  podMetricsEndpoints:
-    - port: metrics
-  selector:
-    matchLabels:
-      cnpg.io/podRole: pooler
-      cnpg.io/poolerName: {{ $app }}-pooler-rw
-{{- if .Capabilities.APIVersions.Has "cilium.io/v2/CiliumNetworkPolicy" }}
-{{- if $c.allowFrom }}{{ fail "cnpg.allowFrom is NetworkPolicy peer syntax; it has no Cilium equivalent here" }}{{- end }}
----
-# Instances plus the cluster's join/recovery Jobs. Postgres is reachable only
-# from the pooler, the operator and the cluster's own pods. apiserver egress
-# comes from inheritedMetadata, Prometheus scrapes from the baseline CCNP.
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: {{ $app }}-db
-  labels:
-    dormammu.internal/component: cnpg
-spec:
-  endpointSelector:
-    matchLabels:
-      cnpg.io/cluster: {{ $app }}-db
-    matchExpressions:
-      - {key: cnpg.io/podRole, operator: NotIn, values: [pooler]}
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            cnpg.io/cluster: {{ $app }}-db
-          matchExpressions:
-            - {key: cnpg.io/podRole, operator: NotIn, values: [pooler]}
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: cloudnative-pg
-            app.kubernetes.io/name: cloudnative-pg
-      toPorts:
-        - ports:
-            - {port: "5432", protocol: TCP}
-            - {port: "8000", protocol: TCP}
-    - fromEndpoints:
-        - matchLabels:
-            cnpg.io/poolerName: {{ $app }}-pooler-rw
-      toPorts:
-        - ports:
-            - {port: "5432", protocol: TCP}
-  egress:
-    # Streaming replication / pg_basebackup and instance manager status
-    # between instances and Jobs
-    - toEndpoints:
-        - matchLabels:
-            cnpg.io/cluster: {{ $app }}-db
-          matchExpressions:
-            - {key: cnpg.io/podRole, operator: NotIn, values: [pooler]}
-      toPorts:
-        - ports:
-            - {port: "5432", protocol: TCP}
-            - {port: "8000", protocol: TCP}
-    {{- if $backup }}
-    # barman-cloud WAL archive, base backups and recovery (s3.clerici.tech -> versity)
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: versity
-            app.kubernetes.io/name: versity
-            app.kubernetes.io/controller: versity
-      toPorts:
-        - ports:
-            - {port: "7070", protocol: TCP}
-    {{- end }}
----
-# Clients: any pod in the app's namespace. apiserver egress (pooler instance
-# manager) comes from the Pooler's template labels.
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: {{ $app }}-pooler-rw
-  labels:
-    dormammu.internal/component: cnpg
-spec:
-  endpointSelector:
-    matchLabels:
-      cnpg.io/poolerName: {{ $app }}-pooler-rw
-  ingress:
-    - fromEndpoints:
-        - {}
-      toPorts:
-        - ports:
-            - {port: "5432", protocol: TCP}
-  egress:
-    - toEndpoints:
-        - matchLabels:
-            cnpg.io/cluster: {{ $app }}-db
-            cnpg.io/podRole: instance
-      toPorts:
-        - ports:
-            - {port: "5432", protocol: TCP}
-{{- else }}
----
-# Instances: Postgres is reachable only from the pooler, the operator and the
-# cluster's own pods (replicas, join/recovery Jobs).
+# Admit the app's namespace (plus any cnpg.allowFrom peers) to its pooler.
+# Allow rules from every app's policy union on the shared pooler pods.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ $app }}-db
+  name: {{ $app }}-pooler
+  namespace: {{ $i.namespace }}
 spec:
   podSelector:
     matchLabels:
-      cnpg.io/cluster: {{ $app }}-db
-      cnpg.io/podRole: instance
+      cnpg.io/poolerName: {{ $i.pooler }}
   policyTypes:
     - Ingress
   ingress:
     - from:
-        - podSelector:
-            matchLabels:
-              cnpg.io/cluster: {{ $app }}-db
-            matchExpressions:
-              - {key: cnpg.io/podRole, operator: NotIn, values: [pooler]}
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: cloudnative-pg
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: cloudnative-pg
-      ports:
-        - {port: 5432, protocol: TCP}
-        - {port: 8000, protocol: TCP}
-    - from:
-        - podSelector:
-            matchLabels:
-              cnpg.io/poolerName: {{ $app }}-pooler-rw
-      ports:
-        - {port: 5432, protocol: TCP}
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-prometheus-stack
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
-      ports:
-        - {port: 9187, protocol: TCP}
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: {{ $app }}-pooler-rw
-spec:
-  podSelector:
-    matchLabels:
-      cnpg.io/poolerName: {{ $app }}-pooler-rw
-  policyTypes:
-    - Ingress
-  ingress:
-    - from:
-        - podSelector: {}
+              kubernetes.io/metadata.name: {{ $ns }}
         {{- with $c.allowFrom }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
       ports:
-        - {port: 5432, protocol: TCP}
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-prometheus-stack
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
-      ports:
-        - {port: 9127, protocol: TCP}
+        - port: 5432
+          protocol: TCP
+{{- /* Cilium clusters only. Allow-only, like the kopiur mover policy: the app's
+       own policy decides whether it is enforced; this is the egress half of the
+       pooler policy above. Owner only — readers run wherever their consumer does. */}}
+{{- if and $owner ($.Capabilities.APIVersions.Has "cilium.io/v2/CiliumNetworkPolicy") }}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ $app }}-postgres
+  labels:
+    dormammu.internal/component: cnpg
+spec:
+  {{- include "resources.mergeSpec" (list (include "resources.cnpg.networkPolicySpec" .) (dig "networkPolicy" dict $spec)) | nindent 2 }}
+{{- end }}
+---
+# The client cert itself, in the app's namespace. cert-manager writes tls.crt,
+# tls.key and ca.crt into the Secret of the same name, which the app mounts at
+# the sslcert/sslkey/sslrootcert paths below.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ include "resources.cnpg.certName" . }}
+  {{- with dig "certNamespace" "" $c }}
+  # The consuming pod runs here, and a Secret is only mountable in its own namespace.
+  namespace: {{ . }}
+  {{- end }}
+  labels:
+    dormammu.internal/component: cnpg
+spec:
+  {{- include "resources.mergeSpec" (list (include "resources.cnpg.certificateSpec" .) (dig "certificate" dict $spec)) | nindent 2 }}
+---
+# Connection settings for the mTLS pooler. The credential is the cert Secret
+# above, mounted at the sslcert/sslkey/sslrootcert paths below.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $app }}-postgres
+  labels:
+    dormammu.internal/component: cnpg
+data:
+  {{- include "resources.cnpg.configData" . | nindent 2 }}
+{{- end }}
 {{- end }}
 {{- end }}

@@ -34,8 +34,6 @@ spec:
       existingClaim: true
       cephfs: true
     cnpg:
-      mode: shared
-      mtls: true
       # Only the web pod; the collectors never touch postgres
       podLabels:
         app.kubernetes.io/instance: scrutiny
