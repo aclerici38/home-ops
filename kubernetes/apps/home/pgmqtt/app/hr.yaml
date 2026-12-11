@@ -32,7 +32,7 @@ spec:
       dormammu.internal/apiserver-client: "true"
     database:
       # `uri` from the pgmqtt-postgres ConfigMap; the chart only takes a Secret
-      url: postgresql://pgmqtt@pg18-pooler-mtls-session-rw.cloudnative-pg.svc.cluster.local:5432/pgmqtt?sslmode=verify-full&sslcert=/var/run/secrets/postgresql/tls.crt&sslkey=/var/run/secrets/postgresql/tls.key&sslrootcert=/var/run/secrets/postgresql/ca.crt
+      url: postgresql://pgmqtt@postgres-pooler-mtls-session-rw.cloudnative-pg.svc.cluster.local:5432/pgmqtt?sslmode=verify-full&sslcert=/var/run/secrets/postgresql/tls.crt&sslkey=/var/run/secrets/postgresql/tls.key&sslrootcert=/var/run/secrets/postgresql/ca.crt
       # Sent as a Postgres startup parameter, which pgbouncer refuses
       statementTimeoutMs: 0
     extraVolumes:

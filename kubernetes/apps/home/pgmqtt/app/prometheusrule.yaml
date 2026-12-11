@@ -19,8 +19,8 @@ spec:
               No pgmqtt broker replica is available
             description: >-
               Every MQTT client (zigbee2mqtt, frigate, Home Assistant, njspc) is
-              disconnected. Readiness pings Postgres, so check pg18 and the
-              pg18-pooler-mtls-session-rw pooler before the broker itself.
+              disconnected. Readiness pings Postgres, so check the postgres cluster and
+              the postgres-pooler-mtls-session-rw pooler before the broker itself.
           labels:
             severity: critical
 

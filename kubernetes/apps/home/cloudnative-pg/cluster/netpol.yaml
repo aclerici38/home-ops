@@ -111,21 +111,21 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: pg18-poolers
+  name: postgres-poolers
 spec:
   # Client access on 5432 comes from the per-app <app>-pooler policies the
   # resource-bundle chart renders into this namespace. apiserver egress (pooler
   # instance manager) comes from template.metadata.labels.
   endpointSelector:
     matchLabels:
-      cnpg.io/cluster: pg18
+      cnpg.io/cluster: postgres
       cnpg.io/podRole: pooler
   ingress:
     - {}
   egress:
     - toEndpoints:
         - matchLabels:
-            cnpg.io/cluster: pg18
+            cnpg.io/cluster: postgres
             cnpg.io/podRole: instance
       toPorts:
         - ports:

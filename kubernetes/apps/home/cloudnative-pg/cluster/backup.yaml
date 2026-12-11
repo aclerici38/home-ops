@@ -1,4 +1,5 @@
 ---
+# postgres' externalClusters source; goes with pg18
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/plugin-barman-cloud/0.9.0/objectstore_v1.json
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
@@ -46,31 +47,16 @@ spec:
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
 metadata:
-  name: pg18
+  name: postgres
 spec:
   schedule: "0 0 4 * * *"
   immediate: true
   backupOwnerReference: self
   cluster:
-    name: pg18
+    name: postgres
   method: plugin
   pluginConfiguration:
     name: barman-cloud.cloudnative-pg.io
----
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/monitoring.coreos.com/podmonitor_v1.json
-apiVersion: monitoring.coreos.com/v1
-kind: PodMonitor
-metadata:
-  name: pg18
-  labels:
-    cnpg.io/cluster: pg18
-spec:
-  podMetricsEndpoints:
-    - port: metrics
-  selector:
-    matchLabels:
-      cnpg.io/cluster: pg18
-      cnpg.io/podRole: instance
 ---
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/monitoring.coreos.com/podmonitor_v1.json
 apiVersion: monitoring.coreos.com/v1
@@ -86,33 +72,3 @@ spec:
     matchLabels:
       cnpg.io/cluster: postgres
       cnpg.io/podRole: instance
----
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/monitoring.coreos.com/podmonitor_v1.json
-apiVersion: monitoring.coreos.com/v1
-kind: PodMonitor
-metadata:
-  name: pg18-pooler-rw
-  labels:
-    cnpg.io/poolerName: pg18-pooler-rw
-spec:
-  podMetricsEndpoints:
-    - port: metrics
-  selector:
-    matchLabels:
-      cnpg.io/podRole: pooler
-      cnpg.io/poolerName: pg18-pooler-rw
----
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/monitoring.coreos.com/podmonitor_v1.json
-apiVersion: monitoring.coreos.com/v1
-kind: PodMonitor
-metadata:
-  name: pg18-pooler-session-rw
-  labels:
-    cnpg.io/poolerName: pg18-pooler-session-rw
-spec:
-  podMetricsEndpoints:
-    - port: metrics
-  selector:
-    matchLabels:
-      cnpg.io/podRole: pooler
-      cnpg.io/poolerName: pg18-pooler-session-rw

@@ -1,6 +1,5 @@
 ---
-# See cnpg.mtls in the resource-bundle chart. The password poolers in
-# cluster.yaml stay for apps not converted yet.
+# See cnpg.mtls in the resource-bundle chart.
 # Group whose members the mTLS poolers may log in as (pg_ident map "mtls").
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cloudnative-pg/0.30.0/databaserole_v1.json
 apiVersion: postgresql.cnpg.io/v1
@@ -9,7 +8,7 @@ metadata:
   name: cert-apps
 spec:
   cluster:
-    name: pg18
+    name: postgres
   name: cert_apps
   login: false
   databaseRoleReclaimPolicy: retain
@@ -23,14 +22,17 @@ metadata:
   name: pgbouncer-mtls
 spec:
   cluster:
-    name: pg18
+    name: postgres
   name: pgbouncer_mtls
   login: true
   password:
     mode: setNull
   databaseRoleReclaimPolicy: retain
+  # Same lifetime as the cert-manager certs; renewal also rotates the key
   clientCertificate:
     enabled: true
+    duration: 160h
+    renewBefore: 72h
 ---
 # Server cert the mTLS poolers present to apps; its ca.crt doubles as the CA
 # they verify client certs against.
@@ -38,23 +40,23 @@ spec:
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
-  name: pg18-pooler-mtls
+  name: postgres-pooler-mtls
 spec:
-  secretName: pg18-pooler-mtls
+  secretName: postgres-pooler-mtls
   secretTemplate:
     annotations:
       reloader.stakater.com/ignore: "true"
     labels:
       cnpg.io/reload: "true"
   dnsNames:
-    - pg18-pooler-mtls-rw
-    - pg18-pooler-mtls-rw.cloudnative-pg
-    - pg18-pooler-mtls-rw.cloudnative-pg.svc
-    - pg18-pooler-mtls-rw.cloudnative-pg.svc.cluster.local
-    - pg18-pooler-mtls-session-rw
-    - pg18-pooler-mtls-session-rw.cloudnative-pg
-    - pg18-pooler-mtls-session-rw.cloudnative-pg.svc
-    - pg18-pooler-mtls-session-rw.cloudnative-pg.svc.cluster.local
+    - postgres-pooler-mtls-rw
+    - postgres-pooler-mtls-rw.cloudnative-pg
+    - postgres-pooler-mtls-rw.cloudnative-pg.svc
+    - postgres-pooler-mtls-rw.cloudnative-pg.svc.cluster.local
+    - postgres-pooler-mtls-session-rw
+    - postgres-pooler-mtls-session-rw.cloudnative-pg
+    - postgres-pooler-mtls-session-rw.cloudnative-pg.svc
+    - postgres-pooler-mtls-session-rw.cloudnative-pg.svc.cluster.local
   usages:
     - server auth
     - digital signature
@@ -74,10 +76,10 @@ spec:
 apiVersion: postgresql.cnpg.io/v1
 kind: Pooler
 metadata:
-  name: pg18-pooler-mtls-rw
+  name: postgres-pooler-mtls-rw
 spec:
   cluster:
-    name: pg18
+    name: postgres
   instances: 2
   template:
     metadata:
@@ -96,7 +98,7 @@ spec:
           nodeTaintsPolicy: Honor
           labelSelector:
             matchLabels:
-              cnpg.io/poolerName: pg18-pooler-mtls-rw
+              cnpg.io/poolerName: postgres-pooler-mtls-rw
           matchLabelKeys:
             - pod-template-hash
   type: rw
@@ -115,11 +117,11 @@ spec:
     serverTLSSecret:
       name: pgbouncer-mtls-client-cert
     serverCASecret:
-      name: pg18-ca
+      name: postgres-ca
     clientTLSSecret:
-      name: pg18-pooler-mtls
+      name: postgres-pooler-mtls
     clientCASecret:
-      name: pg18-pooler-mtls
+      name: postgres-pooler-mtls
     parameters:
       default_pool_size: "30"
       min_pool_size: "5"
@@ -140,15 +142,15 @@ spec:
       - hostssl blocky blocky-ui all cert
       - host all all all reject
 ---
-# Session-semantics counterpart of pg18-pooler-mtls-rw.
+# Session-semantics counterpart of postgres-pooler-mtls-rw.
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cloudnative-pg/0.30.0/pooler_v1.json
 apiVersion: postgresql.cnpg.io/v1
 kind: Pooler
 metadata:
-  name: pg18-pooler-mtls-session-rw
+  name: postgres-pooler-mtls-session-rw
 spec:
   cluster:
-    name: pg18
+    name: postgres
   instances: 2
   template:
     metadata:
@@ -167,7 +169,7 @@ spec:
           nodeTaintsPolicy: Honor
           labelSelector:
             matchLabels:
-              cnpg.io/poolerName: pg18-pooler-mtls-session-rw
+              cnpg.io/poolerName: postgres-pooler-mtls-session-rw
           matchLabelKeys:
             - pod-template-hash
   type: rw
@@ -186,11 +188,11 @@ spec:
     serverTLSSecret:
       name: pgbouncer-mtls-client-cert
     serverCASecret:
-      name: pg18-ca
+      name: postgres-ca
     clientTLSSecret:
-      name: pg18-pooler-mtls
+      name: postgres-pooler-mtls
     clientCASecret:
-      name: pg18-pooler-mtls
+      name: postgres-pooler-mtls
     parameters:
       default_pool_size: "25"
       min_pool_size: "2"
@@ -215,28 +217,28 @@ spec:
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:
-  name: pg18-pooler-mtls-rw
+  name: postgres-pooler-mtls-rw
   labels:
-    cnpg.io/poolerName: pg18-pooler-mtls-rw
+    cnpg.io/poolerName: postgres-pooler-mtls-rw
 spec:
   podMetricsEndpoints:
     - port: metrics
   selector:
     matchLabels:
       cnpg.io/podRole: pooler
-      cnpg.io/poolerName: pg18-pooler-mtls-rw
+      cnpg.io/poolerName: postgres-pooler-mtls-rw
 ---
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/monitoring.coreos.com/podmonitor_v1.json
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:
-  name: pg18-pooler-mtls-session-rw
+  name: postgres-pooler-mtls-session-rw
   labels:
-    cnpg.io/poolerName: pg18-pooler-mtls-session-rw
+    cnpg.io/poolerName: postgres-pooler-mtls-session-rw
 spec:
   podMetricsEndpoints:
     - port: metrics
   selector:
     matchLabels:
       cnpg.io/podRole: pooler
-      cnpg.io/poolerName: pg18-pooler-mtls-session-rw
+      cnpg.io/poolerName: postgres-pooler-mtls-session-rw

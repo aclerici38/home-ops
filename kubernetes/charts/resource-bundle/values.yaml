@@ -21,7 +21,7 @@
 #   instances: 3          # 1 drops the PDB, sync replication and switchover
 #   poolMode: transaction # transaction | session (also picks the shared pooler)
 #   database: <app>       # shared: db + role name
-#   cluster: pg18         # shared: target Cluster
+#   cluster: postgres     # shared: target Cluster (pooler: <cluster>-pooler-mtls[-session]-rw)
 #   clusterNamespace: cloudnative-pg
 #   allowFrom: []         # extra NetworkPolicyPeers admitted to the pooler; the
 #                         # app's own namespace is always allowed
@@ -39,8 +39,8 @@
 #                         # cloudnative-pg/cluster (Postgres + pooler) names them.
 #   podLabels:            # shared, Cilium only: pods the <app>-postgres egress
 #                         # policy selects (default app.kubernetes.io/instance: <app>)
-#   mtls: false           # shared: passwordless. Role joins cert_apps with no
-#                         # password; app uses the pg18-pooler-mtls-* pooler and
+#   mtls: false           # shared: REQUIRED true. Role joins cert_apps with no
+#                         # password; app uses the postgres-pooler-mtls-* pooler and
 #                         # the <app>-postgres ConfigMap (uri/sslcert/... paths).
 #                         # Renders a Certificate whose Secret the app mounts:
 #                         #   persistence:

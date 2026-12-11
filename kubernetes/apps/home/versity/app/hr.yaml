@@ -33,7 +33,7 @@ spec:
   values:
     controllers:
       versity:
-        # DaemonSet so node drains skip it: pg18's final WAL archive needs S3 until the primary exits
+        # DaemonSet so node drains skip it: the CNPG primary's final WAL archive needs S3 until the primary exits
         type: daemonset
         strategy: RollingUpdate
         rollingUpdate:

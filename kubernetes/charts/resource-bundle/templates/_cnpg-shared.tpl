@@ -5,10 +5,11 @@
 {{- $cnpgNs := dig "clusterNamespace" "cloudnative-pg" $c -}}
 {{- $session := eq (dig "poolMode" "transaction" $c) "session" -}}
 {{- $mtls := dig "mtls" false $c -}}
-{{- $cluster := dig "cluster" "pg18" $c -}}
-{{- /* Session-scoped apps use a session pooler, everyone else transaction;
-       mTLS apps the cert-only pair (pg18-pooler-mtls-*). */}}
-{{- $pooler := printf "pg18-pooler%s%s-rw" ($mtls | ternary "-mtls" "") ($session | ternary "-session" "") }}
+{{- /* The password poolers are gone; the shared cluster only has the mTLS pair. */}}
+{{- if not $mtls }}{{ fail (printf "cnpg shared mode needs mtls: true (role %s)" $app) }}{{ end }}
+{{- $cluster := dig "cluster" "postgres" $c -}}
+{{- /* Session-scoped apps use the session pooler, everyone else transaction. */}}
+{{- $pooler := printf "%s-pooler-mtls%s-rw" $cluster ($session | ternary "-session" "") }}
 mtls: {{ $mtls }}
 readOnly: {{ dig "readOnly" false $c }}
 cluster: {{ $cluster }}

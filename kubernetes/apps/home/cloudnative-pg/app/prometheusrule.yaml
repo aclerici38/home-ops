@@ -36,7 +36,7 @@ spec:
             description: "The HA, lag and replication alerts read from this exporter and can't fire while it's down. Check the instance directly."
             runbook_url: https://github.com/cloudnative-pg/charts/blob/main/charts/cluster/docs/runbooks/CNPGInstanceMetricsAbsent.md
         - alert: CNPGMetricsQueryErrors
-          # Canary for broken monitoring queries: pg18's were all failing
+          # Canary for broken monitoring queries: the shared cluster's were all failing
           # unnoticed for 5 weeks (dropped `app` db).
           expr: max by (namespace, job, pod) (cnpg_last_error) > 0
           for: 15m

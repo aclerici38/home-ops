@@ -1,5 +1,5 @@
 {{- /*
-  cnpg.mode: shared — attach to the shared "pg18" cluster instead of getting a
+  cnpg.mode: shared — attach to the shared "postgres" cluster instead of getting a
   Cluster of its own. The role password is generated once (the <app>-role
   ExternalSecret in cloudnative-pg, which the DatabaseRole references) and read
   back into the app namespace via the cnpg-role-secrets ClusterSecretStore, so

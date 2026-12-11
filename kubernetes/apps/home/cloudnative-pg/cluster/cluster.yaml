@@ -4,6 +4,9 @@ apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
   name: pg18
+  # Replaced by postgres; kept stopped as the rollback target until it is removed
+  annotations:
+    cnpg.io/hibernation: "on"
 spec:
   instances: 3
   # Instance pods + Jobs: instance manager and barman sidecar use the apiserver
@@ -134,9 +137,7 @@ spec:
         # pg_upgrade resets the system ID and timeline; keep the pg18 archive separate
         serverName: pg19
 ---
-# Successor to pg18 under a version-agnostic name. Follows pg18's archive until
-# promoted at cutover (replica.enabled: false). The password poolers are not
-# carried over (no app used them).
+# Successor to pg18 under a version-agnostic name, restored from its archive.
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cloudnative-pg/0.30.0/cluster_v1.json
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -176,8 +177,9 @@ spec:
   bootstrap:
     recovery:
       source: pg18
+  # bootstrap/externalClusters only matter at init; drop them with pg18
   replica:
-    enabled: true
+    enabled: false
     source: pg18
   externalClusters:
     - name: pg18
@@ -258,120 +260,3 @@ spec:
       parameters:
         barmanObjectName: postgres
         serverName: postgres
----
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cloudnative-pg/0.30.0/pooler_v1.json
-apiVersion: postgresql.cnpg.io/v1
-kind: Pooler
-metadata:
-  name: pg18-pooler-rw
-spec:
-  cluster:
-    name: pg18
-  instances: 2
-  template:
-    metadata:
-      labels:
-        dormammu.internal/apiserver-client: "true"
-    # One pod per node so a single drain never takes the whole pooler
-    spec:
-      containers:
-        - name: pgbouncer
-          resources:
-            requests: {cpu: 10m, memory: 64Mi}
-      topologySpreadConstraints:
-        - maxSkew: 1
-          topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: DoNotSchedule
-          nodeTaintsPolicy: Honor
-          labelSelector:
-            matchLabels:
-              cnpg.io/poolerName: pg18-pooler-rw
-          matchLabelKeys:
-            - pod-template-hash
-  type: rw
-  pgbouncer:
-    imageCatalogRef:
-      apiGroup: postgresql.cnpg.io
-      kind: ClusterImageCatalog
-      name: postgresql-minimal-trixie
-      key: pgbouncer
-    poolMode: transaction
-    parameters:
-      default_pool_size: "30"
-      min_pool_size: "5"
-      reserve_pool_size: "10"
-      reserve_pool_timeout: "5"
-      max_client_conn: "1000"
-      listen_backlog: "1024"
-      query_wait_timeout: "120"
-      idle_transaction_timeout: "60"
-      server_idle_timeout: "180"
-      max_prepared_statements: "200"
-      # Clients must use TLS; pooler -> Postgres verifies pg18-rw's cert and name.
-      client_tls_sslmode: require
-      server_tls_sslmode: verify-full
-      server_tls_protocols: tlsv1.3
-    # TLS + SCRAM only, each role to its own database.
-    pg_hba:
-      - hostssl sameuser all all scram-sha-256
-      - host all all all reject
----
-# Session-mode pooler for apps that need session semantics (immich, dawarich, pocket-id).
-# Session pooling pins a server connection for the whole client session, so
-# default_pool_size must cover expected concurrent app connections; only a
-# couple of apps use this, so it stays small.
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cloudnative-pg/0.30.0/pooler_v1.json
-apiVersion: postgresql.cnpg.io/v1
-kind: Pooler
-metadata:
-  name: pg18-pooler-session-rw
-spec:
-  cluster:
-    name: pg18
-  instances: 2
-  template:
-    metadata:
-      labels:
-        dormammu.internal/apiserver-client: "true"
-    # One pod per node so a single drain never takes the whole pooler
-    spec:
-      containers:
-        - name: pgbouncer
-          resources:
-            requests: {cpu: 10m, memory: 64Mi}
-      topologySpreadConstraints:
-        - maxSkew: 1
-          topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: DoNotSchedule
-          nodeTaintsPolicy: Honor
-          labelSelector:
-            matchLabels:
-              cnpg.io/poolerName: pg18-pooler-session-rw
-          matchLabelKeys:
-            - pod-template-hash
-  type: rw
-  pgbouncer:
-    imageCatalogRef:
-      apiGroup: postgresql.cnpg.io
-      kind: ClusterImageCatalog
-      name: postgresql-minimal-trixie
-      key: pgbouncer
-    poolMode: session
-    parameters:
-      default_pool_size: "25"
-      min_pool_size: "2"
-      reserve_pool_size: "5"
-      reserve_pool_timeout: "5"
-      max_client_conn: "500"
-      listen_backlog: "1024"
-      query_wait_timeout: "120"
-      server_idle_timeout: "180"
-      # Clients must use TLS; pooler -> Postgres verifies pg18-rw's cert and name.
-      client_tls_sslmode: require
-      server_tls_sslmode: verify-full
-      server_tls_protocols: tlsv1.3
-    # Ahead of the operator's `host all all 0.0.0.0/0 md5` fallback, which the
-    # reject makes unreachable: TLS + SCRAM only, each role to its own database.
-    pg_hba:
-      - hostssl sameuser all all scram-sha-256
-      - host all all all reject
