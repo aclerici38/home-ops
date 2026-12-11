@@ -5,7 +5,7 @@ name: Router Deploy
 # whose Nix workflow (router build + VM network test) passed, and only when
 # router/ changed, so the router never pulls an untested configuration.
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] only successful main pushes; checks out the default branch, head_sha only via env
     workflows:
       - "Nix"
     types:
