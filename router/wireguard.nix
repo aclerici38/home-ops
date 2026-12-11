@@ -1,5 +1,5 @@
 # networkd reads the keys only when creating wg0. After rotating one:
-#   networkctl delete wg0 && networkctl reload
+#   systemctl restart opnix-secrets && networkctl delete wg0 && networkctl reload
 {
   config,
   lib,
@@ -8,17 +8,21 @@
 }:
 let
   inherit (import ./site.nix) wireguard;
-  secret = {
-    owner = "systemd-network";
-    mode = "0400";
-  };
-  pskSecret = name: "wg-psk-${name}";
+  # 1Password field names; opnix wants camelCase secret names.
+  fields = [ "wg-private-key" ] ++ map (peer: "wg-psk-${peer}") (lib.attrNames wireguard.peers);
+  path = field: config.services.onepassword-secrets.secretPaths.${lib.toCamelCase field};
 in
 {
-  sops.secrets = {
-    wg-private-key = secret;
-  }
-  // lib.mapAttrs' (name: _: lib.nameValuePair (pskSecret name) secret) wireguard.peers;
+  services.onepassword-secrets.secrets = lib.genAttrs' fields (
+    field:
+    lib.nameValuePair (lib.toCamelCase field) {
+      reference = "op://router/router/${field}";
+      owner = "systemd-network";
+      mode = "0400";
+    }
+  );
+  # Creates wg0 if the keys were missing at boot (first boot).
+  systemd.services.opnix-secrets.postStart = "networkctl reload";
 
   systemd.network.netdevs."30-wg0" = {
     netdevConfig = {
@@ -27,14 +31,14 @@ in
       MTUBytes = toString wireguard.mtu;
     };
     wireguardConfig = {
-      PrivateKeyFile = config.sops.secrets.wg-private-key.path;
+      PrivateKeyFile = path "wg-private-key";
       ListenPort = wireguard.port;
       # Default is no routes for AllowedIPs.
       RouteTable = "main";
     };
     wireguardPeers = lib.mapAttrsToList (name: peer: {
       PublicKey = peer.publicKey;
-      PresharedKeyFile = config.sops.secrets.${pskSecret name}.path;
+      PresharedKeyFile = path "wg-psk-${name}";
       AllowedIPs = peer.allowedIPs;
       PersistentKeepalive = 25;
     }) wireguard.peers;

@@ -27,7 +27,7 @@ in
 
   users.users.anthony = {
     isNormalUser = true;
-    # Console and sudo password, provisioned at install like the age key.
+    # Console and sudo password, provisioned at install like the opnix token.
     hashedPasswordFile = "/var/lib/router/console-password.hash";
     extraGroups = [ "wheel" ];
     openssh.authorizedKeys.keys = [

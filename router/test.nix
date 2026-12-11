@@ -2,35 +2,12 @@
 {
   pkgs,
   disko,
-  sops-nix,
+  opnix,
   comin,
   pkgs-unstable,
 }:
 let
   site = import ./site.nix;
-
-  fixture =
-    pkgs.runCommand "router-dummy-secrets"
-      {
-        nativeBuildInputs = with pkgs; [
-          age
-          sops
-          jq
-          wireguard-tools
-        ];
-        peers = builtins.attrNames site.wireguard.peers;
-      }
-      ''
-        mkdir -p "$out"
-        age-keygen -pq -o "$out/key" 2>/dev/null
-        {
-          jq -n --arg key "$(wg genkey)" '{"wg-private-key": $key, reservations: "host-record=test.internal,10.0.20.42\n"}'
-          for peer in $peers; do
-            jq -n --arg peer "$peer" --arg psk "$(wg genpsk)" '{("wg-psk-" + $peer): $psk}'
-          done
-        } | jq -s add |
-          sops encrypt --age "$(age-keygen -y "$out/key")" --input-type json --output-type json /dev/stdin > "$out/secrets.json"
-      '';
 in
 pkgs.testers.runNixOSTest {
   name = "router-network";
@@ -38,11 +15,11 @@ pkgs.testers.runNixOSTest {
   qemu.forceAccel = false;
   node.specialArgs = { inherit pkgs-unstable; };
   nodes.router =
-    { lib, ... }:
+    { config, lib, ... }:
     {
       imports = [
         disko.nixosModules.disko
-        sops-nix.nixosModules.sops
+        opnix.nixosModules.default
         comin.nixosModules.comin
         ./base.nix
         ./router.nix
@@ -62,9 +39,23 @@ pkgs.testers.runNixOSTest {
       # The script retries ttyS0 itself.
       systemd.services.backdoor.requires = lib.mkForce [ "dev-hvc0.device" ];
       systemd.services.backdoor.after = lib.mkForce [ "dev-hvc0.device" ];
-      sops.defaultSopsFile = lib.mkForce "${fixture}/secrets.json";
-      environment.etc."test-age-key".source = "${fixture}/key";
-      sops.age.keyFile = lib.mkForce "/etc/test-age-key";
+      # Stands in for 1Password: a fresh key for each secret but the reservations.
+      systemd.services.opnix-secrets = {
+        path = [ pkgs.wireguard-tools ];
+        script =
+          let
+            inherit (config.services.onepassword-secrets) secrets secretPaths;
+            value =
+              name: if name == "reservations" then "echo host-record=test.internal,10.0.20.42" else "wg genkey";
+          in
+          lib.mkForce (
+            lib.concatLines (
+              lib.mapAttrsToList (
+                name: s: "${value name} | install -D -m ${s.mode} -o ${s.owner} /dev/stdin ${secretPaths.${name}}"
+              ) secrets
+            )
+          );
+      };
     };
   nodes.client = {
     virtualisation.vlans = [ ];

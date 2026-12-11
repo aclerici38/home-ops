@@ -145,7 +145,10 @@ in
   '';
 
   # host-record= and dhcp-host= lines.
-  sops.secrets.reservations.restartUnits = [ "dnsmasq.service" ];
+  services.onepassword-secrets.secrets.reservations = {
+    reference = "op://router/router/reservations";
+    services = [ "dnsmasq" ];
+  };
 
   # The stock unit only sets PrivateTmp, ProtectSystem and ProtectHome.
   # Starts as root, then drops to the dnsmasq user keeping the NET_* caps.
@@ -200,7 +203,7 @@ in
         "/in-addr.arpa/"
         "/ip6.arpa/"
       ];
-      conf-file = config.sops.secrets.reservations.path;
+      conf-file = config.services.onepassword-secrets.secretPaths.reservations;
 
       domain = map (v: "${v.domain},${v.v4.subnet}") vlans;
       dhcp-range = map (

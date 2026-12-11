@@ -165,7 +165,7 @@ in
     router = "10.38.0.1";
     subnet = "10.38.0.0/24";
     mtu = 1280;
-    # Keys are in sops as wg-private-key and wg-psk-<peer>.
+    # Keys are in 1Password as wg-private-key and wg-psk-<peer>.
     peers = {
       anthony_macbook = {
         publicKey = "unO9lgimPxy3iJPYg6W+ewdS9xuGDLr54eVzR+Gz238=";

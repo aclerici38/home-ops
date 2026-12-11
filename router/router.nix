@@ -15,14 +15,16 @@ in
     ./comin.nix
   ];
 
-  # Provisioned by hand, outside git.
-  sops = {
-    defaultSopsFile = "/var/lib/router/secrets.json";
-    defaultSopsFormat = "json";
-    validateSopsFiles = false;
-    age.keyFile = "/var/lib/router/age.key";
-    age.sshKeyPaths = [ ];
-    gnupg.sshKeyPaths = [ ];
+  # Token provisioned by hand. Fetched files persist, so an offline boot uses the last ones.
+  services.onepassword-secrets = {
+    enable = true;
+    tokenFile = "/var/lib/router/opnix-token";
+  };
+  systemd.services.opnix-secrets = {
+    # The router resolves through blocky.
+    after = [ "blocky.service" ];
+    # Don't hold up dnsmasq when the WAN is down.
+    serviceConfig.TimeoutStartSec = "30s";
   };
 
   services.chrony = {

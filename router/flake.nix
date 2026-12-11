@@ -6,8 +6,8 @@
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
-    sops-nix.url = "github:Mic92/sops-nix";
-    sops-nix.inputs.nixpkgs.follows = "nixpkgs";
+    opnix.url = "github:brizzbuzz/opnix";
+    opnix.inputs.nixpkgs.follows = "nixpkgs";
     deploy-rs.url = "github:serokell/deploy-rs";
     deploy-rs.inputs.nixpkgs.follows = "nixpkgs";
     comin.url = "github:nlewo/comin";
@@ -20,7 +20,7 @@
       nixpkgs,
       nixpkgs-unstable,
       disko,
-      sops-nix,
+      opnix,
       deploy-rs,
       comin,
       ...
@@ -44,7 +44,7 @@
       nixosConfigurations = {
         router-base = host [ ];
         router = host [
-          sops-nix.nixosModules.sops
+          opnix.nixosModules.default
           comin.nixosModules.comin
           ./router.nix
         ];
@@ -65,7 +65,7 @@
           pkgs = nixpkgs.legacyPackages.${system};
           inherit
             disko
-            sops-nix
+            opnix
             comin
             pkgs-unstable
             ;
