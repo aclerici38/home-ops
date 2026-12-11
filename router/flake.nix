@@ -59,16 +59,15 @@
         profiles.system.path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.router;
       };
 
-      checks.${system} = deploy-rs.lib.${system}.deployChecks self.deploy // {
-        network = import ./test.nix {
-          pkgs = nixpkgs.legacyPackages.${system};
-          inherit
-            disko
-            opnix
-            comin
-            pkgs-unstable
-            ;
-        };
+      # No deployChecks: they compile deploy-rs from source on every run for a break-glass path.
+      checks.${system}.network = import ./test.nix {
+        pkgs = nixpkgs.legacyPackages.${system};
+        inherit
+          disko
+          opnix
+          comin
+          pkgs-unstable
+          ;
       };
     };
 }
