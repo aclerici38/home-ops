@@ -30,6 +30,10 @@ chain input {
   iifname $lab ip saddr @bgp_peers4 tcp dport { 179, $metrics_ports } accept
   iifname $lab ip6 saddr @bgp_peers6 tcp dport 179 accept
 
+  # Omada devices: anything, but only to their own VLAN's address
+  iifname @omada_ifaces fib daddr . iif type local accept
+  iifname @trusted_ifaces tcp dport 8043 accept
+
   iifname { "wan", $house } udp dport $wg_port accept
   iifname $lab ct status dnat udp dport $wg_port accept
 }

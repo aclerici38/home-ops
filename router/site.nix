@@ -5,6 +5,7 @@ let
   # id is the VLAN tag (0 = untagged) and names the subnets: 10.0.<id>.0/24, <ula>:<id>::/64.
   # trusted: admin ports to every VLAN, plus the WireGuard sites.
   # forceDns: outside DNS is redirected to blocky (IPv4) or refused (IPv6, DoT).
+  # omada: option 138 and the controller's device ports.
   vlanDefaults = {
     ipv6 = true;
     slaac = true;
@@ -28,6 +29,7 @@ let
         41
         245
       ];
+      # Factory-reset devices come up untagged.
       omada = true;
       forceDns = true;
     };
@@ -146,7 +148,6 @@ in
     ];
     # k8s-gateway LB (K8S_GATEWAY_LB_IP), authoritative for clerici.tech.
     dns = "10.38.55.26";
-    omadaController = "10.38.55.10";
     # BGP host routes are accepted only inside these.
     vips = {
       v4 = "10.38.55.0/24";

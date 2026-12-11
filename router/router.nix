@@ -13,6 +13,7 @@ in
     ./dns.nix
     ./bgp.nix
     ./scrutiny.nix
+    ./omada.nix
     ./monitoring.nix
     ./comin.nix
   ];

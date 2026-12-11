@@ -2,7 +2,7 @@
   description = "Home edge router";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
-    # Only for blocky: stable rarely gets its releases backported.
+    # Only for blocky and omada: stable rarely gets their releases backported.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
@@ -27,7 +27,15 @@
     }:
     let
       system = "x86_64-linux";
-      pkgs-unstable = nixpkgs-unstable.legacyPackages.${system};
+      pkgs-unstable = import nixpkgs-unstable {
+        inherit system;
+        config.allowUnfreePredicate =
+          pkg:
+          builtins.elem (nixpkgs.lib.getName pkg) [
+            "omada-software-controller"
+            "mongodb-ce"
+          ];
+      };
     in
     {
       nixosConfigurations.router = nixpkgs.lib.nixosSystem {

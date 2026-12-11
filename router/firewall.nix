@@ -39,6 +39,7 @@ let
     (nftSet "local_ifaces" "ifname" (quote (ifaces vlans ++ [ "wg0" ])))
     (nftSet "internet_ifaces" "ifname" (quote (ifaces (lib.filter (v: v.internet) vlans) ++ [ "wg0" ])))
     (nftSet "trusted_ifaces" "ifname" (quote (ifaces (lib.filter (v: v.trusted) vlans) ++ [ "wg0" ])))
+    (nftSet "omada_ifaces" "ifname" (quote (ifaces (lib.filter (v: v.omada) vlans))))
     (nftSet "admin4" "ipv4_addr" admins.v4)
     (nftSet "admin6" "ipv6_addr" (admins.v6 or [ ]))
     (nftSet "bgp_peers4" "ipv4_addr" (map (n: "${lab.v4.prefix}.${n}") cluster.nodes))

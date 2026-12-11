@@ -245,7 +245,7 @@ in
           "tag:${v.iface},option:ntp-server,${v.v4.router}"
         ]) vlans
         # Option 138: Omada controller address.
-        ++ map (v: "tag:${v.iface},138,${cluster.omadaController}") (lib.filter (v: v.omada) vlans);
+        ++ map (v: "tag:${v.iface},138,${v.v4.router}") (lib.filter (v: v.omada) vlans);
     };
   };
 }
