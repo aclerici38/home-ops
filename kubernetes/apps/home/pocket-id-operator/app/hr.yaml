@@ -47,7 +47,7 @@ spec:
         spec:
           podDisruptionBudget:
             enabled: true
-          image: ghcr.io/pocket-id/pocket-id:next@sha256:5542727cf9954e7a28e14e2166ab58737c7858eaceeee8246055edd22c3fab74
+          image: ghcr.io/pocket-id/pocket-id:v3.0.0@sha256:1245337d448f53626d7dad60babd8971360ffc1feef7950a49664b6ba69d7002
           replicas: 2
           podTemplate:
             spec:
@@ -182,5 +182,5 @@ spec:
                 clientPermissions:
                   - apis:read
                   - groups:read
-                  - oidc-clients:read
-                  - oidc-clients:write
+                  - clients:read
+                  - clients:write
