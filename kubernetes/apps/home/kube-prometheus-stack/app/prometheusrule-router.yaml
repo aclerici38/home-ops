@@ -1,0 +1,74 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/prometheus-operator/0.95.2/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: router-bgp-rules
+spec:
+  groups:
+    - name: router-bgp.rules
+      rules:
+        # The 2026-06 OPNsense outage: routes best in BGP, never installed in
+        # the kernel, so the VIP pool was black-holed with every session up.
+        - alert: RouterBGPRoutesNotInstalled
+          expr: |-
+            frr_route_rib_count{job="router-frr", route_type="ebgp"}
+              > frr_route_fib_count{job="router-frr", route_type="ebgp"}
+          for: 5m
+          annotations:
+            summary: >-
+              {{ $labels.afi }} BGP routes are in the router's RIB but not its
+              kernel FIB; restart frr on the router
+          labels:
+            severity: critical
+        - alert: RouterBGPAllPeersDown
+          expr: |-
+            max by (afi) (frr_bgp_peer_state{job="router-frr"}) < 1
+          for: 1m
+          annotations:
+            summary: >-
+              No {{ $labels.afi }} BGP session to the cluster is up; every
+              LoadBalancer VIP is unreachable from outside the cluster
+          labels:
+            severity: critical
+        - alert: RouterBGPPeerDown
+          expr: |-
+            frr_bgp_peer_state{job="router-frr"} != 1
+          for: 5m
+          annotations:
+            summary: >-
+              BGP session to {{ $labels.peer }} ({{ $labels.afi }}) is down
+          labels:
+            severity: warning
+        # Up but empty: a broken CiliumBGPAdvertisement selector looks healthy otherwise.
+        - alert: RouterBGPPeerNoPrefixes
+          expr: |-
+            frr_bgp_peer_prefixes_received_count_total{job="router-frr"} == 0
+              and on (afi, peer) frr_bgp_peer_state{job="router-frr"} == 1
+          for: 10m
+          annotations:
+            summary: >-
+              {{ $labels.peer }} ({{ $labels.afi }}) is established but
+              advertises no prefixes
+          labels:
+            severity: warning
+        # maximum-prefix 512 in router/bgp.nix drops the session for 5 minutes.
+        - alert: RouterBGPPrefixLimitNear
+          expr: |-
+            frr_bgp_peer_prefixes_received_count_total{job="router-frr"} > 512 * 0.8
+          for: 5m
+          annotations:
+            summary: >-
+              {{ $labels.peer }} ({{ $labels.afi }}) sent {{ $value }} prefixes;
+              the session resets at 512
+          labels:
+            severity: warning
+        - alert: RouterBGPSessionFlapping
+          expr: |-
+            resets(frr_bgp_peer_uptime_seconds{job="router-frr"}[1h]) > 3
+          annotations:
+            summary: >-
+              BGP session to {{ $labels.peer }} ({{ $labels.afi }}) reset
+              {{ $value }} times in the last hour
+          labels:
+            severity: warning

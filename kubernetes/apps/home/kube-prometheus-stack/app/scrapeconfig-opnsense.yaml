@@ -12,3 +12,23 @@ spec:
         - ${NODE_GATEWAY}:9100
       labels:
         job: opnsense
+    - targets:
+        - ${NODE_GATEWAY}:9153
+      labels:
+        job: router-dnsmasq
+    - targets:
+        - ${NODE_GATEWAY}:9123
+      labels:
+        job: router-chrony
+    - targets:
+        - ${NODE_GATEWAY}:9586
+      labels:
+        job: router-wireguard
+    - targets:
+        - ${NODE_GATEWAY}:4000
+      labels:
+        job: router-blocky
+    - targets:
+        - ${NODE_GATEWAY}:9342
+      labels:
+        job: router-frr

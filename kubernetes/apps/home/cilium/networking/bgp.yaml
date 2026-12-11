@@ -26,6 +26,10 @@ kind: CiliumBGPPeerConfig
 metadata:
   name: cilium-peer-v4
 spec:
+  # Same as router/bgp.nix
+  timers:
+    holdTimeSeconds: 9
+    keepAliveTimeSeconds: 3
   families:
     - afi: ipv4
       safi: unicast
@@ -38,6 +42,10 @@ kind: CiliumBGPPeerConfig
 metadata:
   name: cilium-peer-v6
 spec:
+  # Same as router/bgp.nix
+  timers:
+    holdTimeSeconds: 9
+    keepAliveTimeSeconds: 3
   families:
     - afi: ipv6
       safi: unicast

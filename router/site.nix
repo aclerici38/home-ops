@@ -1,0 +1,189 @@
+# Network facts. Every module reads from here.
+let
+  ula = "fdf6:d3fd:1748";
+
+  # id is the VLAN tag (0 = untagged) and names the subnets: 10.0.<id>.0/24, <ula>:<id>::/64.
+  # trusted: admin ports to every VLAN, plus the WireGuard sites.
+  # forceDns: DNS sent anywhere else is answered by blocky.
+  vlanDefaults = {
+    ipv6 = true;
+    slaac = true;
+    mtu = 1500;
+    dhcp = [
+      50
+      200
+    ];
+    internet = false;
+    trusted = false;
+    blocklist = null;
+    omada = false;
+    forceDns = false;
+  };
+
+  vlans = {
+    lan = {
+      id = 0;
+      mtu = 9000;
+      dhcp = [
+        41
+        245
+      ];
+      omada = true;
+      forceDns = true;
+    };
+    man = {
+      id = 10;
+      ipv6 = false;
+      omada = true;
+      forceDns = true;
+    };
+    house = {
+      id = 20;
+      internet = true;
+      trusted = true;
+      blocklist = "ads";
+    };
+    lab = {
+      id = 30;
+      mtu = 9000;
+      # Nodes are static; Cilium owns .200 and up.
+      slaac = false;
+      dhcp = [
+        100
+        199
+      ];
+      internet = true;
+      trusted = true;
+    };
+    cottage = {
+      id = 40;
+      internet = true;
+      trusted = true;
+      blocklist = "ads";
+    };
+    security = {
+      id = 50;
+      ipv6 = false;
+      forceDns = true;
+    };
+    voip = {
+      id = 60;
+      internet = true;
+    };
+    guest = {
+      id = 70;
+      internet = true;
+      forceDns = true;
+    };
+    iot = {
+      id = 80;
+      internet = true;
+      blocklist = "ads-strict";
+      forceDns = true;
+    };
+  };
+
+  withDerived =
+    name: settings:
+    let
+      vlan = vlanDefaults // settings;
+      id = toString vlan.id;
+    in
+    vlan
+    // {
+      inherit name;
+      iface = if vlan.id == 0 then "trunk" else "v${id}";
+      domain = "${name}.internal";
+      v4 = rec {
+        prefix = "10.0.${id}";
+        router = "${prefix}.1";
+        subnet = "${prefix}.0/24";
+      };
+      ula = rec {
+        prefix = "${ula}:${id}";
+        router = "${prefix}::1";
+        subnet = "${prefix}::/64";
+      };
+      # The delegated /60 only has 16 subnets.
+      pdSubnetId = vlan.id / 10;
+    };
+in
+{
+  inherit ula;
+  vlans = builtins.mapAttrs withDerived vlans;
+
+  recoveryHost = "10.0.0.2";
+
+  # SSH to the router, and the whole lab subnet.
+  admins = {
+    v4 = [
+      "10.0.20.70" # anthony-laptop.house
+      "10.0.40.134" # anthony-laptop.cottage
+      "10.0.40.140" # mac-mini.cottage
+      "10.38.0.2" # anthony_macbook over WireGuard
+    ];
+  };
+
+  cluster = {
+    asn = 64513;
+    routerAsn = 64523;
+    # BGP peers at 10.0.30.<n> and fdf6:d3fd:1748:30::<n>.
+    vlan = "lab";
+    nodes = [
+      "9"
+      "18"
+      "25"
+      "28"
+    ];
+    dns = "10.38.55.25";
+    omadaController = "10.38.55.10";
+    # BGP host routes are accepted only inside these.
+    vips = {
+      v4 = "10.38.55.0/24";
+      v6 = "fdf6:d3fd:1748:55::/64";
+      # .200-.250
+      lab = [
+        "10.0.30.200/29"
+        "10.0.30.208/28"
+        "10.0.30.224/28"
+        "10.0.30.240/29"
+        "10.0.30.248/31"
+        "10.0.30.250/32"
+      ];
+    };
+  };
+
+  wireguard = {
+    port = 51820;
+    router = "10.38.0.1";
+    subnet = "10.38.0.0/24";
+    mtu = 1280;
+    # Keys are in sops as wg-private-key and wg-psk-<peer>.
+    peers = {
+      anthony_macbook = {
+        publicKey = "unO9lgimPxy3iJPYg6W+ewdS9xuGDLr54eVzR+Gz238=";
+        allowedIPs = [ "10.38.0.2/32" ];
+      };
+      bambi = {
+        publicKey = "apI1CRUv4mlp4GjxpUTkyHdZWlovdT/r6miujWSQUSk=";
+        allowedIPs = [
+          "10.38.0.3/32"
+          "192.168.8.0/24"
+        ];
+      };
+      raphael = {
+        publicKey = "Vwi5h8JnvAP+bDxN60EZsvWzPHbWirR6pIMlhMiQc0M=";
+        allowedIPs = [
+          "10.38.0.4/32"
+          "192.168.71.0/24"
+        ];
+      };
+    };
+    # What trusted VLANs may reach through wg0.
+    reachable = [
+      "10.38.0.3"
+      "192.168.8.0/24"
+      "192.168.71.0/24"
+    ];
+  };
+}

@@ -9,6 +9,7 @@ on:
     paths:
       - "nix-config/**"
       - "raphael/**"
+      - "router/**"
       - ".github/workflows/nix.yaml"
   pull_request:
     branches:
@@ -16,6 +17,7 @@ on:
     paths:
       - "nix-config/**"
       - "raphael/**"
+      - "router/**"
       - ".github/workflows/nix.yaml"
 
 concurrency:
@@ -44,15 +46,16 @@ jobs:
           determinate: false
 
       - name: nixfmt
-        run: nix shell nixpkgs#nixfmt --command nixfmt --check nix-config/*.nix nix-config/macbook-air/*.nix nix-config/mac-mini/*.nix raphael/*.nix raphael/nixos/*.nix
+        run: nix shell nixpkgs#nixfmt --command nixfmt --check nix-config/*.nix nix-config/macbook-air/*.nix nix-config/mac-mini/*.nix raphael/*.nix raphael/nixos/*.nix router/*.nix
 
       - name: statix
         run: |
           nix shell nixpkgs#statix --command statix check -c nix-config nix-config
           nix shell nixpkgs#statix --command statix check -c raphael raphael
+          nix shell nixpkgs#statix --command statix check -c raphael router
 
       - name: deadnix
-        run: nix shell nixpkgs#deadnix --command deadnix --fail nix-config raphael
+        run: nix shell nixpkgs#deadnix --command deadnix --fail nix-config raphael router
 
   flake-checker:
     name: Flake Health
@@ -137,12 +140,27 @@ jobs:
           echo "k3s: $k3s" >> "$GITHUB_STEP_SUMMARY"
           echo "nixos: $nixos" >> "$GITHUB_STEP_SUMMARY"
 
+  router:
+    name: Router build and network test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+        with:
+          determinate: false
+      - run: nix flake check ./router --no-update-lock-file -L
+      - run: nix build --no-link ./router#nixosConfigurations.{router-base,router}.config.system.build.toplevel
+
   success:
     if: ${{ !cancelled() }}
     needs:
       - "lint"
       - "flake-checker"
       - "eval"
+      - "router"
     name: Nix - Success
     runs-on: ubuntu-latest
     timeout-minutes: 1
