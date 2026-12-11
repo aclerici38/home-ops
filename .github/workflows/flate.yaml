@@ -65,8 +65,10 @@ jobs:
         env:
           ARCH: ${{ matrix.arch }}
         run: |
-          flate diff images --path ./kubernetes/flux/${{ matrix.cluster }} --base origin/main -o json --no-progress \
-            | jq -r '.[] | sub("^mirror.gcr.io/"; "docker.io/")' \
+          # flate#1794: dependsOn into sibling Kustomizations exits 1 but still lists the resolvable images
+          flate diff images --path ./kubernetes/flux/${{ matrix.cluster }} --base origin/main -o json --no-progress > images.json \
+            || echo "::warning::flate diff images exited non-zero; checking the images it did resolve"
+          jq -r '.[] | sub("^mirror.gcr.io/"; "docker.io/")' images.json \
             | while read -r img; do
                 docker buildx imagetools inspect --raw "$img" \
                   | jq -e --arg a "$ARCH" '.manifests == null or any(.manifests[]; .platform.architecture == $a)' >/dev/null \
