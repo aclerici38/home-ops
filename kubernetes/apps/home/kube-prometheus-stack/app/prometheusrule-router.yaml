@@ -41,9 +41,11 @@ spec:
           labels:
             severity: warning
         # Up but empty: a broken CiliumBGPAdvertisement selector looks healthy otherwise.
+        # IPv4 only: no LoadBalancer Service is dual-stack yet, so the v6
+        # sessions are legitimately empty. Drop the afi matcher once one is.
         - alert: RouterBGPPeerNoPrefixes
           expr: |-
-            frr_bgp_peer_prefixes_received_count_total{job="router-frr"} == 0
+            frr_bgp_peer_prefixes_received_count_total{job="router-frr", afi="ipv4"} == 0
               and on (afi, peer) frr_bgp_peer_state{job="router-frr"} == 1
           for: 10m
           annotations:
