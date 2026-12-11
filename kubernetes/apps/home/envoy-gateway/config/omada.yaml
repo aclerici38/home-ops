@@ -25,7 +25,13 @@ spec:
     - name: trusted
       sectionName: https
   rules:
-    - backendRefs:
+    # Omada's Tomcat gzips on the N100 otherwise; Envoy compresses instead.
+    - filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            remove:
+              - accept-encoding
+      backendRefs:
         - group: gateway.envoyproxy.io
           kind: Backend
           name: omada

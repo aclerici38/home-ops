@@ -9,6 +9,19 @@
 let
   site = import ./site.nix;
   package = pkgs-unstable.omada-software-controller;
+
+  # Omada serves /** from <eap.home>/data/static/ before falling back to the jars. Unpacked, a
+  # request is a file read instead of inflating the entry out of a 190 MB jar on every hit.
+  # The two jars' static/ trees don't overlap.
+  staticFiles =
+    pkgs.runCommand "omada-static-${package.version}" { nativeBuildInputs = [ pkgs.unzip ]; }
+      ''
+        mkdir $out
+        for jar in ${package}/lib/omada-web-${package.version}-local.jar ${package}/lib/omada-web-independent-${package.version}-local.jar; do
+          unzip -q "$jar" 'static/*' -d unpacked
+        done
+        cp -r unpacked/static/. $out/
+      '';
   autoBackups = "${config.services.omada.dataDir}/data/autobackup";
 
   secrets = [
@@ -64,6 +77,12 @@ in
       cp -r --update=none ${package}/defaults/properties/. properties/
       chmod -R u+w properties
       sed -i -E '/^eap\.mongod\.args=/{/wiredTigerCacheSizeGB/!s/$/ --wiredTigerCacheSizeGB 0.25/}' properties/omada.properties
+
+      # Link the unpacked assets in, dropping links from an older version first. Files Omada
+      # writes there itself (downloaded device icons) are real files and win over the jar's.
+      mkdir -p data/static
+      find data/static -lname '/nix/store/*' -delete
+      cp -rs --update=none ${staticFiles}/. data/static/
     '';
     # No MemoryDenyWriteExecute: the JIT needs it.
     serviceConfig = hardening // {
