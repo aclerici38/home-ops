@@ -10,12 +10,16 @@ spec:
   timeout:
     http:
       requestTimeout: 0s
+  # Each entry needs its own block, even empty: EG drops entries without one, silently.
   compressor:
     - type: Zstd
+      zstd: {}
       minContentLength: 1Ki
     - type: Brotli
+      brotli: {}
       minContentLength: 1Ki
     - type: Gzip
+      gzip: {}
       minContentLength: 1Ki
   retry:
     numRetries: 2
