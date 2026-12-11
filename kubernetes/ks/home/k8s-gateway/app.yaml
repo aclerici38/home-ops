@@ -6,11 +6,11 @@ metadata:
   name: k8s-gateway
   namespace: flux-system
 spec:
-  targetNamespace: dns
+  targetNamespace: k8s-gateway
   sourceRef:
     kind: GitRepository
     name: flux-system
-  path: ./kubernetes/apps/home/dns/k8s-gateway
+  path: ./kubernetes/apps/home/k8s-gateway/app
   commonMetadata:
     labels:
       app.kubernetes.io/name: k8s-gateway

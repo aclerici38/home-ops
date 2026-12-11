@@ -42,7 +42,7 @@ spec:
     # versity-s3 Service probe resolves via k8s-gateway (Service 53 -> 1053)
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: dns
+            k8s:io.kubernetes.pod.namespace: k8s-gateway
             app.kubernetes.io/instance: k8s-gateway
       toPorts:
         - ports:

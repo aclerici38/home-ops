@@ -28,8 +28,6 @@ spec:
     timeout: 2m
     remediation:
       retries: 1
-  dependsOn:
-    - name: blocky-resources
   values:
     controllers:
       blocky-ui:
@@ -88,47 +86,22 @@ spec:
               - ports:
                   - {port: "3000", protocol: TCP}
         egress:
-          - toEndpoints:
-              - matchLabels:
-                  app.kubernetes.io/instance: blocky
-                  app.kubernetes.io/controller: blocky
+          # blocky on the router (API on the lab VLAN)
+          - toCIDR:
+              - ${NODE_GATEWAY}/32
             toPorts:
               - ports:
                   - {port: "4000", protocol: TCP}
-          # blocky-ui read-only role; resource-bundle renders no egress for readers
-          - toEndpoints:
-              - matchLabels:
-                  k8s:io.kubernetes.pod.namespace: cloudnative-pg
-                  cnpg.io/poolerName: postgres-pooler-mtls-rw
-            toPorts:
-              - ports:
-                  - {port: "5432", protocol: TCP}
     configMaps:
       config:
         data:
           # https://github.com/GabeDuarteM/blocky-ui/blob/main/blocky-ui.example.yml
-          # file: values come from the blocky-ui-postgres ConfigMap and cert Secret.
+          # No logs: the router keeps its query log in volatile journald only.
           blocky-ui.yaml: |-
             servers:
-              blocky:
-                name: Blocky
-                url: http://blocky-k8s:4000
-                logs:
-                  source: postgres
-            logSources:
-              postgres:
-                type: postgresql
-                target:
-                  host: file:/config/postgres/host
-                  port: 5432
-                  username: file:/config/postgres/username
-                  password: ""
-                  database: file:/config/postgres/dbname
-                  options:
-                    ssl:
-                      ca: file:/var/run/secrets/postgresql/ca.crt
-                      cert: file:/var/run/secrets/postgresql/tls.crt
-                      key: file:/var/run/secrets/postgresql/tls.key
+              router:
+                name: Router
+                url: http://${NODE_GATEWAY}:4000
     persistence:
       config:
         type: configMap
@@ -136,16 +109,3 @@ spec:
         globalMounts:
           - path: /config/blocky-ui.yaml
             subPath: blocky-ui.yaml
-      postgres:
-        type: configMap
-        name: blocky-ui-postgres
-        globalMounts:
-          - path: /config/postgres
-            readOnly: true
-      postgres-cert:
-        type: secret
-        name: blocky-ui-postgres-cert
-        defaultMode: 0440
-        globalMounts:
-          - path: /var/run/secrets/postgresql
-            readOnly: true

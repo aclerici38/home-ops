@@ -55,9 +55,6 @@ spec:
     pg_hba:
       - hostssl postgres pgbouncer_mtls $${podselector:mtls-poolers} cert
       - hostssl sameuser +cert_apps $${podselector:mtls-poolers} cert map=mtls
-      # Read-only roles on another app's database (resource-bundle cnpg.readers).
-      - hostssl blocky blocky-grafana $${podselector:mtls-poolers} cert map=mtls
-      - hostssl blocky blocky-ui $${podselector:mtls-poolers} cert map=mtls
       - host all all all reject
     pg_ident:
       - mtls pgbouncer_mtls +cert_apps
