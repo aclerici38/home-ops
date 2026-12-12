@@ -87,6 +87,13 @@ let
     };
   };
 
+  withAllowedIPs =
+    _: peer:
+    peer
+    // {
+      allowedIPs = [ "${peer.address}/32" ] ++ (peer.networks or [ ]);
+    };
+
   withDerived =
     name: settings:
     let
@@ -131,7 +138,6 @@ in
       "10.0.20.70" # anthony-laptop.house
       "10.0.40.134" # anthony-laptop.cottage
       "10.0.40.140" # mac-mini.cottage
-      "10.38.0.2" # anthony_macbook over WireGuard
     ];
   };
 
@@ -150,6 +156,9 @@ in
     dns = "10.38.55.26";
     # VictoriaLogs LB (VICTORIA_LOGS_LB_IP)
     logs = "10.38.55.33";
+    # ENVOY_{INTERNAL,EXTERNAL}_LB_IP in globals.env
+    envoyInternal = "10.38.55.90";
+    envoyExternal = "10.38.55.91";
     # BGP host routes are accepted only inside these.
     vips = {
       v4 = "10.38.55.0/24";
@@ -172,31 +181,25 @@ in
     subnet = "10.38.0.0/24";
     mtu = 1280;
     # Keys are in 1Password as wg-private-key and wg-psk-<peer>.
-    peers = {
+    # AllowedIPs binds each source to its key. Only an admin's tunnel address
+    # may initiate connections here. Site networks are destinations only.
+    peers = builtins.mapAttrs withAllowedIPs {
       anthony_macbook = {
         publicKey = "unO9lgimPxy3iJPYg6W+ewdS9xuGDLr54eVzR+Gz238=";
-        allowedIPs = [ "10.38.0.2/32" ];
+        address = "10.38.0.2";
+        admin = true;
       };
       bambi = {
         publicKey = "apI1CRUv4mlp4GjxpUTkyHdZWlovdT/r6miujWSQUSk=";
-        allowedIPs = [
-          "10.38.0.3/32"
-          "192.168.8.0/24"
-        ];
+        address = "10.38.0.3";
+        networks = [ "192.168.8.0/24" ];
+        reachableAtTunnelAddress = true;
       };
       raphael = {
         publicKey = "Vwi5h8JnvAP+bDxN60EZsvWzPHbWirR6pIMlhMiQc0M=";
-        allowedIPs = [
-          "10.38.0.4/32"
-          "192.168.71.0/24"
-        ];
+        address = "10.38.0.4";
+        networks = [ "192.168.71.0/24" ];
       };
     };
-    # What trusted VLANs may reach through wg0.
-    reachable = [
-      "10.38.0.3"
-      "192.168.8.0/24"
-      "192.168.71.0/24"
-    ];
   };
 }

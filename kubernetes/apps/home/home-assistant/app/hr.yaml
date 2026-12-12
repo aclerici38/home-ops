@@ -218,9 +218,10 @@ spec:
                   - ::1/128
                   - fc00::/7
                   - fe80::/10
-          # Bambi via wireguard
+          # Bambi and Raphael via WireGuard (router/site.nix)
           - toCIDR:
               - 192.168.8.0/24
+              - 192.168.71.0/24
           # hass, llm and omada.clerici.tech via the Gateway LB IPs
           - toEndpoints:
               - matchLabels:

@@ -71,6 +71,7 @@ pkgs.testers.runNixOSTest {
     environment.systemPackages = with pkgs; [
       bind.dnsutils
       netcat-openbsd
+      wireguard-tools
       busybox
     ];
   };
@@ -93,6 +94,9 @@ pkgs.testers.runNixOSTest {
         client.succeed("dig +short @10.0.0.1 yealink.voip.internal | grep -Fx 10.0.60.76")
         # blocky's API can turn blocking off for everyone.
         client.fail("nc -zw2 10.0.30.1 4000")
+        # Omada adoption on the native LAN must not grant SSH to other devices.
+        client.succeed("ip addr add 10.0.0.3/24 dev inside")
+        client.fail("nc -s 10.0.0.3 -zw2 10.0.0.1 22")
 
     with subtest("guest VLAN: DHCP, NATed egress, isolation"):
         client.succeed("ip netns add wan; ip link set outside netns wan; ip -n wan link set outside up; ip -n wan addr add 203.0.113.2/24 dev outside")
@@ -111,6 +115,63 @@ pkgs.testers.runNixOSTest {
         client.succeed("ip netns exec wan sh -c 'nc -lk 853 >/dev/null 2>&1 & nc -lk 8443 >/dev/null 2>&1 &'")
         client.wait_until_succeeds("ip netns exec guest nc -zw2 203.0.113.2 8443")
         client.fail("ip netns exec guest nc -zw2 203.0.113.2 853")
+
+    with subtest("only the intended gateway VIPs are reachable from guest and IoT"):
+        for ns, tag in [("house", 20), ("lab", 30), ("iot", 80)]:
+            client.succeed(f"ip netns add {ns}; ip link add link inside name v{tag} type vlan id {tag}; ip link set v{tag} netns {ns}")
+            client.succeed(f"ip -n {ns} link set v{tag} up; ip -n {ns} addr add 10.0.{tag}.9/24 dev v{tag}; ip -n {ns} route add default via 10.0.{tag}.1")
+        # Stand in for BGP routes and real listeners, including S3 and Syncthing.
+        for vip in ["10.38.55.32", "10.38.55.31", "${site.cluster.envoyExternal}", "${site.cluster.envoyInternal}"]:
+            client.succeed(f"ip -n lab addr add {vip}/32 dev v30")
+            router.succeed(f"ip route add {vip}/32 via 10.0.30.9")
+        client.succeed("ip netns exec lab sh -c 'nc -lk 443 >/dev/null 2>&1 & nc -lk 22000 >/dev/null 2>&1 &'")
+        client.wait_until_succeeds("ip netns exec guest nc -zw2 ${site.cluster.envoyExternal} 443")
+        client.succeed("ip netns exec iot nc -zw2 ${site.cluster.envoyInternal} 443")
+        client.fail("ip netns exec guest nc -zw1 ${site.cluster.envoyInternal} 443")
+        for target in ["10.38.55.32 443", "10.38.55.31 22000", "${site.cluster.envoyExternal} 22000"]:
+            client.succeed(f"ip netns exec house nc -zw2 {target}")
+            for ns in ["guest", "iot"]:
+                client.fail(f"ip netns exec {ns} nc -zw1 {target}")
+
+    with subtest("IPv6 VIPs also require trust"):
+        vip6 = "fdf6:d3fd:1748:55::32"
+        for ns, tag, iface in [("guest", 70, "guest70"), ("house", 20, "v20"), ("lab", 30, "v30")]:
+            prefix = f"fdf6:d3fd:1748:{tag}"
+            client.succeed(f"ip -n {ns} -6 addr add {prefix}::9/64 dev {iface} nodad")
+            if ns != "lab":
+                client.succeed(f"ip -n {ns} -6 route add {vip6}/128 via {prefix}::1")
+        client.succeed(f"ip -n lab -6 addr add {vip6}/128 dev v30 nodad")
+        client.succeed("ip -n lab -6 route add fdf6:d3fd:1748::/48 via fdf6:d3fd:1748:30::1")
+        router.succeed(f"ip -6 route add {vip6}/128 via fdf6:d3fd:1748:30::9")
+        client.succeed("ip netns exec lab sh -c 'nc -6lk 8443 >/dev/null 2>&1 &'")
+        client.wait_until_succeeds(f"ip netns exec house nc -6zw2 {vip6} 8443")
+        client.fail(f"ip netns exec guest nc -6zw1 {vip6} 8443")
+
+    with subtest("WireGuard admin and reply-only sites"):
+        # A temporary VM peer owns every test source so the firewall decides access.
+        server_key = router.succeed("wg show wg0 public-key").strip()
+        client.succeed("ip -n wan link add vpn type wireguard")
+        client.succeed(f"wg genkey | ip netns exec wan wg set vpn private-key /dev/stdin peer {server_key} endpoint 203.0.113.1:${toString site.wireguard.port} allowed-ips 10.0.0.0/8")
+        test_key = client.succeed("ip netns exec wan wg show vpn public-key").strip()
+        sites = ["192.168.8.9", "192.168.71.9"]
+        sources = ["10.38.0.2", "10.38.0.3", "10.38.0.4"] + sites
+        allowed = ",".join(f"{ip}/32" for ip in sources)
+        router.succeed(f"wg set wg0 peer {test_key} allowed-ips {allowed}")
+        for ip in sources:
+            client.succeed(f"ip -n wan addr add {ip}/32 dev vpn")
+        client.succeed("ip -n wan link set vpn up; ip -n wan route add 10.0.0.0/8 dev vpn src 10.38.0.2")
+        client.wait_until_succeeds("ip netns exec wan nc -zw2 10.38.0.1 22")
+        client.succeed("ip netns exec wan nc -zw2 10.38.55.32 443")
+        # Only Bambi exposes its tunnel address to trusted networks.
+        client.succeed("ip netns exec house ping -c1 -W2 10.38.0.3")
+        client.fail("ip netns exec house ping -c1 -W1 10.38.0.4")
+        for ip in sites:
+            for ns in ["house", "lab"]:
+                client.succeed(f"ip netns exec {ns} ping -c1 -W2 {ip}")
+            client.fail(f"ip netns exec guest ping -c1 -W1 {ip}")
+        for ip in sources[1:]:
+            client.fail(f"ip netns exec wan nc -s {ip} -zw1 10.38.55.32 443")
+            client.fail(f"ip netns exec wan ping -I {ip} -c1 -W1 10.38.0.1")
 
     with subtest("nothing listens on WAN"):
         # All at once: each blocked port costs the full 1s timeout.

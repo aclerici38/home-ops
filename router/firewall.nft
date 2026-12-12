@@ -23,6 +23,11 @@ chain input {
   iifname @local_ifaces meta l4proto { tcp, udp } th dport 53 accept
   iifname @local_ifaces udp dport 123 accept
 
+  # wg0 is outside the VLAN sets. Site peers get only established replies.
+  iifname "wg0" ip saddr @wg_admin4 icmp type echo-request accept
+  iifname "wg0" ip saddr @wg_admin4 tcp dport { 22, 53, 8043 } accept
+  iifname "wg0" ip saddr @wg_admin4 udp dport { 53, 123 } accept
+
   iifname $lan ip saddr $recovery_host tcp dport 22 accept
   iifname @trusted_ifaces ip saddr @admin4 tcp dport 22 accept
   iifname @trusted_ifaces ip6 saddr @admin6 tcp dport 22 accept
@@ -30,9 +35,10 @@ chain input {
   iifname $lab ip saddr @bgp_peers4 tcp dport { 179, $metrics_ports } accept
   iifname $lab ip6 saddr @bgp_peers6 tcp dport 179 accept
 
-  # Omada devices: anything, but only to their own VLAN's address
-  iifname @omada_ifaces fib daddr . iif type local accept
-  # Omada UI: the trusted gateway, and admins directly
+  # Device ports on the VLAN's own address. Firmware downloads share 8043 with the UI.
+  iifname @omada_ifaces fib daddr . iif type local tcp dport @omada_tcp accept
+  iifname @omada_ifaces fib daddr . iif type local udp dport @omada_udp accept
+  # Additional UI access for the trusted gateway and admins
   iifname $lab ip saddr @bgp_peers4 tcp dport 8043 accept
   iifname @trusted_ifaces ip saddr @admin4 tcp dport 8043 accept
 
@@ -41,7 +47,21 @@ chain input {
 
   # Shipped by Vector (logging.nix). WAN drops are internet noise, broadcasts are discovery chatter.
   meta pkttype { broadcast, multicast } drop
-  iifname @local_ifaces limit rate 5/second log prefix "nft-drop-in: "
+  iifname != "wan" limit rate 5/second log prefix "nft-drop-in: "
+}
+
+# Shared by trusted VLANs and individual WireGuard admins. Never match wg0
+# as a generic local destination: only explicitly reachable sites are allowed.
+chain trusted_forward {
+  oifname "wan" ip daddr $modem tcp dport { 80, 443 } accept
+  oifname "wg0" ip daddr @wg_reachable accept
+  oifname $lab ip daddr @cluster_vips4 meta l4proto { tcp, udp } accept
+  oifname $lab ip6 daddr @cluster_vips6 meta l4proto { tcp, udp } accept
+  oifname @local_ifaces meta l4proto { tcp, udp } th dport { 22, 80, 443, 5900, 5901, 8080 } accept
+  oifname @local_ifaces meta l4proto { icmp, ipv6-icmp } accept
+  oifname @trusted_ifaces tcp dport { 6443, 50000, 50001 } accept # Kubernetes and Talos
+  oifname $iot tcp dport 2324 accept # kiosk satellite admin
+  oifname $security meta l4proto { tcp, udp } th dport 9000 accept # Reolink cameras
 }
 
 chain forward {
@@ -50,35 +70,31 @@ chain forward {
   fib saddr . iif oif missing drop
   ct state established,related accept
 
-  # Modem status page
-  iifname @trusted_ifaces oifname "wan" ip daddr $modem tcp dport { 80, 443 } accept
+  # Cilium controls which pods (including Home Assistant) may initiate
+  # site traffic. Masquerading makes them appear here as lab nodes.
+  iifname @trusted_ifaces jump trusted_forward
+  iifname "wg0" ip saddr @wg_admin4 jump trusted_forward
+
   oifname "wan" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } drop
   oifname "wan" ip6 daddr fc00::/7 drop
   # forceDns: blocky can't map a GUA source to a VLAN, so refuse IPv6 DNS and DoT/DoQ.
   iifname @force_dns_ifaces meta nfproto ipv6 meta l4proto { tcp, udp } th dport 53 reject
   iifname @force_dns_ifaces meta l4proto { tcp, udp } th dport 853 reject
   iifname @internet_ifaces oifname "wan" accept
+  iifname "wg0" ip saddr @wg_admin4 oifname "wan" accept
   # NTP even for VLANs without internet.
   iifname @local_ifaces oifname "wan" udp dport 123 accept
 
-  # Cilium policy gates these.
-  iifname @local_ifaces oifname $lab ip daddr @cluster_vips4 meta l4proto { tcp, udp } accept
-  iifname @local_ifaces oifname $lab ip6 daddr @cluster_vips6 meta l4proto { tcp, udp } accept
+  # Split DNS points public names at Envoy. IoT also uses internal routes.
+  # Other VIPs and IPv6 stay closed to untrusted VLANs.
+  iifname @internet_ifaces oifname $lab ip daddr $envoy_external tcp dport { 80, 443 } accept
+  iifname $iot oifname $lab ip daddr $envoy_internal tcp dport { 80, 443 } accept
 
   iifname { $house, $cottage } oifname $lab ip saddr @admin4 ip daddr $lab_subnet accept
   iifname { $house, $cottage } oifname $lab ip6 saddr @admin6 accept
 
-  iifname @trusted_ifaces oifname "wg0" ip daddr @wg_reachable accept
-  iifname @trusted_ifaces oifname @local_ifaces meta l4proto { tcp, udp } th dport { 22, 80, 443, 5900, 5901, 8080 } accept
-  iifname @trusted_ifaces oifname @local_ifaces meta l4proto { icmp, ipv6-icmp } accept
-
-  # Kubernetes and Talos APIs
-  iifname @trusted_ifaces oifname @trusted_ifaces tcp dport { 6443, 50000, 50001 } accept
-
   iifname $lab oifname { $cottage, $voip } meta l4proto { tcp, udp } th dport { 554, 1935, 8000, 2020 } accept # cameras, from the lab
   iifname { $house, $lab, $cottage } oifname $iot meta l4proto { tcp, udp } th dport { 6638, 7638 } accept
-  iifname @trusted_ifaces oifname $iot tcp dport 2324 accept # kiosk satellite admin
-  iifname @trusted_ifaces oifname $security meta l4proto { tcp, udp } th dport 9000 accept # Reolink cameras
   iifname $lab oifname $iot tcp dport 8899 accept # pool serial adapter, from k8s
   iifname $lab oifname $cottage tcp dport 11434 accept # Ollama, from k8s
   iifname $lab ip daddr 10.0.40.140 tcp dport 9443 accept # LLMKube to the mac-mini
