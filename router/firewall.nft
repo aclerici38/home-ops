@@ -39,7 +39,8 @@ chain input {
   iifname { "wan", $house } udp dport $wg_port accept
   iifname $lab ct status dnat udp dport $wg_port accept
 
-  # Shipped by Vector (logging.nix). WAN drops are internet noise.
+  # Shipped by Vector (logging.nix). WAN drops are internet noise, broadcasts are discovery chatter.
+  meta pkttype { broadcast, multicast } drop
   iifname @local_ifaces limit rate 5/second log prefix "nft-drop-in: "
 }
 
@@ -83,6 +84,8 @@ chain forward {
   iifname $lab ip daddr 10.0.40.140 tcp dport 9443 accept # LLMKube to the mac-mini
   iifname $cottage ip daddr 10.0.20.25 tcp dport 1400 accept # cottage Sonos to Home Assistant
 
+  # VLANs without internet are expected to be refused there.
+  oifname "wan" drop
   iifname != "wan" limit rate 5/second log prefix "nft-drop-fwd: "
 }
 
