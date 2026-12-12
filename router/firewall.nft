@@ -106,8 +106,6 @@ chain forward {
   iifname $lab ip daddr 10.0.40.140 tcp dport 9443 counter accept # LLMKube to the mac-mini
   iifname $cottage ip daddr 10.0.20.25 tcp dport 1400 counter accept # cottage Sonos to Home Assistant
 
-  # VLANs without internet are expected to be refused there.
-  oifname "wan" counter drop
   iifname != "wan" limit rate 5/second log prefix "nft-drop-fwd: "
   counter drop
 }

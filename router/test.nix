@@ -93,6 +93,7 @@ pkgs.testers.runNixOSTest {
         client.wait_until_succeeds("nc -zw2 10.0.0.1 22")
         client.succeed("dig +short @10.0.0.1 yealink.voip.internal | grep -Fx 10.0.60.76")
         client.succeed("dig +short @10.0.0.1 time.apple.com | grep -Fx 10.0.0.1")
+        client.succeed("dig +short @10.0.0.1 example.com | grep -Fx 0.0.0.0")
         client.fail("dig +tries=1 +time=1 @10.0.0.1 -p 1053 yealink.voip.internal")
         client.fail("nc -zw1 10.0.0.1 1053")
         # blocky's API can turn blocking off for everyone.

@@ -28,6 +28,7 @@ let
   );
 
   cidrs = v: [ v.v4.subnet ] ++ lib.optional v.ipv6 v.ula.subnet;
+  offline = lib.filter (v: !v.internet) vlans;
   ntpHosts = [
     "pool.ntp.org" # Blocky also matches numbered and vendor subdomains.
     "time.apple.com"
@@ -114,7 +115,7 @@ in
       };
 
       # Offline devices with hardcoded NTP names use their own gateway's Chrony.
-      customDNS.clientMapping = lib.genAttrs' (lib.filter (v: !v.internet) vlans) (
+      customDNS.clientMapping = lib.genAttrs' offline (
         v:
         lib.nameValuePair (lib.concatStringsSep "," (cidrs v)) (
           lib.genAttrs ntpHosts (_: v.v4.router + lib.optionalString v.ipv6 ",${v.ula.router}")
@@ -165,6 +166,8 @@ in
             epi-graphql.conde.digital
           ''
         ];
+        # Allowlist-only: everything else is blocked. customDNS (NTP) answers before blocking.
+        allowlists.offline = [ "*.internal\n*.in-addr.arpa\n*.ip6.arpa\n" ];
         clientGroupsBlock = {
           default = [ "security" ];
           ${wireguard.subnet} = [
@@ -172,7 +175,8 @@ in
             "security"
           ];
         }
-        // blocklistGroups;
+        // blocklistGroups
+        // lib.genAttrs (lib.concatMap cidrs offline) (_: [ "offline" ]);
       };
     };
   };
