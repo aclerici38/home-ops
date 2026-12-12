@@ -105,6 +105,14 @@ in
         cacheTimeNegative = "-1m";
       };
 
+      # Offline Omada and Amcrest gear retries its blocked clouds every minute.
+      queryLog.ignore.domains = [
+        "*.tplinkcloud.com"
+        "*.amcrestcloud.com"
+        "*.amcrestview.com"
+        "*.easy4ipcloud.com"
+      ];
+
       # In-memory rolling 24h stats at /api/stats.
       statistics.enable = true;
 
