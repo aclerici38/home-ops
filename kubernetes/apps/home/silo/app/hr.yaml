@@ -82,6 +82,7 @@ spec:
               # Settings below are locked in the admin UI
               SILO_PUBLIC_URL: https://silo.clerici.tech
               SILO_LAN_DISCOVERY: "false"
+              SILO_LOG_FORMAT: json
               # NFS sends no inotify events
               SILO_SCANNER_REALTIME_MONITORING: "false"
               # Image's pg_dump 18 can't dump pg19, and a failed pre-migration backup blocks startup
@@ -206,6 +207,7 @@ spec:
               MEILI_NO_ANALYTICS: true
               # Upstream sets this too: Silo polls, which floods INFO
               MEILI_LOG_LEVEL: WARN
+              MEILI_EXPERIMENTAL_LOGS_MODE: json
               MEILI_UPGRADE_DB: true
               MEILI_MAX_INDEXING_MEMORY: 1GiB
               MEILI_MASTER_KEY:

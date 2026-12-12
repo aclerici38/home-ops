@@ -15,6 +15,7 @@ in
     ./scrutiny.nix
     ./omada.nix
     ./monitoring.nix
+    ./logging.nix
     ./comin.nix
   ];
 

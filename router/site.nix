@@ -148,6 +148,8 @@ in
     ];
     # k8s-gateway LB (K8S_GATEWAY_LB_IP), authoritative for clerici.tech.
     dns = "10.38.55.26";
+    # VictoriaLogs LB (VICTORIA_LOGS_LB_IP)
+    logs = "10.38.55.33";
     # BGP host routes are accepted only inside these.
     vips = {
       v4 = "10.38.55.0/24";

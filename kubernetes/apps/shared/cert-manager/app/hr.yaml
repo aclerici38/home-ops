@@ -29,10 +29,15 @@ spec:
     replicaCount: 2
     podLabels: &apiserverClient
       dormammu.internal/apiserver-client: "true"
+    config: &config
+      logging:
+        format: json
     webhook:
       podLabels: *apiserverClient
+      config: *config
     cainjector:
       podLabels: *apiserverClient
+      config: *config
     startupapicheck:
       podLabels: *apiserverClient
     dns01RecursiveNameservers: https://1.1.1.1:443/dns-query,https://1.0.0.1:443/dns-query

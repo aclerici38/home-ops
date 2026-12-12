@@ -42,6 +42,8 @@ spec:
     leaderElectionRenewDeadline: 40s
     leaderElectionRetryPeriod: 15s
     hostUsers: false
+    log: &log
+      timeEncoding: rfc3339nano
     image:
       repository: ghcr.io/external-secrets/external-secrets
     podSecurityContext:
@@ -51,6 +53,7 @@ spec:
         type: RuntimeDefault
     webhook:
       hostUsers: false
+      log: *log
       image:
         repository: ghcr.io/external-secrets/external-secrets
       podSecurityContext:
@@ -63,6 +66,7 @@ spec:
         interval: 1m
     certController:
       hostUsers: false
+      log: *log
       image:
         repository: ghcr.io/external-secrets/external-secrets
       podSecurityContext:

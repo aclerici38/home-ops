@@ -1,0 +1,34 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/victoria-metrics-operator/0.69.0/vlsingle_v1.json
+apiVersion: operator.victoriametrics.com/v1
+kind: VLSingle
+metadata:
+  name: vl
+spec:
+  disableAutomountServiceAccountToken: true
+  enableServiceLinks: false
+  # blocky-ui's longest range
+  retentionPeriod: 30d
+  retentionMaxDiskSpaceUsageBytes: 8GiB
+  storage:
+    storageClassName: ceph-block
+    accessModes:
+      - ReadWriteOnce
+    resources:
+      requests:
+        storage: 10Gi
+  # Router ingest. Local keeps the router's source IP for the netpol.
+  serviceSpec:
+    useAsDefault: false
+    metadata:
+      annotations:
+        lbipam.cilium.io/ips: ${VICTORIA_LOGS_LB_IP}
+    spec:
+      type: LoadBalancer
+      externalTrafficPolicy: Local
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 1Gi

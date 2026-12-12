@@ -92,16 +92,30 @@ spec:
             toPorts:
               - ports:
                   - {port: "4000", protocol: TCP}
+          # Query log, shipped by the router's Vector
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: victoria-metrics
+                  app.kubernetes.io/name: vlsingle
+            toPorts:
+              - ports:
+                  - {port: "9428", protocol: TCP}
     configMaps:
       config:
         data:
           # https://github.com/GabeDuarteM/blocky-ui/blob/main/blocky-ui.example.yml
-          # No logs: the router keeps its query log in volatile journald only.
           blocky-ui.yaml: |-
             servers:
               router:
                 name: Router
                 url: http://${NODE_GATEWAY}:4000
+                logs:
+                  source: victoria-logs
+            logSources:
+              victoria-logs:
+                type: console
+                consoleProvider: victorialogs
+                target: http://vlsingle-vl.victoria-metrics.svc.cluster.local:9428
     persistence:
       config:
         type: configMap

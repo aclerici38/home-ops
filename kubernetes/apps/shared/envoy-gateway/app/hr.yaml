@@ -53,13 +53,20 @@ spec:
             memory: 512Mi
     config:
       envoyGateway:
-        # Lease renewals are most of etcd's writes; renew every 15s instead of 2s
+        logging:
+          encoder: JSON
         provider:
           kubernetes:
+            # Lease renewals are most of etcd's writes; renew every 15s instead of 2s
             leaderElection:
               leaseDuration: 60s
               renewDeadline: 40s
               retryPeriod: 15s
+            rateLimitDeployment:
+              container:
+                env:
+                  - name: LOG_FORMAT
+                    value: json
         extensionApis:
           # Gates the Backend CRD the OIDC SecurityPolicies resolve pocket-id
           # through. EnvoyPatchPolicy stays off: it injects arbitrary xDS.

@@ -1,0 +1,54 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cilium/1.20.5/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vlsingle
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: vlsingle
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: vlagent
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway
+            gateway.envoyproxy.io/owning-gateway-name: trusted
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: grafana-operator
+            app: grafana
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: blocky-ui
+            app.kubernetes.io/name: blocky-ui
+      toPorts:
+        - ports:
+            - {port: "9428", protocol: TCP}
+    # Router's Vector, via the LB
+    - fromCIDR:
+        - ${NODE_GATEWAY}/32
+      toPorts:
+        - ports:
+            - {port: "9428", protocol: TCP}
+          rules:
+            http:
+              - method: POST
+                path: /insert/jsonline
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cilium/1.20.5/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vlagent
+spec:
+  # apiserver egress comes from the apiserver-clients CCNP
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: vlagent
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: vlsingle
+      toPorts:
+        - ports:
+            - {port: "9428", protocol: TCP}

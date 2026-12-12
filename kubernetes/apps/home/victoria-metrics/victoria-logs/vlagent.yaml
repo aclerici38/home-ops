@@ -1,0 +1,51 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/victoria-metrics-operator/0.69.0/vlagent_v1.json
+apiVersion: operator.victoriametrics.com/v1
+kind: VLAgent
+metadata:
+  name: vl
+spec:
+  # The operator projects API credentials for pod and namespace discovery.
+  disableAutomountServiceAccountToken: true
+  enableServiceLinks: false
+  podMetadata:
+    labels:
+      dormammu.internal/apiserver-client: "true"
+  remoteWrite:
+    - url: http://vlsingle-vl.victoria-metrics.svc.cluster.local:9428/insert/native
+  # The buffer is a hostPath; unbounded by default.
+  remoteWriteSettings:
+    maxDiskUsagePerURL: 1GiB
+  k8sCollector:
+    enabled: true
+    # Opt-in per namespace, checked before any log file is opened.
+    excludeFilter: 'NOT kubernetes.namespace_labels.dormammu.internal/logs:=true'
+    includePodLabels: false
+    # Home Assistant and immich-ml can't log JSON and colour their text.
+    decolorizeFields:
+      - _msg
+    # A non-default path stops the operator mounting all of host /var/log and /var/lib.
+    logsPath: /logs
+  volumes:
+    - name: containers
+      hostPath:
+        path: /var/log/containers
+        type: Directory
+    # The containers/ symlinks resolve here.
+    - name: pods
+      hostPath:
+        path: /var/log/pods
+        type: Directory
+  volumeMounts:
+    - name: containers
+      mountPath: /logs
+      readOnly: true
+    - name: pods
+      mountPath: /var/log/pods
+      readOnly: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi

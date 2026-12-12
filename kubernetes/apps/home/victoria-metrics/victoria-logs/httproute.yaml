@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/gateway-api/1.7.0/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: victoria-logs
+spec:
+  parentRefs:
+    - name: trusted
+      namespace: envoy-gateway
+      sectionName: https
+  hostnames:
+    - logs.clerici.tech
+  # Query API and UI only, no ingest.
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /select/
+      backendRefs:
+        - name: vlsingle-vl
+          port: 9428
+    - matches:
+        - path:
+            type: Exact
+            value: /
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /select/vmui/
+            statusCode: 302

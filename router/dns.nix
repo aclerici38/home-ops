@@ -156,7 +156,7 @@ in
     };
   };
 
-  # The query log (~30k lines/h) stays in RAM: `journalctl --namespace=blocky`.
+  # The query log (~30k lines/h) stays in RAM until Vector ships it (logging.nix).
   systemd.services.blocky.serviceConfig.LogNamespace = "blocky";
   environment.etc."systemd/journald@blocky.conf".text = ''
     [Journal]

@@ -5,6 +5,7 @@ kind: Namespace
 metadata:
   name: cloudnative-pg
   labels:
+    dormammu.internal/logs: "true"
     kustomize.toolkit.fluxcd.io/prune: disabled
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/audit: restricted

@@ -32,6 +32,9 @@ spec:
           - op: add
             path: /metadata/labels/dormammu.internal~1external-gateway
             value: "true"
+          - op: add
+            path: /metadata/labels/dormammu.internal~1logs
+            value: "true"
         target:
           kind: Namespace
           name: flux-system

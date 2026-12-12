@@ -120,6 +120,7 @@ spec:
               - --statsd.listen-udp=127.0.0.1:9125
               - --statsd.listen-tcp=
               - --web.listen-address=:9102
+              - --log.format=json
             probes:
               liveness: &exporterProbes
                 enabled: true
