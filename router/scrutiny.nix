@@ -5,8 +5,8 @@
 # release's SHA256SUMS.txt.
 { config, pkgs, ... }:
 let
-  version = "v1.80.7";
-  sha256 = "87df056b6e7fa33e63df0554b3bd0cb0d5c26571929d02c9c382923f85d33135";
+  version = "v1.80.8";
+  sha256 = "8536312c92bfaf52bfdf617553886e9ecf4667f502256b1800e89515e43601b8";
 
   collector = pkgs.stdenvNoCC.mkDerivation {
     pname = "scrutiny-collector";
