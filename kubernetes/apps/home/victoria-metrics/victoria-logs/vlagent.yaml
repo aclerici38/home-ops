@@ -5,8 +5,7 @@ kind: VLAgent
 metadata:
   name: vl
 spec:
-  # The operator projects API credentials for pod and namespace discovery.
-  disableAutomountServiceAccountToken: true
+  # Token automount stays on: operator v0.76 projects the volume for a DaemonSet but never mounts it.
   enableServiceLinks: false
   podMetadata:
     labels:
