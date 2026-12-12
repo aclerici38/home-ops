@@ -43,6 +43,8 @@ spec:
         redisUrl: 'redis://renovate-operator-dragonfly-db:6379',
       };
   extraEnv:
+    - name: LOG_LEVEL
+      value: DEBUG
     - name: DOCKERHUB_USERNAME
       valueFrom:
         secretKeyRef:
