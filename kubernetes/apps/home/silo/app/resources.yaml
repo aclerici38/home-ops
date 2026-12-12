@@ -60,6 +60,8 @@ spec:
         app.kubernetes.io/controller: silo
       spec:
         oidcClient:
+          logo:
+            nameOverride: silo-server
           isPublic: true
           secret:
             enabled: false
