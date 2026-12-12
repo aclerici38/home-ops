@@ -13,6 +13,8 @@ data:
         - --zap-log-level=debug
       labels:
         dormammu.internal/apiserver-client: "true"
+      podSpec:
+        hostUsers: false
     metrics:
       enabled: true
       serviceMonitor:

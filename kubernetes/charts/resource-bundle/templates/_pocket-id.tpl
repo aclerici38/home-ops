@@ -26,6 +26,7 @@ instanceSelector:
     app.kubernetes.io/component: instance
 pkceEnabled: true
 skipConsent: {{ dig "skipConsent" true $p }}
+deviceCodeEnabled: false
 {{- /* A public client has no secret; the CRD rejects clientSecretOverlap on one. */}}
 {{- if not (dig "spec" "oidcClient" "isPublic" false $p) }}
 clientSecretRotation:

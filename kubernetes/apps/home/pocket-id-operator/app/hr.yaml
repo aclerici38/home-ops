@@ -90,6 +90,20 @@ spec:
           labels:
             dormammu.internal/smtp-relay-client: "true"
           versionCheckDisabled: true
+          deviceLoginEnabled: false
+          builtInAPI:
+            cimdPermissions: []
+          auditLogRetentionDays: 365
+          # Default for scim/backchannel/federatedJwks is private,loopback
+          outboundAllowedHosts:
+            scim:
+              - "none"
+            federatedJwks:
+              - "none"
+            ldapPicture:
+              - "none"
+            backchannelLogout:
+              - "cloud.clerici.tech"
           fileBackend: database
           ui:
             sessionDuration: 1440
@@ -171,6 +185,7 @@ spec:
           spec:
             name: Cloud Pocket ID operator
             notes: Manages cloud OIDC clients through the built-in Pocket ID API.
+            deviceCodeEnabled: false
             logo:
               autoGenerate: false
             clientSecretRotation:
