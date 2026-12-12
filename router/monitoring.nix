@@ -179,7 +179,17 @@ in
         SystemCallFilter = syscallFilter.SystemCallFilter ++ [ "adjtimex" ];
         RestrictNetworkInterfaces = [ lab.iface ];
       };
+      # A pinger exits for good on its first send error, so wait for the WAN routes.
+      prometheus-smokeping-exporter.path = [ pkgs.iproute2 ];
       prometheus-smokeping-exporter.serviceConfig = syscallFilter // {
+        # "+": netlink is outside the exporter's address-family sandbox.
+        ExecStartPre = "+${pkgs.writeShellScript "wait-for-wan" ''
+          for _ in {1..60}; do
+            ip -4 route show default dev wan | grep -q . &&
+              ip -6 route show default dev wan | grep -q . && break
+            sleep 1
+          done
+        ''}";
         # Ping sockets need no capability (see smokepingTargets).
         AmbientCapabilities = lib.mkForce [ ];
         CapabilityBoundingSet = lib.mkForce [ "" ];

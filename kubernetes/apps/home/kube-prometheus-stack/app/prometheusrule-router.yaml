@@ -202,6 +202,15 @@ spec:
               The router has {{ $value | humanizePercentage }} memory available
           labels:
             severity: warning
+        - alert: RouterOOMKilled
+          expr: |-
+            increase(node_vmstat_oom_kill{job="router"}[15m]) > 0
+          annotations:
+            summary: >-
+              The kernel OOM-killed a process on the router; check
+              `journalctl -k -g oom-kill`
+          labels:
+            severity: warning
         - alert: RouterConntrackNearLimit
           expr: |-
             node_nf_conntrack_entries{job="router"}
@@ -294,6 +303,18 @@ spec:
           annotations:
             summary: >-
               The router has no IPv6 default route; the ISP stopped sending RAs
+          labels:
+            severity: warning
+        # A pinger dies for good on a send error (e.g. no route while the modem reboots).
+        - alert: RouterSmokepingStalled
+          expr: |-
+            rate(smokeping_requests_total{job="router-smokeping"}[5m]) == 0
+          for: 10m
+          annotations:
+            summary: >-
+              The smokeping prober stopped pinging {{ $labels.host }}, so the
+              WAN loss and latency alerts are blind; restart
+              prometheus-smokeping-exporter on the router
           labels:
             severity: warning
         # The modem is one hop away: loss here is the modem or the cable to it.

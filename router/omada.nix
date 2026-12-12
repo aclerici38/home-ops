@@ -93,8 +93,8 @@ in
         "AF_INET6"
         "AF_NETLINK"
       ];
-      MemoryHigh = "2560M";
-      MemoryMax = "3G";
+      MemoryHigh = "3584M";
+      MemoryMax = "4G";
       OOMScoreAdjust = 500;
     };
   };

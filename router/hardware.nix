@@ -22,11 +22,20 @@ in
   systemd.network.links = {
     "10-wan" = {
       matchConfig = ports.wan;
-      linkConfig.Name = "wan";
+      linkConfig = {
+        Name = "wan";
+        # igc defaults to 256; the wan queue overflowed (rx_fifo_errors) under bursts.
+        RxBufferSize = 1024;
+        TxBufferSize = 1024;
+      };
     };
     "10-trunk" = {
       matchConfig = ports.trunk;
-      linkConfig.Name = "trunk";
+      linkConfig = {
+        Name = "trunk";
+        RxBufferSize = 1024;
+        TxBufferSize = 1024;
+      };
     };
   };
 
@@ -58,4 +67,7 @@ in
     };
   };
   services.fstrim.enable = true;
+
+  # Lets cgroups (Omada) page out cold anon memory instead of hitting MemoryMax.
+  zramSwap.enable = true;
 }
