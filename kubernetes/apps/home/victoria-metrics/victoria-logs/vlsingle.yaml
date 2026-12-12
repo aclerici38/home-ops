@@ -26,8 +26,10 @@ spec:
     spec:
       type: LoadBalancer
       externalTrafficPolicy: Local
-  # Default is 2x node cores (40 on cain); four agents replaying backfill OOMed it.
   extraArgs:
+    # Default 5s; fewer small part flushes means less Ceph write amplification.
+    inmemoryDataFlushInterval: 1m
+    # Default is 2x node cores (40 on cain); four agents replaying backfill OOMed it.
     maxConcurrentInserts: "4"
   resources:
     requests:

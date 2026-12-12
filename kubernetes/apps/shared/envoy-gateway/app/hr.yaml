@@ -55,6 +55,9 @@ spec:
       envoyGateway:
         logging:
           encoder: JSON
+          # Logs every reconciled object at info.
+          level:
+            provider: warn
         provider:
           kubernetes:
             # Lease renewals are most of etcd's writes; renew every 15s instead of 2s

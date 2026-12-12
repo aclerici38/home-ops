@@ -59,11 +59,8 @@ in
         request.headers.VL-Stream-Fields = "host,service";
         encoding.codec = "json";
         framing.method = "newline_delimited";
-        # Rides out cluster maintenance; Vector's minimum size.
-        buffer = {
-          type = "disk";
-          max_size = 268435488;
-        };
+        # The journal is the buffer: checkpoints only advance once VictoriaLogs has the batch.
+        acknowledgements.enabled = true;
       };
     };
   };

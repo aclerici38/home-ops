@@ -101,6 +101,9 @@ spec:
           resources:
             requests:
               storage: 50Gi
+        # Default 5s; fewer small part flushes means less Ceph write amplification.
+        extraArgs:
+          inmemoryDataFlushInterval: 1m
         resources:
           requests:
             memory: 2Gi
