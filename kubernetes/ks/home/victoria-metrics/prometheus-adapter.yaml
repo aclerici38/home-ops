@@ -6,13 +6,13 @@ metadata:
   name: prometheus-adapter
   namespace: flux-system
 spec:
-  targetNamespace: kube-prometheus-stack
+  targetNamespace: victoria-metrics
   dependsOn:
-    - name: kube-prometheus-stack
+    - name: victoria-metrics
   sourceRef:
     kind: GitRepository
     name: flux-system
-  path: ./kubernetes/apps/home/kube-prometheus-stack/prometheus-adapter
+  path: ./kubernetes/apps/home/victoria-metrics/prometheus-adapter
   commonMetadata:
     labels:
       app.kubernetes.io/name: prometheus-adapter

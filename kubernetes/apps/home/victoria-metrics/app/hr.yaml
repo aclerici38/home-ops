@@ -1,0 +1,146 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-metrics
+spec:
+  interval: 1h
+  maxHistory: 1
+  chart:
+    kind: OCIRepository
+    spec:
+      interval: 5m
+      ref:
+        tag: 0.100.2
+        digest: sha256:10048f346ee832f80c363a91db88ab5ef874db20f2ba7f4875fee5be9ca47245
+      url: oci://ghcr.io/victoriametrics/helm-charts/victoria-metrics-k8s-stack
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: "^https://token.actions.githubusercontent.com$"
+            subject: "^https://github[.]com/VictoriaMetrics/helm-charts/[.]github/workflows/release[.]yaml@refs/heads/master$"
+  install:
+    timeout: 2m
+    remediation:
+      retries: 1
+  upgrade:
+    timeout: 2m
+    remediation:
+      retries: 1
+  # Admission webhook certs are issued by cert-manager
+  dependsOn:
+    - name: prometheus-operator-crds
+    - name: victoria-metrics-resources
+    - name: cert-manager
+      namespace: cert-manager
+  # Include the sync Job hook. Only API client pods opt in to token mounts.
+  postRenderStrategy: combined
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: ServiceAccount
+              name: victoria-metrics-victoria-metrics-operator|vm-sync-job
+            patch: |
+              - op: add
+                path: /automountServiceAccountToken
+                value: false
+          - target:
+              kind: Deployment
+              name: kube-state-metrics|victoria-metrics-victoria-metrics-operator
+            patch: &apiPod |
+              - op: add
+                path: /spec/template/spec/hostUsers
+                value: false
+              - op: add
+                path: /spec/template/spec/enableServiceLinks
+                value: false
+              - op: add
+                path: /spec/template/spec/automountServiceAccountToken
+                value: true
+          - target:
+              kind: Job
+              name: vm-sync-job
+            patch: *apiPod
+          # Node exporter uses host networking and the host PID namespace.
+          - target:
+              kind: DaemonSet
+              name: node-exporter
+            patch: |
+              - op: add
+                path: /spec/template/spec/enableServiceLinks
+                value: false
+  valuesFrom:
+    - kind: ConfigMap
+      name: victoria-metrics-values
+      valuesKey: values.yaml
+  values:
+    vmsingle:
+      route:
+        enabled: true
+        hostnames:
+          - vm.clerici.tech
+        parentRefs: &trusted
+          - name: trusted
+            namespace: envoy-gateway
+            sectionName: https
+      spec:
+        # nfs_available must still resolve while bonds drains.
+        affinity: &notBonds
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: NotIn
+                      values:
+                        - bonds
+        storage:
+          storageClassName: ceph-block
+          resources:
+            requests:
+              storage: 50Gi
+        resources:
+          requests:
+            memory: 2Gi
+          limits:
+            memory: 6Gi
+    vmagent:
+      spec:
+        affinity: *notBonds
+        statefulMode: true
+        statefulStorage: &ceph5Gi
+          volumeClaimTemplate:
+            spec:
+              storageClassName: ceph-block
+              accessModes:
+                - ReadWriteOnce
+              resources:
+                requests:
+                  storage: 5Gi
+    alertmanager:
+      route:
+        enabled: true
+        hostnames:
+          - alertmanager.clerici.tech
+        parentRefs: *trusted
+      spec:
+        externalURL: https://alertmanager.clerici.tech
+        storage: *ceph5Gi
+        # With a PVC the chart injects only IDs, replacing the operator's strict defaults.
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+          fsGroupChangePolicy: OnRootMismatch
+          seccompProfile:
+            type: RuntimeDefault
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+    kube-state-metrics:
+      affinity: *notBonds

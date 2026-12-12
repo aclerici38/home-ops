@@ -5,7 +5,7 @@ kind: CiliumClusterwideNetworkPolicy
 metadata:
   name: baseline
 spec:
-  description: DNS to kube-dns and Prometheus scrapes for every pod
+  description: DNS to kube-dns and vmagent scrapes for every pod
   enableDefaultDeny:
     ingress: false
     egress: false
@@ -13,8 +13,8 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-prometheus-stack
-            app.kubernetes.io/name: prometheus
+            k8s:io.kubernetes.pod.namespace: victoria-metrics
+            app.kubernetes.io/name: vmagent
   egress:
     - toEndpoints:
         - matchLabels:

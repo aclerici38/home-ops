@@ -8,6 +8,13 @@
         '{"releases":[{"version": $string(revision)}], "sourceDirectory": name}',
       ],
     },
+    "grafana-plugins": {
+      defaultRegistryUrlTemplate: "https://grafana.com/api/plugins/{{packageName}}/versions",
+      format: "json",
+      transformTemplates: [
+        '{"releases": [items[status="active"].{"version": version, "releaseTimestamp": createdAt}]}',
+      ],
+    },
   },
   customManagers: [
     {
@@ -20,6 +27,16 @@
       datasourceTemplate: "custom.grafana-dashboards",
       versioningTemplate: "regex:^(?<major>\\d+)$",
       autoReplaceStringTemplate: "dashboards/{{depName}}/revisions/{{newValue}}/download",
+    },
+    {
+      // grafana.com, not GitHub: plugin installs download from the catalog,
+      // which can lag upstream releases.
+      description: "Process GrafanaDatasource plugin pins",
+      customType: "regex",
+      managerFilePatterns: ["**/grafana-operator/**/datasources/**"],
+      matchStrings: ['- name: (?<depName>[a-z0-9-]+)\\n\\s+version: "(?<currentValue>[^"]+)"'],
+      datasourceTemplate: "custom.grafana-plugins",
+      versioningTemplate: "semver",
     },
   ],
   packageRules: [

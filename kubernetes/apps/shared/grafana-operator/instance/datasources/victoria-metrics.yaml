@@ -1,0 +1,20 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/grafana-operator/5.26.0/grafanadatasource_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: victoria-metrics
+spec:
+  allowCrossNamespaceImport: true
+  instanceSelector:
+    matchLabels:
+      grafana.internal/instance: grafana
+  datasource:
+    type: victoriametrics-metrics-datasource
+    name: victoria-metrics
+    uid: victoria-metrics
+    access: proxy
+    url: http://vmsingle-vm.victoria-metrics.svc.cluster.local:8428
+  plugins:
+    - name: victoriametrics-metrics-datasource
+      version: "1.0.3"

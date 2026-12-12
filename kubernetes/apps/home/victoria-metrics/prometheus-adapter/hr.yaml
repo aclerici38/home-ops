@@ -22,10 +22,28 @@ spec:
     timeout: 2m
     remediation:
       retries: 1
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: prometheus-adapter
+            patch: |
+              - op: add
+                path: /spec/template/spec/hostUsers
+                value: false
+              - op: add
+                path: /spec/template/spec/enableServiceLinks
+                value: false
   values:
+    # The adapter pod opts in for delegated authentication and authorization.
+    serviceAccount:
+      automountServiceAccountToken: false
+    securityContext:
+      runAsGroup: 10001
     prometheus:
-      url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc
-      port: 9090
+      url: http://vmsingle-vm.victoria-metrics.svc.cluster.local
+      port: 8428
     logLevel: 2
     podLabels:
       dormammu.internal/apiserver-client: "true"

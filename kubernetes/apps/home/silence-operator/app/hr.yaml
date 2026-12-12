@@ -34,6 +34,6 @@ spec:
                 path: /spec/template/metadata/labels/dormammu.internal~1apiserver-client
                 value: "true"
   values:
-    alertmanagerAddress: http://kube-prometheus-stack-alertmanager.kube-prometheus-stack:9093
+    alertmanagerAddress: http://vmalertmanager-vm.victoria-metrics.svc.cluster.local:9093
     networkPolicy:
       enabled: false

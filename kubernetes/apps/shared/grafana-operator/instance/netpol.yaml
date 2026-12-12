@@ -20,15 +20,22 @@ spec:
   egress:
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-prometheus-stack
-            app.kubernetes.io/name: prometheus
+            k8s:io.kubernetes.pod.namespace: victoria-metrics
+            app.kubernetes.io/name: vmsingle
       toPorts:
         - ports:
-            - {port: "9090", protocol: TCP}
+            - {port: "8428", protocol: TCP}
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-prometheus-stack
-            app.kubernetes.io/name: alertmanager
+            k8s:io.kubernetes.pod.namespace: victoria-metrics
+            app.kubernetes.io/name: vmalertmanager
       toPorts:
         - ports:
             - {port: "9093", protocol: TCP}
+    # Grafana redirects plugin downloads to its storage bucket.
+    - toFQDNs:
+        - matchName: grafana.com
+        - matchName: storage.googleapis.com
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}

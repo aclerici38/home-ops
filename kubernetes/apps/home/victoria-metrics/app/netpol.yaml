@@ -3,12 +3,11 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: prometheus-home
+  name: vmsingle-home
 spec:
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: prometheus
-      operator.prometheus.io/name: kube-prometheus-stack
+      app.kubernetes.io/name: vmsingle
   ingress:
     - fromEndpoints:
         - matchLabels:
@@ -16,14 +15,24 @@ spec:
             gateway.envoyproxy.io/owning-gateway-name: trusted
       toPorts:
         - ports:
-            - {port: "9090", protocol: TCP}
+            - {port: "8428", protocol: TCP}
     # rook-ceph mgr (hostNetwork) prometheusEndpoint for the dashboard
     - fromEntities:
         - host
         - remote-node
       toPorts:
         - ports:
-            - {port: "9090", protocol: TCP}
+            - {port: "8428", protocol: TCP}
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cilium/1.20.5/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vmagent-home
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: vmagent
   egress:
     # router ScrapeConfig (NODE_GATEWAY)
     - toCIDR:
@@ -43,11 +52,11 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: alertmanager-home
+  name: vmalertmanager-home
 spec:
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: alertmanager
+      app.kubernetes.io/name: vmalertmanager
   ingress:
     - fromEndpoints:
         - matchLabels:

@@ -120,7 +120,7 @@ metadata:
   name: router-system-rules
 spec:
   groups:
-    # kube-prometheus-stack's node rules only select job="node-exporter".
+    # The stack's node rules only select job="node-exporter".
     - name: router-system.rules
       rules:
         - alert: RouterCoreServiceDown

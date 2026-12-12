@@ -1,0 +1,281 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: victoria-metrics-values
+  namespace: victoria-metrics
+data:
+  values.yaml: |-
+    fullnameOverride: vm
+    victoria-metrics-operator:
+      crds:
+        cleanup:
+          enabled: false # Never delete the cluster's VM objects on uninstall
+      admissionWebhooks:
+        certManager:
+          enabled: true
+      operator:
+        enable_converter_ownership: true
+      podSecurityContext:
+        runAsGroup: 1000
+      podLabels: &apiClient
+        dormammu.internal/apiserver-client: "true"
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+      env:
+        - name: VM_FILTERPROMETHEUSCONVERTERLABELPREFIXES
+          value: kustomize.toolkit.fluxcd.io,helm.toolkit.fluxcd.io
+        - name: VM_ENABLESTRICTSECURITY
+          value: "true"
+        # The operator defaults to an empty suffix for Alertmanager peers.
+        - name: VM_CLUSTERDOMAINNAME
+          value: cluster.local
+    vmsingle:
+      spec:
+        disableAutomountServiceAccountToken: true
+        enableServiceLinks: false
+        retentionPeriod: 14d
+        ingestOnlyMode: true
+        extraArgs:
+          maxLabelsPerTimeseries: "100"
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            memory: 2Gi
+    # The operator projects API credentials for discovery and Secret reloads.
+    vmagent:
+      spec:
+        disableAutomountServiceAccountToken: true
+        enableServiceLinks: false
+        scrapeInterval: 30s
+        externalLabels:
+          cluster: ${CLUSTER_NAME}
+        extraArgs:
+          promscrape.streamParse: "true"
+          promscrape.dropOriginalLabels: "true"
+          promscrape.maxScrapeSize: 64MiB
+        podMetadata:
+          labels: *apiClient
+        affinity:
+          podAntiAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                podAffinityTerm:
+                  topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: vmsingle
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+    vmalert:
+      spec:
+        disableAutomountServiceAccountToken: true
+        enableServiceLinks: false
+        resources:
+          requests:
+            cpu: 25m
+            memory: 128Mi
+          limits:
+            memory: 512Mi
+    alertmanager:
+      # Render VMAlertmanagerConfig with the stack so its CRD exists on first install.
+      useManagedConfig: true
+      spec:
+        disableAutomountServiceAccountToken: true
+        enableServiceLinks: false
+        # The config-reloader watches the generated Secret.
+        podMetadata:
+          labels: *apiClient
+        disableNamespaceMatcher: true
+        disableRouteContinueEnforce: true
+        configNamespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: victoria-metrics
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+      config:
+        route:
+          group_by: [alertname, job]
+          group_interval: 10m
+          group_wait: 1m
+          receiver: discord
+          repeat_interval: 12h
+          routes:
+            # Watchdog pushes the other cluster's Gatus heartbeat.
+            - receiver: heartbeat
+              group_wait: 0s
+              group_interval: 1m
+              repeat_interval: 2m
+              matchers:
+                - alertname="Watchdog"
+            - receiver: "null"
+              matchers:
+                - alertname="InfoInhibitor"
+            - receiver: discord
+              group_wait: 0s
+              group_interval: 5m
+              matchers:
+                - alertname="RouterNewClient"
+        inhibit_rules:
+          - equal: [alertname, namespace]
+            source_matchers:
+              - severity="critical"
+            target_matchers:
+              - severity="warning"
+        receivers:
+          - name: "null"
+          - name: heartbeat
+            webhook_configs:
+              - url: https://${GATUS_BUDDY_HOST}/api/v1/endpoints/buddy_${CLUSTER_NAME}/external?success=true
+                send_resolved: false
+                http_config:
+                  authorization:
+                    type: Bearer
+                    credentials:
+                      name: victoria-metrics
+                      key: BUDDY_TOKEN
+          - name: discord
+            discord_configs:
+              - send_resolved: false
+                webhook_url_secret:
+                  name: victoria-metrics
+                  key: DISCORD_WEBHOOK_URL
+                title: >-
+                  [{{ .Status | toUpper }}] [${CLUSTER_NAME}] [{{ .CommonLabels.alertname }}]: {{
+                    with .CommonAnnotations.description -}}
+                      {{ . }}
+                    {{- else -}}
+                      {{ (index .Alerts 0).Annotations.description }}
+                    {{- end }}
+    syncJob:
+      podSecurityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containerSecurityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 256Mi
+    defaultRules:
+      enabled: true
+      rules:
+        KubeHpaMaxedOut:
+          enabled: false # replaced by cluster-rules for scale-to-zero HPAs
+    kubeEtcd:
+      service:
+        selector:
+          component: kube-apiserver # Talos exposes etcd metrics on control plane nodes
+        port: 2381
+        targetPort: 2381
+      vmScrape:
+        spec:
+          endpoints:
+            - port: http-metrics
+              scheme: http
+    kubeControllerManager:
+      vmScrape: &localhostCert
+        spec:
+          endpoints:
+            - port: http-metrics
+              scheme: https
+              bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+              tlsConfig:
+                insecureSkipVerify: true # serving cert only covers localhost
+    kubeScheduler:
+      vmScrape: *localhostCert
+    kubeProxy:
+      enabled: false
+    kubelet:
+      vmScrape:
+        spec:
+          relabelConfigs:
+            - action: labelmap
+              regex: __meta_kubernetes_node_label_(.+)
+            - sourceLabels: [__metrics_path__]
+              targetLabel: metrics_path
+            - targetLabel: job
+              replacement: kubelet
+            - sourceLabels: [__meta_kubernetes_node_name]
+              targetLabel: kubernetes_node
+    prometheus-node-exporter:
+      fullnameOverride: node-exporter
+      vmScrape:
+        spec:
+          endpoints:
+            - port: metrics
+              relabelConfigs: &nodeLabels
+                - sourceLabels: [__meta_kubernetes_pod_node_name]
+                  targetLabel: kubernetes_node
+              metricRelabelConfigs:
+                - action: drop
+                  source_labels: [mountpoint]
+                  regex: /var/lib/kubelet/pods.+
+    kube-state-metrics:
+      fullnameOverride: kube-state-metrics
+      serviceAccount:
+        automountServiceAccountToken: false
+      podLabels: *apiClient
+      metricLabelsAllowlist:
+        - pods=[*]
+        - deployments=[*]
+        - persistentvolumeclaims=[*]
+      vmScrape:
+        spec:
+          endpoints:
+            - port: http
+              honorLabels: true
+              relabelConfigs: *nodeLabels
+              metricRelabelConfigs:
+                - action: labeldrop
+                  regex: (uid|container_id|image_id)
+    grafana:
+      enabled: false
+      forceDeployDatasource: false
+    # Only feeds the sync-job's dashboard datasource rewrite; no datasource is deployed.
+    defaultDatasources:
+      victoriametrics:
+        datasources:
+          - name: prometheus
+            type: prometheus
+            uid: prometheus
+            isDefault: true
+    defaultDashboards:
+      enabled: true
+      grafanaOperator:
+        enabled: true
+        spec:
+          instanceSelector:
+            matchLabels:
+              dashboards: null # drop the chart's default selector label
+              grafana.internal/instance: grafana
+          allowCrossNamespaceImport: true
+      dashboards:
+        persistentvolumesusage:
+          enabled: true
+    external:
+      grafana:
+        host: https://grafana.${CLUSTER_NAME}.clerici.tech
+        datasource: prometheus

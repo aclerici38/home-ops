@@ -3,22 +3,73 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: prometheus
+  name: vmsingle
 spec:
-  # Route/adapter/mgr ingress is per-cluster; apiserver egress (service
-  # discovery) comes from the apiserver-clients CCNP
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: prometheus
-      operator.prometheus.io/name: kube-prometheus-stack
+      app.kubernetes.io/name: vmsingle
   ingress:
     - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: vmagent
+        - matchLabels:
+            app.kubernetes.io/name: vmalert
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: grafana-operator
             app: grafana
       toPorts:
         - ports:
-            - {port: "9090", protocol: TCP}
+            - {port: "8428", protocol: TCP}
+  egress:
+    # /vmalert proxy
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: vmalert
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cilium/1.20.5/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vmalert
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: vmalert
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: vmsingle
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: vmsingle
+      toPorts:
+        - ports:
+            - {port: "8428", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: vmalertmanager
+      toPorts:
+        - ports:
+            - {port: "9093", protocol: TCP}
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cilium/1.20.5/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vmagent
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: vmagent
+  ingress:
+    - {}
   egress:
     # Scrape targets: any pod, plus hostNetwork exporters, kubelets and the
     # control plane
@@ -34,16 +85,15 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: alertmanager
+  name: vmalertmanager
 spec:
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: alertmanager
+      app.kubernetes.io/name: vmalertmanager
   ingress:
     - fromEndpoints:
         - matchLabels:
-            app.kubernetes.io/name: prometheus
-            operator.prometheus.io/name: kube-prometheus-stack
+            app.kubernetes.io/name: vmalert
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: grafana-operator
             app: grafana
@@ -63,19 +113,19 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: prometheus-operator
+  name: victoria-metrics-operator
 spec:
   # apiserver egress comes from the apiserver-clients CCNP
   endpointSelector:
     matchLabels:
-      app: kube-prometheus-stack-operator
+      app.kubernetes.io/name: victoria-metrics-operator
   ingress:
-    # PrometheusRule admission webhooks
+    # VM admission webhooks
     - fromEntities:
         - kube-apiserver
       toPorts:
         - ports:
-            - {port: "10250", protocol: TCP}
+            - {port: "9443", protocol: TCP}
   egress:
     - {}
 ---
@@ -98,13 +148,22 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: crds-upgrade
+  name: vm-sync-job
 spec:
-  # CRD upgrade hook Job; apiserver egress comes from the apiserver-clients CCNP
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/component: crds-upgrade
+      app.kubernetes.io/name: victoria-metrics-k8s-stack
+      app.kubernetes.io/component: syncJob
   ingress:
     - {}
   egress:
-    - {}
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+    - toFQDNs:
+        - matchName: raw.githubusercontent.com
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}

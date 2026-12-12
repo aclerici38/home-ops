@@ -250,10 +250,23 @@
       },
     },
     {
-      description: "Kube-Prometheus-Stack group",
-      groupName: "Kube-Prometheus-Stack",
-      matchPackageNames: ["/kube-prometheus-stack/"],
-      matchDatasources: ["docker", "github-tags"],
+      description: "VictoriaMetrics group",
+      groupName: "VictoriaMetrics",
+      matchPackageNames: ["**/victoria-metrics-k8s-stack"],
+      matchDatasources: ["docker"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      // Same asymmetric gate as ceph-csi-drivers/code-server: a CRDs-only
+      // branch (1 upgrade) is skipped, a stack-only one (home + cloud = 2)
+      // opens, and both together land in one PR.
+      description: "Tie prometheus-operator-crds to the VictoriaMetrics stack",
+      groupName: "VictoriaMetrics",
+      matchPackageNames: ["**/prometheus-operator-crds"],
+      matchDatasources: ["docker"],
+      minimumGroupSize: 2,
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
