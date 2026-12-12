@@ -60,6 +60,28 @@
       datasourceTemplate: "{{#if datasource}}{{{datasource}}}{{else}}github-releases{{/if}}",
       versioningTemplate: "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}",
     },
+    // Keep CNPG image detection local so the Database pin tracks pgsty directly.
+    {
+      description: "Detect CNPG imageName and extension reference fields",
+      customType: "regex",
+      managerFilePatterns: ["/.+\\.ya?ml(?:\\.j2)?$/"],
+      matchStrings: [
+        "(?:imageName|reference):\\s+(?<depName>[^@\\s]+):(?<currentValue>[^@\\s/]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?",
+      ],
+      datasourceTemplate: "docker",
+    },
+    {
+      description: "Detect CNPG Database CRD vchord extension version pin",
+      customType: "regex",
+      managerFilePatterns: ["/.+\\.ya?ml(?:\\.j2)?$/"],
+      matchStrings: [
+        "name:\\s+vchord\\b(?:\\n[ \\t]*|\\n +[^-\\s][^\\n]*)*?\\n +version:\\s*[\"']?(?<currentValue>\\d+\\.\\d+\\.\\d+)[\"']?",
+        "version:\\s*[\"']?(?<currentValue>\\d+\\.\\d+\\.\\d+)[\"']?(?:\\n[ \\t]*|\\n +[^-\\s][^\\n]*)*?\\n +name:\\s+vchord\\b",
+      ],
+      depNameTemplate: "ghcr.io/pgsty/cnpg/vchord",
+      datasourceTemplate: "docker",
+      extractVersionTemplate: "^(?<version>\\d+\\.\\d+\\.\\d+)-19$",
+    },
     {
       // Pins follow the catalog's rolling `X.Y.Z-19-trixie` tags (not the timestamped rebuilds)
       description: "Detect CNPG Database CRD pgvector/postgis extension version pins",
