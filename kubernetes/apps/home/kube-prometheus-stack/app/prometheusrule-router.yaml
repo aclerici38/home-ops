@@ -463,3 +463,30 @@ spec:
               {{ $value | humanizePercentage }} used
           labels:
             severity: warning
+
+    # Static-IP devices never lease, so they're invisible here.
+    - name: router-known-clients.rules
+      interval: 2m
+      rules:
+        # The 1h offset lets a fired alert resolve once the MAC ages into the window.
+        - record: router:dhcp_client_seen_14d:mac
+          expr: |-
+            max by (mac_addr) (present_over_time(dnsmasq_lease_expiry{job="router-dnsmasq"}[14d] offset 1h))
+
+    - name: router-clients.rules
+      rules:
+        - alert: RouterNewClient
+          expr: |-
+            label_replace(
+              max by (mac_addr, ip_addr, computer_name) (dnsmasq_lease_expiry{job="router-dnsmasq"}),
+              "vlan", "$$1", "ip_addr", "10\\.0\\.([0-9]+)\\..*")
+              unless on (mac_addr) router:dhcp_client_seen_14d:mac
+              # Empty known set (fresh deploy, WAL replay) would flag every client.
+              and on () (count(router:dhcp_client_seen_14d:mac) > 0)
+          annotations:
+            summary: >-
+              New device on VLAN {{ $labels.vlan }}:
+              {{ if ne $labels.computer_name "*" }}{{ $labels.computer_name }}{{ else }}unnamed{{ end }}
+              ({{ $labels.mac_addr }}, {{ $labels.ip_addr }})
+          labels:
+            severity: warning
