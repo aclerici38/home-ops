@@ -42,9 +42,10 @@ spec:
     - name: pods
       mountPath: /var/log/pods
       readOnly: true
+  # The first run reads every existing log file; 256Mi OOMed on the busier nodes.
   resources:
     requests:
       cpu: 10m
       memory: 64Mi
     limits:
-      memory: 256Mi
+      memory: 512Mi
