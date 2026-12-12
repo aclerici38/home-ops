@@ -92,6 +92,9 @@ pkgs.testers.runNixOSTest {
         client.succeed("ip link set inside up; ip address add 10.0.0.2/24 dev inside")
         client.wait_until_succeeds("nc -zw2 10.0.0.1 22")
         client.succeed("dig +short @10.0.0.1 yealink.voip.internal | grep -Fx 10.0.60.76")
+        client.succeed("dig +short @10.0.0.1 time.apple.com | grep -Fx 10.0.0.1")
+        client.fail("dig +tries=1 +time=1 @10.0.0.1 -p 1053 yealink.voip.internal")
+        client.fail("nc -zw1 10.0.0.1 1053")
         # blocky's API can turn blocking off for everyone.
         client.fail("nc -zw2 10.0.30.1 4000")
         # Omada adoption on the native LAN must not grant SSH to other devices.
@@ -107,6 +110,17 @@ pkgs.testers.runNixOSTest {
         client.fail("ip netns exec guest nc -zw2 10.0.0.1 22")
         client.fail("ip netns exec guest ping -c1 -W2 10.0.0.2")
         client.wait_until_succeeds("ip netns exec guest dig +short @fdf6:d3fd:1748:70::1 yealink.voip.internal | grep -Fx 10.0.60.76")
+
+    with subtest("Chrony answers external NTP on native LAN, guest reaches the WAN"):
+        router.wait_for_unit("chronyd.service")
+        client.succeed("ip route add 203.0.113.2/32 via 10.0.0.1")
+        client.succeed("ip netns exec wan nc -dulk 123 >/tmp/ntp 2>&1 &")
+        client.wait_until_succeeds("echo guest | ip netns exec guest nc -uw1 203.0.113.2 123; grep guest /tmp/ntp")
+        # 48-byte NTPv4 client request. The VM has no upstream clock.
+        router.succeed("ip -6 addr add 2001:db8:1::1/64 dev trunk nodad")
+        client.succeed("ip -6 addr add 2001:db8:1::2/64 dev inside nodad; ip -6 route add 2001:db8:2::2 via 2001:db8:1::1")
+        for target in ["203.0.113.2", "2001:db8:2::2"]:
+            client.succeed(f"printf '#%047d' 0 | nc -uw2 {target} 123 | wc -c | grep -x 48")
 
     with subtest("guest DNS to an outside resolver is answered by the router"):
         client.succeed("ip netns exec guest dig +short +time=3 @203.0.113.2 yealink.voip.internal | grep -Fx 10.0.60.76")
@@ -132,6 +146,14 @@ pkgs.testers.runNixOSTest {
             client.succeed(f"ip netns exec house nc -zw2 {target}")
             for ns in ["guest", "iot"]:
                 client.fail(f"ip netns exec {ns} nc -zw1 {target}")
+
+    with subtest("Kubernetes and Talos require an admin, even on a VIP"):
+        client.succeed("ip -n house addr add 10.0.20.70/24 dev v20")
+        for port in [6443, 50000, 50001]:
+            client.succeed(f"ip netns exec lab nc -lk {port} >/dev/null 2>&1 &")
+            client.wait_until_succeeds(f"ip netns exec house nc -s 10.0.20.70 -zw2 10.0.30.9 {port}")
+            client.fail(f"ip netns exec house nc -s 10.0.20.9 -zw1 10.0.30.9 {port}")
+        client.fail("ip netns exec house nc -s 10.0.20.9 -zw1 10.38.55.32 6443")
 
     with subtest("IPv6 VIPs also require trust"):
         vip6 = "fdf6:d3fd:1748:55::32"
@@ -161,6 +183,7 @@ pkgs.testers.runNixOSTest {
             client.succeed(f"ip -n wan addr add {ip}/32 dev vpn")
         client.succeed("ip -n wan link set vpn up; ip -n wan route add 10.0.0.0/8 dev vpn src 10.38.0.2")
         client.wait_until_succeeds("ip netns exec wan nc -zw2 10.38.0.1 22")
+        client.succeed("ip netns exec wan nc -zw2 10.0.30.9 6443")
         client.succeed("ip netns exec wan nc -zw2 10.38.55.32 443")
         # Only Bambi exposes its tunnel address to trusted networks.
         client.succeed("ip netns exec house ping -c1 -W2 10.38.0.3")

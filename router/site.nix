@@ -5,6 +5,7 @@ let
   # id is the VLAN tag (0 = untagged) and names the subnets: 10.0.<id>.0/24, <ula>:<id>::/64.
   # trusted: admin ports to every VLAN, plus the WireGuard sites.
   # forceDns: outside DNS is redirected to blocky (IPv4) or refused (IPv6, DoT).
+  # forceNtp: redirect routed UDP/123 to chrony.
   # omada: option 138 and the controller's device ports.
   vlanDefaults = {
     ipv6 = true;
@@ -19,6 +20,7 @@ let
     blocklist = null;
     omada = false;
     forceDns = false;
+    forceNtp = false;
   };
 
   vlans = {
@@ -32,12 +34,14 @@ let
       # Factory-reset devices come up untagged.
       omada = true;
       forceDns = true;
+      forceNtp = true;
     };
     man = {
       id = 10;
       ipv6 = false;
       omada = true;
       forceDns = true;
+      forceNtp = true;
     };
     house = {
       id = 20;
@@ -69,10 +73,13 @@ let
       id = 50;
       ipv6 = false;
       forceDns = true;
+      forceNtp = true;
     };
     voip = {
       id = 60;
+      ipv6 = false;
       internet = true;
+      forceNtp = true;
     };
     guest = {
       id = 70;
@@ -84,6 +91,7 @@ let
       internet = true;
       blocklist = "ads-strict";
       forceDns = true;
+      forceNtp = true;
     };
   };
 
@@ -132,14 +140,12 @@ in
     uploadMbps = 37;
   };
 
-  # SSH to the router, and the whole lab subnet.
-  admins = {
-    v4 = [
-      "10.0.20.70" # anthony-laptop.house
-      "10.0.40.134" # anthony-laptop.cottage
-      "10.0.40.140" # mac-mini.cottage
-    ];
-  };
+  # Router SSH and full lab access use fixed IPv4 leases. Shared ports stay dual-stack.
+  admins = [
+    "10.0.20.70" # anthony-laptop.house
+    "10.0.40.134" # anthony-laptop.cottage
+    "10.0.40.140" # mac-mini.cottage
+  ];
 
   cluster = {
     asn = 64513;

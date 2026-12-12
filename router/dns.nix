@@ -28,6 +28,19 @@ let
   );
 
   cidrs = v: [ v.v4.subnet ] ++ lib.optional v.ipv6 v.ula.subnet;
+  ntpHosts = [
+    "pool.ntp.org" # Blocky also matches numbered and vendor subdomains.
+    "time.apple.com"
+    "time.cloudflare.com"
+    "time.google.com"
+    "time.android.com"
+    "time.windows.com"
+    "time.nist.gov"
+    "time.aws.com"
+    "ntp.ubuntu.com"
+  ]
+  ++ map (n: "time${toString n}.google.com") (lib.range 1 4);
+
   blocklistGroups = lib.listToAttrs (
     lib.concatMap (
       v:
@@ -99,6 +112,14 @@ in
         upstream = dnsmasq;
         clients.localhost = [ "127.0.0.1" ];
       };
+
+      # Offline devices with hardcoded NTP names use their own gateway's Chrony.
+      customDNS.clientMapping = lib.genAttrs' (lib.filter (v: !v.internet) vlans) (
+        v:
+        lib.nameValuePair (lib.concatStringsSep "," (cidrs v)) (
+          lib.genAttrs ntpHosts (_: v.v4.router + lib.optionalString v.ipv6 ",${v.ula.router}")
+        )
+      );
 
       # Firefox canary: NOERROR without A/AAAA keeps Firefox's default DoH off.
       customDNS.zone = ''
@@ -204,7 +225,8 @@ in
     resolveLocalQueries = false;
     settings = {
       port = 1053;
-      interface = [ "lo" ] ++ map (v: v.iface) vlans;
+      # DHCP needs these IPv4 addresses too. Only loopback may query 1053 (firewall.nft).
+      listen-address = [ "127.0.0.1" ] ++ map (v: v.v4.router) vlans;
       bind-dynamic = true;
       # Answer renewals of leases it doesn't know about.
       dhcp-authoritative = true;

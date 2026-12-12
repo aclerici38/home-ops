@@ -3,6 +3,7 @@
 chain input {
   type filter hook input priority filter; policy drop;
   iifname "lo" accept
+  meta l4proto { tcp, udp } th dport 1053 counter drop # dnsmasq
 
   # Before the rpfilter check: these come from hosts with no address yet.
   iifname "wan" udp sport 67 udp dport 68 accept
@@ -13,61 +14,69 @@ chain input {
   iifname "wan" ip6 saddr fe80::/10 ip6 hoplimit 255 icmpv6 type nd-router-advert accept
   iifname @local_ifaces ip6 hoplimit 255 icmpv6 type nd-router-solicit accept
 
-  ct state invalid drop
-  fib saddr . iif oif missing drop
+  ct state invalid counter drop
+  fib saddr . iif oif missing counter drop
   ct state established,related accept
   icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem } accept
 
   iifname @local_ifaces icmp type echo-request accept
   iifname @local_ifaces icmpv6 type echo-request accept
   iifname @local_ifaces meta l4proto { tcp, udp } th dport 53 accept
-  iifname @local_ifaces udp dport 123 accept
+  iifname @local_ifaces udp dport 123 counter accept
 
   # wg0 is outside the VLAN sets. Site peers get only established replies.
-  iifname "wg0" ip saddr @wg_admin4 icmp type echo-request accept
-  iifname "wg0" ip saddr @wg_admin4 tcp dport { 22, 53, 8043 } accept
-  iifname "wg0" ip saddr @wg_admin4 udp dport { 53, 123 } accept
+  iifname "wg0" ip saddr @wg_admin4 icmp type echo-request counter accept
+  iifname "wg0" ip saddr @wg_admin4 tcp dport { 22, 53, 8043 } counter accept
+  iifname "wg0" ip saddr @wg_admin4 udp dport { 53, 123 } counter accept
 
-  iifname $lan ip saddr $recovery_host tcp dport 22 accept
-  iifname @trusted_ifaces ip saddr @admin4 tcp dport 22 accept
-  iifname @trusted_ifaces ip6 saddr @admin6 tcp dport 22 accept
+  iifname $lan ip saddr $recovery_host tcp dport 22 counter accept
+  iifname @trusted_ifaces ip saddr @admin4 tcp dport 22 counter accept
 
-  iifname $lab ip saddr @bgp_peers4 tcp dport { 179, $metrics_ports } accept
-  iifname $lab ip6 saddr @bgp_peers6 tcp dport 179 accept
+  iifname $lab ip saddr @bgp_peers4 tcp dport { 179, $metrics_ports } counter accept
+  iifname $lab ip6 saddr @bgp_peers6 tcp dport 179 counter accept
 
   # Device ports on the VLAN's own address. Firmware downloads share 8043 with the UI.
-  iifname @omada_ifaces fib daddr . iif type local tcp dport @omada_tcp accept
-  iifname @omada_ifaces fib daddr . iif type local udp dport @omada_udp accept
+  iifname @omada_ifaces fib daddr . iif type local tcp dport @omada_tcp counter accept
+  iifname @omada_ifaces fib daddr . iif type local udp dport @omada_udp counter accept
   # Additional UI access for the trusted gateway and admins
-  iifname $lab ip saddr @bgp_peers4 tcp dport 8043 accept
-  iifname @trusted_ifaces ip saddr @admin4 tcp dport 8043 accept
+  iifname $lab ip saddr @bgp_peers4 tcp dport 8043 counter accept
+  iifname @trusted_ifaces ip saddr @admin4 tcp dport 8043 counter accept
 
-  iifname { "wan", $house } udp dport $wg_port accept
-  iifname $lab ct status dnat udp dport $wg_port accept
+  iifname { "wan", $house } udp dport $wg_port counter accept
+  iifname $lab ct status dnat udp dport $wg_port counter accept
 
   # Shipped by Vector (logging.nix). WAN drops are internet noise, broadcasts are discovery chatter.
-  meta pkttype { broadcast, multicast } drop
+  meta pkttype { broadcast, multicast } counter drop
   iifname != "wan" limit rate 5/second log prefix "nft-drop-in: "
+  counter drop
+}
+
+chain cluster_api {
+  ip saddr @admin4 counter accept
+  iifname "wg0" counter accept # only admins enter trusted_forward
+  counter drop
 }
 
 # Shared by trusted VLANs and individual WireGuard admins. Never match wg0
 # as a generic local destination: only explicitly reachable sites are allowed.
 chain trusted_forward {
-  oifname "wan" ip daddr $modem tcp dport { 80, 443 } accept
-  oifname "wg0" ip daddr @wg_reachable accept
-  oifname $lab ip daddr @cluster_vips4 meta l4proto { tcp, udp } accept
-  oifname $lab ip6 daddr @cluster_vips6 meta l4proto { tcp, udp } accept
-  oifname @local_ifaces meta l4proto { tcp, udp } th dport { 22, 80, 443, 5900, 5901, 8080 } accept
-  oifname @local_ifaces meta l4proto { icmp, ipv6-icmp } accept
-  oifname @trusted_ifaces tcp dport { 6443, 50000, 50001 } accept # Kubernetes and Talos
-  oifname $iot tcp dport 2324 accept # kiosk satellite admin
-  oifname $security meta l4proto { tcp, udp } th dport 9000 accept # Reolink cameras
+  oifname "wan" ip daddr $modem tcp dport { 80, 443 } counter accept
+  oifname "wg0" ip daddr @wg_reachable counter accept
+  # Check Kubernetes and Talos before the general VIP rules.
+  oifname $lab tcp dport { 6443, 50000, 50001 } jump cluster_api
+  oifname $lab ip daddr @cluster_vips4 meta l4proto { tcp, udp } counter accept
+  oifname $lab ip6 daddr @cluster_vips6 meta l4proto { tcp, udp } counter accept
+  oifname @local_ifaces tcp dport { 22, 80, 443, 5900, 5901, 8080 } counter accept
+  oifname @local_ifaces udp dport 443 counter accept # HTTP/3
+  oifname @local_ifaces meta l4proto { icmp, ipv6-icmp } counter accept
+  oifname $iot tcp dport 2324 counter accept # kiosk satellite admin
+  oifname $security tcp dport 9000 counter accept # Reolink cameras
 }
 
 chain forward {
   type filter hook forward priority filter; policy drop;
-  ct state invalid drop
-  fib saddr . iif oif missing drop
+  ct state invalid counter drop
+  fib saddr . iif oif missing counter drop
   ct state established,related accept
 
   # Cilium controls which pods (including Home Assistant) may initiate
@@ -75,42 +84,47 @@ chain forward {
   iifname @trusted_ifaces jump trusted_forward
   iifname "wg0" ip saddr @wg_admin4 jump trusted_forward
 
-  oifname "wan" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } drop
-  oifname "wan" ip6 daddr fc00::/7 drop
+  oifname "wan" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } counter drop
+  oifname "wan" ip6 daddr fc00::/7 counter drop
   # forceDns: blocky can't map a GUA source to a VLAN, so refuse IPv6 DNS and DoT/DoQ.
-  iifname @force_dns_ifaces meta nfproto ipv6 meta l4proto { tcp, udp } th dport 53 reject
-  iifname @force_dns_ifaces meta l4proto { tcp, udp } th dport 853 reject
-  iifname @internet_ifaces oifname "wan" accept
-  iifname "wg0" ip saddr @wg_admin4 oifname "wan" accept
-  # NTP even for VLANs without internet.
-  iifname @local_ifaces oifname "wan" udp dport 123 accept
+  iifname @force_dns_ifaces meta nfproto ipv6 meta l4proto { tcp, udp } th dport 53 counter reject
+  iifname @force_dns_ifaces meta l4proto { tcp, udp } th dport 853 counter reject
+  iifname @internet_ifaces oifname "wan" counter accept
+  iifname "wg0" ip saddr @wg_admin4 oifname "wan" counter accept
 
   # Split DNS points public names at Envoy. IoT also uses internal routes.
   # Other VIPs and IPv6 stay closed to untrusted VLANs.
-  iifname @internet_ifaces oifname $lab ip daddr $envoy_external tcp dport { 80, 443 } accept
-  iifname $iot oifname $lab ip daddr $envoy_internal tcp dport { 80, 443 } accept
+  iifname @internet_ifaces oifname $lab ip daddr $envoy_external tcp dport { 80, 443 } counter accept
+  iifname $iot oifname $lab ip daddr $envoy_internal tcp dport { 80, 443 } counter accept
 
-  iifname { $house, $cottage } oifname $lab ip saddr @admin4 ip daddr $lab_subnet accept
-  iifname { $house, $cottage } oifname $lab ip6 saddr @admin6 accept
+  iifname { $house, $cottage } oifname $lab ip saddr @admin4 ip daddr $lab_subnet counter accept
 
-  iifname $lab oifname { $cottage, $voip } meta l4proto { tcp, udp } th dport { 554, 1935, 8000, 2020 } accept # cameras, from the lab
-  iifname { $house, $lab, $cottage } oifname $iot meta l4proto { tcp, udp } th dport { 6638, 7638 } accept
-  iifname $lab oifname $iot tcp dport 8899 accept # pool serial adapter, from k8s
-  iifname $lab oifname $cottage tcp dport 11434 accept # Ollama, from k8s
-  iifname $lab ip daddr 10.0.40.140 tcp dport 9443 accept # LLMKube to the mac-mini
-  iifname $cottage ip daddr 10.0.20.25 tcp dport 1400 accept # cottage Sonos to Home Assistant
+  iifname $lab oifname { $cottage, $voip } tcp dport { 554, 1935, 8000, 2020 } counter accept # cameras, from the lab
+  iifname @trusted_ifaces oifname $iot tcp dport { 6638, 7638 } counter accept
+  iifname $lab oifname $iot tcp dport 8899 counter accept # pool serial adapter, from k8s
+  iifname $lab oifname $cottage tcp dport 11434 counter accept # Ollama, from k8s
+  iifname $lab ip daddr 10.0.40.140 tcp dport 9443 counter accept # LLMKube to the mac-mini
+  iifname $cottage ip daddr 10.0.20.25 tcp dport 1400 counter accept # cottage Sonos to Home Assistant
 
   # VLANs without internet are expected to be refused there.
-  oifname "wan" drop
+  oifname "wan" counter drop
   iifname != "wan" limit rate 5/second log prefix "nft-drop-fwd: "
+  counter drop
 }
 
 chain prerouting {
   type nat hook prerouting priority dstnat; policy accept;
   # towonel's home-wireguard tunnel: its netpol denies 51820 to private ranges.
   iifname $lab ip daddr $lab_router udp dport 51823 redirect to :$wg_port
+  iifname @force_ntp_ifaces udp dport 123 fib daddr type != local counter redirect to :123
   # forceDns, IPv4
   fib daddr type != local meta nfproto ipv4 meta l4proto { tcp, udp } th dport 53 dnat ip to iifname map @dns_redirect4
+}
+
+# Only redirected NTP from dynamic ISP prefixes needs a source Chrony can allow.
+chain ntp_snat {
+  type nat hook input priority srcnat; policy accept;
+  iifname @force_ntp_ifaces ip6 saddr 2000::/3 udp dport 123 ct status dnat counter snat ip6 to ::1
 }
 
 chain postrouting {

@@ -59,8 +59,7 @@ let
     (nftSet "omada_ifaces" "ifname" (quote (ifaces (lib.filter (v: v.omada) vlans))))
     (nftSet "omada_tcp" "inet_service" (map toString omadaPorts.allowedTCPPorts))
     (nftSet "omada_udp" "inet_service" (map toString omadaPorts.allowedUDPPorts))
-    (nftSet "admin4" "ipv4_addr" admins.v4)
-    (nftSet "admin6" "ipv6_addr" (admins.v6 or [ ]))
+    (nftSet "admin4" "ipv4_addr" admins)
     (nftSet "bgp_peers4" "ipv4_addr" (map (n: "${lab.v4.prefix}.${n}") cluster.nodes))
     (nftSet "bgp_peers6" "ipv6_addr" (map (n: "${lab.ula.prefix}::${n}") cluster.nodes))
     (nftSet "cluster_vips4" "ipv4_addr" [ cluster.vips.v4 ])
@@ -71,6 +70,7 @@ let
       lib.listToAttrs (map (v: lib.nameValuePair v.iface v.v4.router) forceDns)
     ))
     (nftSet "force_dns_ifaces" "ifname" (quote (ifaces forceDns)))
+    (nftSet "force_ntp_ifaces" "ifname" (quote (ifaces (lib.filter (v: v.forceNtp) vlans))))
   ];
 in
 {
