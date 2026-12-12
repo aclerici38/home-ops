@@ -5,8 +5,8 @@
   fetchurl,
 }:
 let
-  version = "v0.11.1";
-  sha256 = "771c638d1eebd854a0dd98e4122f97464056054a78b0292d6f06ede96a14dcde";
+  version = "v0.11.2";
+  sha256 = "1411517a348d7e8a149d0f54d474a198c1dac9713fd2213aa824a918b8145ffe";
 in
 stdenvNoCC.mkDerivation {
   pname = "llmkube-metal-agent";
