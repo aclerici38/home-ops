@@ -26,6 +26,9 @@ spec:
     spec:
       type: LoadBalancer
       externalTrafficPolicy: Local
+  # Default is 2x node cores (40 on cain); four agents replaying backfill OOMed it.
+  extraArgs:
+    maxConcurrentInserts: "4"
   resources:
     requests:
       cpu: 50m
