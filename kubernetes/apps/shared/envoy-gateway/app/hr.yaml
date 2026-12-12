@@ -53,6 +53,13 @@ spec:
             memory: 512Mi
     config:
       envoyGateway:
+        # Lease renewals are most of etcd's writes; renew every 15s instead of 2s
+        provider:
+          kubernetes:
+            leaderElection:
+              leaseDuration: 60s
+              renewDeadline: 40s
+              retryPeriod: 15s
         extensionApis:
           # Gates the Backend CRD the OIDC SecurityPolicies resolve pocket-id
           # through. EnvoyPatchPolicy stays off: it injects arbitrary xDS.

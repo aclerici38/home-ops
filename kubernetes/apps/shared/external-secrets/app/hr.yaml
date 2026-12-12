@@ -37,6 +37,10 @@ spec:
       enabled: true
     replicaCount: 2
     leaderElect: true
+    # Lease renewals are most of etcd's writes; renew every 15s instead of 2s
+    leaderElectionLeaseDuration: 60s
+    leaderElectionRenewDeadline: 40s
+    leaderElectionRetryPeriod: 15s
     hostUsers: false
     image:
       repository: ghcr.io/external-secrets/external-secrets
@@ -59,6 +63,10 @@ spec:
         interval: 1m
     certController:
       hostUsers: false
+      extraArgs:
+        leader-election-lease-duration: 60s
+        leader-election-renew-deadline: 40s
+        leader-election-retry-period: 15s
       image:
         repository: ghcr.io/external-secrets/external-secrets
       podSecurityContext:

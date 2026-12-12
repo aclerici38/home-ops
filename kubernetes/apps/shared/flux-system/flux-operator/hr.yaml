@@ -37,6 +37,11 @@ spec:
       networkPolicy:
         create: false
     installCRDs: true
+    # Lease renewals are most of etcd's writes; renew every 15s instead of 5s
+    extraArgs:
+      - --leader-election-lease-duration=60s
+      - --leader-election-renew-deadline=40s
+      - --leader-election-retry-period=15s
     securityContext:
       runAsNonRoot: true
       readOnlyRootFilesystem: true

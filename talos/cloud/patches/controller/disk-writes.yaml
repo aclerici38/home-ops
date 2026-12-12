@@ -1,0 +1,43 @@
+---
+# Default Metadata-for-everything audit log was ~14% of the VPS disk writes; keep only human/machine-token writes
+apiVersion: v1alpha1
+kind: KubeAuditPolicyConfig
+configuration:
+  apiVersion: audit.k8s.io/v1
+  kind: Policy
+  omitStages:
+    - RequestReceived
+  rules:
+    - level: None
+      userGroups:
+        - system:serviceaccounts
+        - system:nodes
+    - level: None
+      users:
+        - system:apiserver
+        - system:kube-controller-manager
+        - system:kube-scheduler
+    - level: None
+      verbs: [get, list, watch]
+    - level: None
+      resources:
+        - group: coordination.k8s.io
+          resources: [leases]
+        - group: ""
+          resources: [events]
+        - group: authentication.k8s.io
+        - group: authorization.k8s.io
+    - level: None
+      nonResourceURLs: ["/*"]
+    - level: Metadata
+---
+# Single control-plane node: leader election only adds a lease write every 2s to etcd
+apiVersion: v1alpha1
+kind: KubeControllerManagerConfig
+extraArgs:
+  leader-elect: "false"
+---
+apiVersion: v1alpha1
+kind: KubeSchedulerConfig
+extraArgs:
+  leader-elect: "false"

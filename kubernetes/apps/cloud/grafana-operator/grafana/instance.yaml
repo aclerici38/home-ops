@@ -103,4 +103,18 @@ spec:
             runAsGroup: 1000
             fsGroup: 1000
             fsGroupChangePolicy: OnRootMismatch
+          # sqlite + logs were the busiest pod writer on the VPS disk; state is operator-managed
+          volumes:
+            - name: grafana-data
+              emptyDir:
+                medium: Memory
+                sizeLimit: 256Mi
+            - name: grafana-logs
+              emptyDir:
+                medium: Memory
+                sizeLimit: 64Mi
+            - name: grafana-tmp
+              emptyDir:
+                medium: Memory
+                sizeLimit: 64Mi
   disableDefaultSecurityContext: All

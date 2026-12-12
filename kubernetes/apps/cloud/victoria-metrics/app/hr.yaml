@@ -92,3 +92,14 @@ spec:
         resources:
           limits:
             memory: 4Gi
+    vmagent:
+      spec:
+        extraArgs:
+          # vmsingle is in-memory anyway; don't spill to disk while it restarts
+          remoteWrite.disableOnDiskQueue: "true"
+    alertmanager:
+      spec:
+        storage:
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi

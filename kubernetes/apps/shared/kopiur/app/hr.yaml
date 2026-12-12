@@ -30,6 +30,13 @@ spec:
       retries: 1
   values:
     installScope: cluster
+    # Lease renewals are most of etcd's writes; renew every 15s instead of 2s
+    leaderElection:
+      timings:
+        leaseDurationSeconds: 60
+        renewDeadlineSeconds: 40
+        renewPeriodSeconds: 15
+        retryPeriodSeconds: 15
     # Controller; apiserver egress via the apiserver-clients CCNP
     podLabels: &apiserverClient
       dormammu.internal/apiserver-client: "true"

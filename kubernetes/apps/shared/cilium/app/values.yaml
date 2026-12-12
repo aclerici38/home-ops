@@ -87,6 +87,11 @@ data:
     operator:
       replicas: 1
       rollOutPods: true
+      # Lease renewals are most of etcd's writes; renew every 15s instead of 2s
+      extraArgs:
+        - --leader-election-lease-duration=60s
+        - --leader-election-renew-deadline=40s
+        - --leader-election-retry-period=15s
       prometheus:
         enabled: true
         serviceMonitor:
