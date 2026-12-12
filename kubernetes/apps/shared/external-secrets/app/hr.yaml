@@ -63,10 +63,6 @@ spec:
         interval: 1m
     certController:
       hostUsers: false
-      extraArgs:
-        leader-election-lease-duration: 60s
-        leader-election-renew-deadline: 40s
-        leader-election-retry-period: 15s
       image:
         repository: ghcr.io/external-secrets/external-secrets
       podSecurityContext:
