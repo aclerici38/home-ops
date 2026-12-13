@@ -29,7 +29,7 @@ spec:
   syslogSpec:
     udpListeners:
       - listenPort: 5514
-        streamFields: service,hostname
+        streamFields: '["service","hostname"]'
   extraArgs:
     # Default 5s; fewer small part flushes means less Ceph write amplification.
     inmemoryDataFlushInterval: 1m
