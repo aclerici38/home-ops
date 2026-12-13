@@ -44,8 +44,7 @@ nodes:
             - security=none
             - enforcing=0
             - -selinux
-            - zfs.zfs_arc_max=26843545600 # 25Gi
-            - zfs.zfs_arc_shrinker_limit=0
+            - zfs.zfs_arc_max=17179869184 # 16Gi
             - pcie_aspm=off # NIC TX stalls (r8169/igc) under ASPM
           systemExtensions:
             officialExtensions:
@@ -68,6 +67,11 @@ nodes:
       - apiVersion: v1alpha1
         kind: KernelModuleConfig
         name: nfsd
+      - apiVersion: v1alpha1
+        kind: SysctlConfig
+        params:
+          # pinned ZFS ARC pages fragment memory; keep headroom for high-order allocs
+          vm.min_free_kbytes: "524288"
       - "./patches/networking/bonds.yaml"
   cain:
     ip: "${CAIN_IP}"
