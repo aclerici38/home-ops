@@ -1,0 +1,109 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: talos-vector
+spec:
+  interval: 1h
+  maxHistory: 1
+  chart:
+    kind: OCIRepository
+    spec:
+      interval: 5m
+      ref:
+        tag: 0.63.0
+        digest: sha256:5c801776f1fa8bba2ca14d0041e7516a603d068c70090db0c8b24d3b9c22954a
+      url: oci://ghcr.io/vectordotdev/helm-charts/vector
+  install:
+    timeout: 2m
+    remediation:
+      retries: 1
+  upgrade:
+    timeout: 2m
+    remediation:
+      retries: 1
+  values:
+    # Talos (machine.logging, KmsgLogConfig) sends to 127.0.0.1:6050 on each node.
+    role: Agent
+    podHostNetwork: true
+    dnsPolicy: ClusterFirstWithHostNet
+    image:
+      repository: ghcr.io/vectordotdev/vector
+      base: distroless-static
+    # Agent defaults are for kubernetes_logs: host /var/log, /var/lib, /proc, /sys and a ClusterRole.
+    defaultVolumes: []
+    defaultVolumeMounts: []
+    rbac:
+      create: false
+    serviceAccount:
+      automountToken: false
+    persistence:
+      hostPath:
+        enabled: false
+    service:
+      enabled: false
+    serviceHeadless:
+      enabled: false
+    podSecurityContext:
+      runAsUser: 65534
+      runAsGroup: 65534
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - "ALL"
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 128Mi
+    # Kernel lines have no talos-service. Service lines carry fields Talos parsed out of
+    # JSON/logfmt; their level beats talos-level, which is info for anything unparsed.
+    customConfig:
+      sources:
+        talos:
+          type: socket
+          mode: tcp
+          address: 127.0.0.1:6050
+          decoding:
+            codec: json
+      transforms:
+        shape:
+          type: remap
+          inputs:
+            - talos
+          source: |
+            del(.port)
+            del(.source_type)
+            del(.timestamp)
+            del(.clock)
+            del(.seq)
+            del(.priority)
+            .host = get_env_var!("VECTOR_SELF_NODE_NAME")
+            ._msg = del(.msg)
+            ._time = del(."talos-time")
+            service = del(."talos-service")
+            .service = if service == null { "kernel" } else { service }
+            level = del(.level)
+            talos_level = del(."talos-level")
+            # kubelet's klog lines: I/W/E/F prefix
+            if level == null && match(string(._msg) ?? "", r'^[IWEF]\d{4} \d') {
+              level = get!({"I": "info", "W": "warning", "E": "error", "F": "fatal"}, [slice!(string!(._msg), 0, 1)])
+            }
+            .level = if level == null { talos_level } else { level }
+      sinks:
+        victoria_logs:
+          type: http
+          inputs:
+            - shape
+          uri: http://vlsingle-vl.victoria-metrics.svc.cluster.local:9428/insert/jsonline
+          request:
+            headers:
+              VL-Stream-Fields: host,service
+          encoding:
+            codec: json
+          framing:
+            method: newline_delimited

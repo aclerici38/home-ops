@@ -34,6 +34,17 @@ spec:
             http:
               - method: POST
                 path: /insert/jsonline
+    # talos-vector (hostNetwork)
+    - fromEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - {port: "9428", protocol: TCP}
+          rules:
+            http:
+              - method: POST
+                path: /insert/jsonline
     # Omada devices and the router's controller
     - fromCIDR:
         - 10.0.10.0/24
