@@ -31,15 +31,19 @@ spec:
       - listenPort: 5514
         # The controller's timestamp has a space, so its hostname is the time of day.
         streamFields: '["service","remote_ip"]'
+      # Gate panel
+      - listenPort: 5515
+        streamFields: '["service","remote_ip"]'
   extraArgs:
     # Default 5s; fewer small part flushes means less Ceph write amplification.
     inmemoryDataFlushInterval: 1m
     # Default is 2x node cores (40 on cain); four agents replaying backfill OOMed it.
     maxConcurrentInserts: "4"
     # Omada stamps local time without a zone.
-    syslog.useLocalTimestamp.udp: "true"
-    syslog.useRemoteIP.udp: "true"
-    syslog.extraFields.udp: '{"service":"omada"}'
+    # Per-listener flags are positional: omada (5514), grandstream (5515).
+    syslog.useLocalTimestamp.udp: "true,true"
+    syslog.useRemoteIP.udp: "true,true"
+    syslog.extraFields.udp: '{"service":"omada"},{"service":"grandstream"}'
   resources:
     requests:
       cpu: 50m
