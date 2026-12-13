@@ -60,6 +60,9 @@ in
   boot.kernel.sysctl = {
     "net.ipv4.ip_forward" = 1;
     "net.ipv6.conf.all.forwarding" = 1;
+    # Spread VIP ECMP per connection (L4), not per client/VIP pair.
+    "net.ipv4.fib_multipath_hash_policy" = 1;
+    "net.ipv6.fib_multipath_hash_policy" = 1;
   };
 
   systemd.network = {
