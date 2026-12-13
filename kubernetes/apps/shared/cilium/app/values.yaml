@@ -108,12 +108,18 @@ data:
         enabled: true
         trustCRDsExist: true
     rollOutCiliumPods: true
+    # One agent at a time so a node pair (e.g. both Envoy nodes) never drops BGP together.
+    updateStrategy:
+      type: RollingUpdate
+      rollingUpdate:
+        maxSurge: 0
+        maxUnavailable: 1
+    minReadySeconds: 10
     routingMode: native
     cni:
       exclusive: false
     socketLB:
       enabled: true
-      hostNamespaceOnly: true
       terminatePodConnections: true
     securityContext:
       capabilities:
