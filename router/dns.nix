@@ -105,8 +105,10 @@ in
         cacheTimeNegative = "-1m";
       };
 
-      # Offline Omada and Amcrest gear retries its blocked clouds every minute.
+      # Offline Omada, Amcrest and Reolink gear retries its blocked clouds every minute.
       queryLog.ignore.domains = [
+        "p2p.reolink.com"
+        "pushx.reolink.com"
         "*.tplinkcloud.com"
         "*.amcrestcloud.com"
         "*.amcrestview.com"
