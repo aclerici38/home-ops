@@ -29,7 +29,8 @@ spec:
   syslogSpec:
     udpListeners:
       - listenPort: 5514
-        streamFields: '["service","hostname"]'
+        # The controller's timestamp has a space, so its hostname is the time of day.
+        streamFields: '["service","remote_ip"]'
   extraArgs:
     # Default 5s; fewer small part flushes means less Ceph write amplification.
     inmemoryDataFlushInterval: 1m
