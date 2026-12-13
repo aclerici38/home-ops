@@ -82,18 +82,25 @@ spec:
             del(.clock)
             del(.seq)
             del(.priority)
-            .host = get_env_var!("VECTOR_SELF_NODE_NAME")
-            ._msg = del(.msg)
-            ._time = del(."talos-time")
-            service = del(."talos-service")
-            .service = if service == null { "kernel" } else { service }
+            service = string(del(."talos-service")) ?? "kernel"
+            msg = string(del(.msg)) ?? ""
+            # auditd is only cilium/runc BPF load/unload; OK lines are mostly the console dashboard polling.
+            if service == "auditd" || (includes(["machined", "apid"], service) && contains(msg, " OK [")) { abort }
             level = del(.level)
             talos_level = del(."talos-level")
-            # kubelet's klog lines: I/W/E/F prefix
-            if level == null && match(string(._msg) ?? "", r'^[IWEF]\d{4} \d') {
-              level = get!({"I": "info", "W": "warning", "E": "error", "F": "fatal"}, [slice!(string!(._msg), 0, 1)])
+            if level == null {
+              # klog (kubelet) and zap console (controller-runtime) prefixes
+              m = parse_regex(msg, r'^(?:(?P<k>[IWEF])\d{4} \d|\S+Z (?P<z>DEBUG|INFO|WARN|ERROR) )') ?? {}
+              level = get({"I": "info", "W": "warning", "E": "error", "F": "fatal"}, [string(m.k) ?? ""]) ?? null
+              if level == null { level = downcase(string(m.z) ?? "") }
+              if level == "" { level = talos_level }
             }
-            .level = if level == null { talos_level } else { level }
+            if level == "debug" { abort }
+            .host = get_env_var!("VECTOR_SELF_NODE_NAME")
+            .service = service
+            .level = level
+            ._msg = msg
+            ._time = del(."talos-time")
       sinks:
         victoria_logs:
           type: http
