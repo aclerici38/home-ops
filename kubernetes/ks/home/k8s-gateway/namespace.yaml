@@ -5,6 +5,7 @@ kind: Namespace
 metadata:
   name: k8s-gateway
   labels:
+    dormammu.internal/logs: "true"
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/audit: restricted
     pod-security.kubernetes.io/warn: restricted
