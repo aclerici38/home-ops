@@ -9,9 +9,15 @@ spec:
     matchLabels:
       app.kubernetes.io/instance: recyclarr
       app.kubernetes.io/name: recyclarr
-  # Nothing connects in: the CLI runs in the pod, and baseline admits Prometheus.
+  # Baseline admits Prometheus; pocket-id egress comes from recyclarr-pocket-id.
   ingress:
-    - {}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway
+            gateway.envoyproxy.io/owning-gateway-name: trusted
+      toPorts:
+        - ports:
+            - {port: "7982", protocol: TCP}
   egress:
     - toEndpoints:
         - matchLabels:

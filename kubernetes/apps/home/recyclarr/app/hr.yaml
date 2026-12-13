@@ -12,8 +12,8 @@ spec:
     spec:
       interval: 15m
       ref:
-        tag: 9.0.0
-        digest: sha256:f3f6a297ff6603c203d8b3426ba23fc03b23be3c88a469f093bcf016edf2bc51
+        tag: 9.1.0
+        digest: sha256:60f34520f30cef8007427722355a526297d8dc6971b5adaf94e0d3e2073ae1bc
       url: oci://ghcr.io/recyclarr/charts/recyclarr
       # Chart is unsigned; add cosign verify if upstream starts signing it.
   install:
@@ -24,6 +24,8 @@ spec:
     timeout: 5m
     remediation:
       retries: 1
+  dependsOn:
+    - name: recyclarr-resources
   postRenderers:
     - kustomize:
         patches:
@@ -35,10 +37,22 @@ spec:
                 path: /spec/template/spec/hostUsers
                 value: false
   values:
-    image:
-      tag: 9.0.0@sha256:4973d11b18b5ef09fb226f4161eecb16434ff7e6b43c56d50fceb52fb22c66c7
     apiKey:
       existingSecret: recyclarr-api-key
+    auth:
+      oidc:
+        issuer: https://id.clerici.tech
+        clientId: {existingSecret: recyclarr-oidc-credentials, existingSecretKey: client_id}
+        clientSecret: {existingSecret: recyclarr-oidc-credentials, existingSecretKey: client_secret}
+        redirectUrl: https://recyclarr.clerici.tech/api/v1/auth/oidc/callback
+        autoRedirect: true
+    httpRoute:
+      enabled: true
+      hostnames:
+        - recyclarr.clerici.tech
+      parentRefs:
+        - name: trusted
+          namespace: envoy-gateway
     configs:
       existingConfigMap: recyclarr-configs
     settings:
@@ -59,6 +73,14 @@ spec:
         storageClass: ceph-block
     serviceMonitor:
       enabled: true
+    prometheusRule:
+      enabled: true
+    grafanaDashboard:
+      enabled: true
+      grafanaOperator:
+        enabled: true
+        matchLabels:
+          grafana.internal/instance: grafana
     resources:
       requests:
         cpu: 10m
