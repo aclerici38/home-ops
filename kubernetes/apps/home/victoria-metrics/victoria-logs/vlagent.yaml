@@ -23,6 +23,14 @@ spec:
     # Home Assistant and immich-ml can't log JSON and colour their text.
     decolorizeFields:
       - _msg
+    # CNPG nests the real message under record (msg is just "record"); envoy-ratelimit uses @message.
+    msgFields:
+      - record.message
+      - record.msg
+      - message
+      - msg
+      - log
+      - "@message"
     # A non-default path stops the operator mounting all of host /var/log and /var/lib.
     logsPath: /logs
   volumes:

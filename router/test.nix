@@ -148,13 +148,12 @@ pkgs.testers.runNixOSTest {
             for ns in ["guest", "iot"]:
                 client.fail(f"ip netns exec {ns} nc -zw1 {target}")
 
-    with subtest("Kubernetes and Talos require an admin, even on a VIP"):
-        client.succeed("ip -n house addr add 10.0.20.70/24 dev v20")
+    with subtest("Kubernetes and Talos require trust"):
         for port in [6443, 50000, 50001]:
             client.succeed(f"ip netns exec lab nc -lk {port} >/dev/null 2>&1 &")
-            client.wait_until_succeeds(f"ip netns exec house nc -s 10.0.20.70 -zw2 10.0.30.9 {port}")
-            client.fail(f"ip netns exec house nc -s 10.0.20.9 -zw1 10.0.30.9 {port}")
-        client.fail("ip netns exec house nc -s 10.0.20.9 -zw1 10.38.55.32 6443")
+            client.wait_until_succeeds(f"ip netns exec house nc -zw2 10.0.30.9 {port}")
+            for ns in ["guest", "iot"]:
+                client.fail(f"ip netns exec {ns} nc -zw1 10.0.30.9 {port}")
 
     with subtest("IPv6 VIPs also require trust"):
         vip6 = "fdf6:d3fd:1748:55::32"

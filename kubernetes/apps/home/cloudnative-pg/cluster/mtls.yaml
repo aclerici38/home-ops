@@ -133,6 +133,9 @@ spec:
       idle_transaction_timeout: "60"
       server_idle_timeout: "180"
       max_prepared_statements: "200"
+      # The exporter's unix-socket logins were ~90% of all pgbouncer lines.
+      log_connections: "0"
+      log_disconnections: "0"
       client_tls_sslmode: verify-full
       server_tls_sslmode: verify-full
       server_tls_protocols: tlsv1.3
@@ -200,6 +203,8 @@ spec:
       listen_backlog: "1024"
       query_wait_timeout: "120"
       server_idle_timeout: "180"
+      log_connections: "0"
+      log_disconnections: "0"
       client_tls_sslmode: verify-full
       server_tls_sslmode: verify-full
       server_tls_protocols: tlsv1.3

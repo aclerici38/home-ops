@@ -51,19 +51,13 @@ chain input {
   counter drop
 }
 
-chain cluster_api {
-  ip saddr @admin4 counter accept
-  iifname "wg0" counter accept # only admins enter trusted_forward
-  counter drop
-}
-
 # Shared by trusted VLANs and individual WireGuard admins. Never match wg0
 # as a generic local destination: only explicitly reachable sites are allowed.
 chain trusted_forward {
   oifname "wan" ip daddr $modem tcp dport { 80, 443 } counter accept
   oifname "wg0" ip daddr @wg_reachable counter accept
-  # Check Kubernetes and Talos before the general VIP rules.
-  oifname $lab tcp dport { 6443, 50000, 50001 } jump cluster_api
+  # Kubernetes and Talos do their own auth.
+  oifname $lab tcp dport { 6443, 50000, 50001 } counter accept
   oifname $lab ip daddr @cluster_vips4 meta l4proto { tcp, udp } counter accept
   oifname $lab ip6 daddr @cluster_vips6 meta l4proto { tcp, udp } counter accept
   oifname @local_ifaces tcp dport { 22, 80, 443, 5900, 5901, 8080 } counter accept
