@@ -2,6 +2,16 @@
 { lib, ... }:
 let
   site = import ./site.nix;
+  victoriaLogs =
+    extra:
+    {
+      type = "http";
+      uri = "http://${site.cluster.logs}:9428/insert/jsonline";
+      request.headers.VL-Stream-Fields = "host,service";
+      encoding.codec = "json";
+      framing.method = "newline_delimited";
+    }
+    // extra;
 in
 {
   # blocky-ui queries the query log's fields.
@@ -75,18 +85,15 @@ in
       };
 
       # Header, not query arg: the cluster netpol matches the bare path.
-      sinks.victoria_logs = {
-        type = "http";
-        inputs = [
-          "shape"
-          "omada"
-        ];
-        uri = "http://${site.cluster.logs}:9428/insert/jsonline";
-        request.headers.VL-Stream-Fields = "host,service";
-        encoding.codec = "json";
-        framing.method = "newline_delimited";
+      sinks.victoria_logs = victoriaLogs {
+        inputs = [ "shape" ];
         # The journal is the buffer: checkpoints only advance once VictoriaLogs has the batch.
         acknowledgements.enabled = true;
+      };
+      # UDP syslog can't be acknowledged.
+      sinks.victoria_logs_omada = victoriaLogs {
+        inputs = [ "omada" ];
+        acknowledgements.enabled = false;
       };
     };
   };
