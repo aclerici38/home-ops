@@ -17,7 +17,7 @@ spec:
     resources:
       requests:
         storage: 10Gi
-  # Router ingest. Local keeps the router's source IP for the netpol.
+  # Router and Omada ingest. Local keeps source IPs for the netpol.
   serviceSpec:
     useAsDefault: false
     metadata:
@@ -26,11 +26,19 @@ spec:
     spec:
       type: LoadBalancer
       externalTrafficPolicy: Local
+  syslogSpec:
+    udpListeners:
+      - listenPort: 5514
+        streamFields: service,hostname
   extraArgs:
     # Default 5s; fewer small part flushes means less Ceph write amplification.
     inmemoryDataFlushInterval: 1m
     # Default is 2x node cores (40 on cain); four agents replaying backfill OOMed it.
     maxConcurrentInserts: "4"
+    # Omada stamps local time without a zone.
+    syslog.useLocalTimestamp.udp: "true"
+    syslog.useRemoteIP.udp: "true"
+    syslog.extraFields.udp: '{"service":"omada"}'
   resources:
     requests:
       cpu: 50m

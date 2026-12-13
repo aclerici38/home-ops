@@ -2,16 +2,6 @@
 { lib, ... }:
 let
   site = import ./site.nix;
-  victoriaLogs =
-    extra:
-    {
-      type = "http";
-      uri = "http://${site.cluster.logs}:9428/insert/jsonline";
-      request.headers.VL-Stream-Fields = "host,service";
-      encoding.codec = "json";
-      framing.method = "newline_delimited";
-    }
-    // extra;
 in
 {
   # blocky-ui queries the query log's fields.
@@ -27,12 +17,6 @@ in
           type = "journald";
           journal_namespace = "blocky";
         };
-        # The controller's alerts, events and audit logs (Logs > Setting > Advanced: 10.0.10.1:5514).
-        omada_syslog = {
-          type = "syslog";
-          mode = "udp";
-          address = "0.0.0.0:5514";
-        };
       };
 
       # Other units ship only at err and above. nft fields: `| unpack_logfmt` at query time.
@@ -47,7 +31,7 @@ in
             replace(string(._SYSTEMD_UNIT) ?? string(.SYSLOG_IDENTIFIER) ?? "unknown", r'\.service$', "")
           }
           priority = to_int(.PRIORITY) ?? 6
-          keep = ["blocky", "kernel", "chronyd", "comin", "dnsmasq", "frr", "nftables", "sshd", "systemd-networkd"]
+          keep = ["blocky", "kernel", "chronyd", "comin", "dnsmasq", "frr", "nftables", "sshd", "systemd-networkd", "vector"]
           if priority > 3 && !includes(keep, service) { abort }
 
           msg = string(.message) ?? ""
@@ -67,39 +51,22 @@ in
         '';
       };
 
-      # Device entries carry a [type:name:mac] tag. No _time: Omada stamps local time without a zone.
-      transforms.omada = {
-        type = "remap";
-        inputs = [ "omada_syslog" ];
-        source = ''
-          msg = strip_whitespace(string(.message) ?? "")
-          tag = parse_regex(msg, r'\[(?P<device_type>[^:\]]+):(?P<device>[^\]]+):(?P<device_mac>[0-9A-Fa-f-]{17})\]\s*(?P<msg>.*)') ?? {}
-          msg = string(del(tag.msg)) ?? msg
-          . = merge({
-            "_msg": msg,
-            "host": get_hostname!(),
-            "service": "omada",
-            "level": string(.severity) ?? "info",
-          }, tag)
-        '';
-      };
-
       # Header, not query arg: the cluster netpol matches the bare path.
-      sinks.victoria_logs = victoriaLogs {
+      sinks.victoria_logs = {
+        type = "http";
         inputs = [ "shape" ];
+        uri = "http://${site.cluster.logs}:9428/insert/jsonline";
+        request.headers.VL-Stream-Fields = "host,service";
+        encoding.codec = "json";
+        framing.method = "newline_delimited";
         # The journal is the buffer: checkpoints only advance once VictoriaLogs has the batch.
         acknowledgements.enabled = true;
-      };
-      # UDP syslog can't be acknowledged.
-      sinks.victoria_logs_omada = victoriaLogs {
-        inputs = [ "omada" ];
-        acknowledgements.enabled = false;
       };
     };
   };
 
   systemd.services.vector.serviceConfig = {
-    # The module grants CAP_NET_BIND_SERVICE for listening sources; 5514 doesn't need it.
+    # The module grants CAP_NET_BIND_SERVICE for listening sources; none here.
     AmbientCapabilities = lib.mkForce [ ];
     CapabilityBoundingSet = "";
     SystemCallFilter = [
@@ -108,11 +75,7 @@ in
     ];
     SystemCallErrorNumber = "EPERM";
     IPAddressDeny = "any";
-    # Omada sends to its own address over lo; nft drops 5514 from other interfaces.
-    IPAddressAllow = [
-      site.cluster.logs
-      site.vlans.man.v4.router
-    ];
+    IPAddressAllow = site.cluster.logs;
     MemoryMax = "256M";
   };
 }

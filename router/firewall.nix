@@ -50,6 +50,7 @@ let
       define lab_router = ${lab.v4.router}
       define lab_subnet = ${lab.v4.subnet}
       define modem = ${site.wan.modem}
+      define victoria_logs = ${cluster.logs}
       define site_ula = ${site.ula}::/48
     ''
     (lib.concatMapStrings (v: "define ${v.name} = \"${v.iface}\"\n") vlans)
