@@ -37,7 +37,7 @@ spec:
           scrutiny:
             image:
               repository: ghcr.io/starosdev/scrutiny
-              tag: 1.80.8-web@sha256:33c707a81f7d2714b8b7c21f66d585537903a42f619c7fa21e0504aa8c3104e4
+              tag: 1.81.0-web@sha256:6393eb8ed26537eab2c62f84e3a7d8ebb3c67f8a0f5e87d83301f60b4b93f4aa
             env:
               SCRUTINY_NO_LOGO: true
               SCRUTINY_WEB_INFLUXDB_HOST: scrutiny-influxdb
@@ -105,7 +105,7 @@ spec:
           scrutiny-collector:
             image:
               repository: ghcr.io/starosdev/scrutiny
-              tag: 1.80.8-collector@sha256:e690f2109d5f806da1b30c5c0f9cea99b4a0110b05eecf1fa06ddf6c85de94a0
+              tag: 1.81.0-collector@sha256:1738a918b057922a38f05e7f6f7adfbbbbedd443f9d2f7f9746dda18ac0b25fc
             # The image's entrypoint rewrites /etc/cron.d and su's into cron,
             # which needs a writable rootfs plus SETUID/SETGID. A plain loop
             # needs neither; the first pass doubles as run-on-startup.
@@ -158,7 +158,7 @@ spec:
           collector-zfs:
             image:
               repository: ghcr.io/starosdev/scrutiny
-              tag: 1.80.8-collector-zfs@sha256:e344d1777acd85ad640f19f91385c71d481fb85a1ddeebe2065ae970c0e2809e
+              tag: 1.81.0-collector-zfs@sha256:e3580a4d19040a1900b09a7b9868cf4584b9981d29ed2b46478a77c4a78698d1
             command: *loop
             args:
               - /opt/scrutiny/bin/scrutiny-collector-zfs
