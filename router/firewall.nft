@@ -107,6 +107,7 @@ chain forward {
   iifname $cottage ip daddr 10.0.20.25 tcp dport 1400 counter accept # cottage Sonos to Home Assistant
   iifname $man ip daddr $victoria_logs udp dport 5514 counter accept # Omada syslog
   iifname $voip ip saddr 10.0.60.132 ip daddr $victoria_logs udp dport 5515 counter accept # gate panel syslog
+  iifname $voip ip saddr 10.0.60.76 ip daddr $victoria_logs udp dport 5516 counter accept # Yealink base syslog
 
   iifname != "wan" limit rate 5/second log prefix "nft-drop-fwd: "
   counter drop
