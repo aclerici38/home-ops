@@ -103,6 +103,8 @@ spec:
                 # Cordon shouldn't drain
                 excludedTaints:
                   - node.kubernetes.io/unschedulable
+                  # Operator re-taints during every agent restart
+                  - node.cilium.io/agent-not-ready
             - name: RemovePodsViolatingInterPodAntiAffinity
               args:
                 namespaces:
