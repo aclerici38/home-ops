@@ -17,6 +17,8 @@ data:
     bpfClockProbe: true
     # Enforce NetworkPolicies; pods no policy selects stay allow-all.
     policyEnforcementMode: default
+    # Reject denied egress so clients fail fast (e.g. socket LB handing out a just-deleted backend).
+    policyDenyResponse: icmp
     enableIPv4BIGTCP: true
     enableIPv6BIGTCP: true
     localRedirectPolicy: true
