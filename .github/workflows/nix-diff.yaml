@@ -1,0 +1,90 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Nix Diff
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "nix-config/flake.lock"
+      - "raphael/flake.lock"
+      - "router/flake.lock"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  diff:
+    name: Package changes (${{ matrix.dir }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Reporting is advisory. The Nix workflow owns the required checks.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: nix-config
+            attributes: |
+              - displayName: Mac mini
+                attribute: darwinConfigurations.Anthonys-Mac-mini.config.system.build.toplevel
+              - displayName: MacBook Pro
+                attribute: darwinConfigurations.Anthonys-MacBook-Pro.config.system.build.toplevel
+              - displayName: MacBook Air
+                attribute: nixosConfigurations.macbook-air.config.system.build.toplevel
+          - dir: raphael
+            attributes: |
+              - displayName: Raphael
+                attribute: nixosConfigurations.raphael.config.system.build.toplevel
+          - dir: router
+            attributes: |
+              - displayName: Router
+                attribute: nixosConfigurations.router.config.system.build.toplevel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      # The PR merge commit's first parent is the base. Skip Nix for untouched flakes.
+      - name: Check lockfile
+        id: lock
+        env:
+          DIR: ${{ matrix.dir }}
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD -- "$DIR/flake.lock")
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+        if: steps.lock.outputs.changed
+        with:
+          determinate: false
+
+      - uses: natsukium/nix-diff-action@98f606826342376a063160500a3ebf8664d933e9 # v1.2.1
+        if: steps.lock.outputs.changed
+        with:
+          mode: diff-only
+          build: false
+          directory: ${{ matrix.dir }}
+          attributes: ${{ matrix.attributes }}
+
+  comment:
+    name: Report package changes
+    needs: diff
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - uses: natsukium/nix-diff-action@98f606826342376a063160500a3ebf8664d933e9 # v1.2.1
+        with:
+          mode: comment-only
+          comment-strategy: update
+          skip-no-change: false
