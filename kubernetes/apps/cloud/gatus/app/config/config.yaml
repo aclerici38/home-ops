@@ -46,6 +46,12 @@ external-endpoints:
     token: $${BUDDY_TOKEN}
     heartbeat:
       interval: 10m
+  - name: router-wan
+    group: buddy
+    token: $${BUDDY_TOKEN}
+    heartbeat:
+      # Gatus checks on this interval too, so detection can take two intervals.
+      interval: 90s
 
 metrics: true
 

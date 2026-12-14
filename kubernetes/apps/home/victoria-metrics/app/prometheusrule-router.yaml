@@ -285,6 +285,16 @@ spec:
           expr: |-
             rate(smokeping_response_duration_seconds_sum{job="router-smokeping"}[10m])
               / rate(smokeping_response_duration_seconds_count{job="router-smokeping"}[10m])
+        - record: router:smokeping_reply:ratio_rate2m
+          expr: |-
+            rate(smokeping_response_duration_seconds_count{job="router-smokeping", target!="modem"}[2m])
+              / (rate(smokeping_requests_total{job="router-smokeping", target!="modem"}[2m]) > 0)
+        # Send a heartbeat while at least one public probe per address family is healthy.
+        - alert: RouterWANHeartbeat
+          expr: |-
+            (max(router:smokeping_reply:ratio_rate2m{ip!~".*:.*"}) > 0.5)
+              and on () (max(router:smokeping_reply:ratio_rate2m{ip=~".*:.*"}) > 0.5)
+              and on () (up{job="router-smokeping"} == 1)
         - alert: RouterWANDefaultRouteMissing
           expr: |-
             up{job="router"} == 1

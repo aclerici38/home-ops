@@ -122,6 +122,13 @@ data:
               repeat_interval: 2m
               matchers:
                 - alertname="Watchdog"
+            # Only home emits this alert. Cloud Gatus monitors the missed pushes.
+            - receiver: router-wan-heartbeat
+              group_wait: 0s
+              group_interval: 30s
+              repeat_interval: 30s
+              matchers:
+                - alertname="RouterWANHeartbeat"
             - receiver: "null"
               matchers:
                 - alertname="InfoInhibitor"
@@ -142,12 +149,17 @@ data:
             webhook_configs:
               - url: https://${GATUS_BUDDY_HOST}/api/v1/endpoints/buddy_${CLUSTER_NAME}/external?success=true
                 send_resolved: false
-                http_config:
+                http_config: &buddyAuth
                   authorization:
                     type: Bearer
                     credentials:
                       name: victoria-metrics
                       key: BUDDY_TOKEN
+          - name: router-wan-heartbeat
+            webhook_configs:
+              - url: https://${GATUS_BUDDY_HOST}/api/v1/endpoints/buddy_router-wan/external?success=true
+                send_resolved: false
+                http_config: *buddyAuth
           - name: discord
             discord_configs:
               - send_resolved: false

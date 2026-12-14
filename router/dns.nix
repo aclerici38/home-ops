@@ -101,8 +101,8 @@ in
         prefetchExpires = "1h";
         prefetchThreshold = 30;
         prefetchMaxItemsCount = 0;
-        # Never cache NXDOMAIN or empty answers; errors aren't cached either way.
-        cacheTimeNegative = "-1m";
+        # Briefly cache NXDOMAIN and empty answers to absorb client retries.
+        cacheTimeNegative = "1m";
       };
 
       # Offline Omada, Amcrest and Reolink gear retries its blocked clouds every minute.
@@ -162,6 +162,8 @@ in
           downloads = {
             attempts = 12;
             cooldown = "10s";
+            # The NixOS unit owns /var/lib/blocky via StateDirectory.
+            cachePath = "/var/lib/blocky/lists";
           };
         };
         # Default 6h delays allowlist changes.
