@@ -77,10 +77,17 @@
     ];
   };
 
-  services.journald.extraConfig = ''
-    Storage=volatile
-    RuntimeMaxUse=256M
-  '';
+  services.journald =
+    let
+      journalSettings = {
+        Storage = "volatile";
+        RuntimeMaxUse = "256M";
+      };
+    in
+    if lib.versionAtLeast lib.version "26.11" then
+      { settings.Journal = journalSettings; }
+    else
+      { extraConfig = lib.generators.toKeyValue { } journalSettings; };
   zramSwap.enable = true;
 
   boot.kernel.sysctl = {
