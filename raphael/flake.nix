@@ -2,7 +2,7 @@
   description = "RV minimal nix/docker host";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     # k3s upgrades from unstable
     nixpkgs-k3s.url = "github:NixOS/nixpkgs/nixos-unstable";
     disko = {
