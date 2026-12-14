@@ -26,6 +26,8 @@ spec:
     - name: kopiur
       namespace: kopiur
   values:
+    cnpg:
+      poolMode: session # TREK sets search_path per connection.
     externalSecret: {}
     pocketId:
       group: fam

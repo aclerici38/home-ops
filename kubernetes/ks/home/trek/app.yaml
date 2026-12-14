@@ -7,6 +7,8 @@ metadata:
   namespace: flux-system
 spec:
   targetNamespace: trek
+  dependsOn:
+    - name: cnpg-cluster
   sourceRef:
     kind: GitRepository
     name: flux-system
