@@ -42,6 +42,8 @@ spec:
     inmemoryDataFlushInterval: 1m
     # Default is 2x node cores (40 on cain); four agents replaying backfill OOMed it.
     maxConcurrentInserts: "4"
+    # Queue bursts of parallel Blocky UI queries to limit peak memory use.
+    search.maxConcurrentRequests: "4"
     # Omada stamps local time without a zone.
     # Per-listener flags are positional: omada (5514), grandstream (5515), yealink (5516).
     syslog.useLocalTimestamp.udp: "true,true,true"
@@ -50,6 +52,6 @@ spec:
   resources:
     requests:
       cpu: 50m
-      memory: 256Mi
+      memory: 512Mi
     limits:
-      memory: 1Gi
+      memory: 2Gi
