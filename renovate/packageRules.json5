@@ -92,6 +92,34 @@
       addLabels: ["raphael"],
     },
     {
+      // Leave whole-flake lock maintenance to Nix. The node named nixpkgs
+      // currently belongs to a transitive input in all three locks.
+      description: "Skip native lookups for the ambiguous nixpkgs input",
+      matchManagers: ["nix"],
+      matchFileNames: ["nix-config/flake.nix", "raphael/flake.nix", "router/flake.nix"],
+      matchDepNames: ["nixpkgs"],
+      enabled: false,
+    },
+    {
+      description: "Review NixOS release upgrades separately for each host",
+      matchManagers: ["custom.regex"],
+      matchDepNames: ["NixOS"],
+      allowedVersions: "/^nixos-\\d{2}\\.\\d{2}$/",
+      additionalBranchPrefix: "{{parentDir}}-",
+      commitMessageSuffix: "({{parentDir}})",
+      addLabels: ["renovate/nix"],
+      automerge: false,
+      rebaseWhen: "behind-base-branch",
+      postUpgradeTasks: {
+        // Reconcile the changed URL without refreshing unrelated inputs.
+        commands: [
+          "nix --extra-experimental-features 'nix-command flakes' flake lock ./{{packageFileDir}}",
+        ],
+        installTools: { nix: {} },
+        fileFilters: ["{raphael,router}/flake.lock"],
+      },
+    },
+    {
       // Override renovate's k3s workaround
       description: "raphael k3s pin is minor-only; override the built-in k3s full-version workaround",
       matchDatasources: ["github-releases"],

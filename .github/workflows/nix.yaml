@@ -58,9 +58,19 @@ jobs:
         run: nix shell nixpkgs#deadnix --command deadnix --fail nix-config raphael router
 
   flake-checker:
-    name: Flake Health
+    name: Flake Health (${{ matrix.dir }})
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: nix-config
+            keys: nixpkgs,nixpkgs-nixos
+          - dir: raphael
+            keys: nixpkgs,nixpkgs-k3s
+          - dir: router
+            keys: nixpkgs,nixpkgs-unstable
     permissions:
       contents: read
     steps:
@@ -72,14 +82,9 @@ jobs:
       - name: Flake Checker
         uses: DeterminateSystems/flake-checker-action@3164002371bc90729c68af0e24d5aacf20d7c9f6 # v12
         with:
-          flake-lock-path: nix-config/flake.lock
-          nixpkgs-keys: nixpkgs,nixpkgs-nixos
-          fail-mode: true
-
-      - name: Flake Checker (raphael)
-        uses: DeterminateSystems/flake-checker-action@3164002371bc90729c68af0e24d5aacf20d7c9f6 # v12
-        with:
-          flake-lock-path: raphael/flake.lock
+          flake-lock-path: ${{ matrix.dir }}/flake.lock
+          nixpkgs-keys: ${{ matrix.keys }}
+          ignore-missing-flake-lock: false
           fail-mode: true
 
   eval:
@@ -125,7 +130,7 @@ jobs:
         run: |
           for attr in $ATTRS; do
             echo "::group::$attr"
-            nix eval --raw "./$DIR#$attr.config.system.build.toplevel.drvPath"
+            nix eval --no-update-lock-file --raw "./$DIR#$attr.config.system.build.toplevel.drvPath"
             echo
             echo "::endgroup::"
           done

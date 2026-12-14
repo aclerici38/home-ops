@@ -5,7 +5,7 @@
   ...
 }:
 let
-  # renovate: datasource=github-releases depName=k3s-io/k3s versioning=loose
+  # Renovate tracks the minor here and the patch via nixpkgs-k3s in flake.lock.
   k3sMinor = "1.37";
 
   # "1.34" -> attribute name "k3s_1_34"

@@ -2,19 +2,29 @@
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   customManagers: [
     {
+      // The native extractor reads the old lock during edit validation and can
+      // mistake Comin's transitive nixpkgs for the root input (renovatebot/renovate#45258).
+      description: "Track stable NixOS channels directly in flake.nix",
+      customType: "regex",
+      managerFilePatterns: ["/^(raphael|router)/flake\\.nix$/"],
+      matchStrings: [
+        '(?m)^\\s*nixpkgs\\.url\\s*=\\s*"github:NixOS/nixpkgs/(?<currentValue>nixos-\\d{2}\\.\\d{2})";',
+      ],
+      depNameTemplate: "NixOS",
+      packageNameTemplate: "https://github.com/NixOS/nixpkgs",
+      datasourceTemplate: "git-refs",
+      versioningTemplate: "nixpkgs",
+    },
+    {
       description: ["Track nix k3s version pin in raphael"],
       customType: "regex",
       managerFilePatterns: ["/(^|/)raphael/nixos/k3s\\.nix$/"],
-      matchStrings: [
-        // renovate: datasource=github-releases depName=k3s-io/k3s versioning=loose
-        // k3sMinor = "1.34";
-        'datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) versioning=(?<versioning>\\S+)\\s+k3sMinor\\s*=\\s*"(?<currentValue>[^"]+)"',
-      ],
-      datasourceTemplate: "{{{datasource}}}",
-      versioningTemplate: "{{{versioning}}}",
-      // Upstream tags are e.g. v1.36.2+k3s1; keep the pin minor-only. rc tags
-      // are GitHub prereleases so ignoreUnstable (default) drops them.
-      extractVersionTemplate: "^v(?<version>\\d+\\.\\d+)",
+      matchStrings: ['k3sMinor\\s*=\\s*"(?<currentValue>\\d+\\.\\d+)"'],
+      depNameTemplate: "k3s-io/k3s",
+      datasourceTemplate: "github-releases",
+      versioningTemplate: "loose",
+      // Only final releases, e.g. v1.36.2+k3s1. The lock supplies the patch.
+      extractVersionTemplate: "^v(?<version>\\d+\\.\\d+)\\.\\d+\\+k3s\\d+$",
     },
     {
       // The tag keeps its v: the digest lookup fetches releases/tags/<currentValue>.
@@ -30,7 +40,7 @@
       versioningTemplate: "semver",
     },
     {
-      // Same shape as llmkube; the new digest comes from SHA256SUMS.txt.
+      // Renovate can hash the asset directly when SHA256SUMS.txt exceeds its size limit.
       description: ["Track the router's Starosdev scrutiny collector binary"],
       customType: "regex",
       managerFilePatterns: ["/(^|/)router/scrutiny\\.nix$/"],
