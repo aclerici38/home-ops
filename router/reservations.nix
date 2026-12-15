@@ -25,7 +25,7 @@
     gate-access-panel = "132 ec:74:d7:db:fd:66";
   };
   iot = {
-    front-opensprinkler = "96 f8:b3:b7:90:a5:01";
+    front-opensprinkler = "198 f8:b3:b7:90:a5:fe";
     office-opensprinkler = "99 ec:64:c9:f4:76:54";
     gate-opensprinkler = "107 f8:b3:b7:90:a4:4c";
     living-room-bravia = "152 2c:9c:58:0f:0a:fd";
