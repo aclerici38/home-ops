@@ -20,6 +20,18 @@
       enabled: false,
     },
     {
+      description: "Track stable Atuin image tags",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/atuinsh/atuin"],
+      extractVersion: "^(?<version>v?\\d+\\.\\d+\\.\\d+)$",
+    },
+    {
+      description: "Track Jellyfin's major.minor image tags",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/jellyfin/jellyfin"],
+      extractVersion: "^(?<version>v?\\d+\\.\\d+)$",
+    },
+    {
       description: ["Custom versioning for calibre-web-automated (V)"],
       matchDatasources: ["docker"],
       matchPackageNames: ["/calibre-web-automated/"],
