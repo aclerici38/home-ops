@@ -54,7 +54,12 @@
     {
       description: ["Process various other dependencies"],
       customType: "regex",
-      managerFilePatterns: ["!/^renovate\\//"],
+      managerFilePatterns: [
+        "globals.env",
+        "talos/**/.env",
+        "kubernetes/charts/**/*.tpl",
+        "kubernetes/flux/**/*.yaml",
+      ],
       matchStrings: [
         // Example: `k3s_release_version: "v1.27.3+k3s1"` (general regex matcher).
         // Excludes '@' so digest-pinned values only match the pattern below.
@@ -74,7 +79,11 @@
     {
       description: "Detect CNPG imageName and extension reference fields",
       customType: "regex",
-      managerFilePatterns: ["/.+\\.ya?ml(?:\\.j2)?$/"],
+      managerFilePatterns: [
+        "kubernetes/apps/**/cloudnative-pg/**/*.yaml",
+        "kubernetes/apps/**/resources.yaml",
+        "kubernetes/flux/**/timezone.yaml",
+      ],
       matchStrings: [
         "(?:imageName|reference):\\s+(?<depName>[^@\\s]+):(?<currentValue>[^@\\s/]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?",
       ],
@@ -83,7 +92,10 @@
     {
       description: "Detect CNPG Database CRD vchord extension version pin",
       customType: "regex",
-      managerFilePatterns: ["/.+\\.ya?ml(?:\\.j2)?$/"],
+      managerFilePatterns: [
+        "kubernetes/apps/**/cloudnative-pg/**/*.yaml",
+        "kubernetes/apps/**/resources.yaml",
+      ],
       matchStrings: [
         "name:\\s+vchord\\b(?:\\n[ \\t]*|\\n +[^-\\s][^\\n]*)*?\\n +version:\\s*[\"']?(?<currentValue>\\d+\\.\\d+\\.\\d+)[\"']?",
         "version:\\s*[\"']?(?<currentValue>\\d+\\.\\d+\\.\\d+)[\"']?(?:\\n[ \\t]*|\\n +[^-\\s][^\\n]*)*?\\n +name:\\s+vchord\\b",
@@ -133,6 +145,7 @@
       ],
       datasourceTemplate: "docker",
       depNameTemplate: "ghcr.io/siderolabs/kubelet",
+      extractVersionTemplate: "^(?<version>v\\d+\\.\\d+\\.\\d+)$",
     },
     {
       // Every schema shares one constant depName so the automerge bundle's
