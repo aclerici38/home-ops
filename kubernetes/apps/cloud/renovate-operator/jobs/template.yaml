@@ -31,6 +31,14 @@ spec:
           },
         ],
         cachePrivatePackages: true,
+        // Let successive 30-minute jobs reuse registry and GitHub release lookups.
+        cacheTtlOverride: {
+          'datasource-docker-releases-v2': 45,
+          'datasource-docker-tags': 45,
+          'datasource-releases-docker': 45,
+          'datasource-releases-github-releases': 45,
+          'datasource-releases-github-tags': 45,
+        },
         customEnvVariables: {
           MISE_TRUSTED_CONFIG_PATHS: '/tmp/repos',
         },
@@ -68,9 +76,10 @@ spec:
     sizeLimit: 4Gi
   resources:
     requests:
+      cpu: 500m
       memory: 2Gi
     limits:
-      cpu: 1000m
+      cpu: 2000m
       memory: 5Gi
   githubAppReference:
     secretName: renovate-operator
