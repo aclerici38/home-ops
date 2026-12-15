@@ -77,17 +77,18 @@ in
       bootstrapDns = [
         "8.8.8.8"
         "1.1.1.1"
-        "9.9.9.9"
-        "2620:fe::fe"
+        "9.9.9.10"
+        "2620:fe::10"
         "2606:4700:4700::1111"
         "2001:4860:4860::8888"
       ];
       upstreams = {
         init.strategy = "fast";
+        # Apply filtering locally so Blocky can log blocked answers.
         groups.default = [
-          "quic://dns.quad9.net"
+          "quic://dns10.quad9.net"
           "quic://p0.freedns.controld.com"
-          "https://doh.opendns.com/dns-query"
+          "https://doh.sandbox.opendns.com/dns-query"
           "https://cloudflare-dns.com/dns-query"
         ];
       };
