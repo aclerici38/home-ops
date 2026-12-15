@@ -39,6 +39,7 @@ spec:
         // Reuse lookup results across jobs in each scheduled batch to avoid duplicate HTTP requests.
         cacheTtlOverride: {
           '*': 15,
+          'datasource-github-release-attachments': 43200, // 30 days
         },
         customEnvVariables: {
           MISE_TRUSTED_CONFIG_PATHS: '/tmp/repos',
