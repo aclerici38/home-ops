@@ -39,6 +39,8 @@ spec:
         // Reuse lookup results across jobs in each scheduled batch to avoid duplicate HTTP requests.
         cacheTtlOverride: {
           '*': 15,
+          'datasource-docker-architecture': 43200, // 30 days
+          'datasource-docker-imageconfig': 43200, // 30 days
           'datasource-github-release-attachments': 43200, // 30 days
         },
         customEnvVariables: {
