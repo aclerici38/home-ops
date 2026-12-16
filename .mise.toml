@@ -34,7 +34,7 @@ FLATE_SKIP_KINDS = "Secret"
 postinstall = "cd {{ env.HOME }}/home-ops 2>/dev/null || cd {{ config_root }}; lefthook install"
 
 [tools]
-"aqua:jdx/mise" = "v2026.12.9"
+"aqua:jdx/mise" = "v2026.12.10"
 
 # k8s
 kubectl = "1.37.4"
@@ -56,7 +56,7 @@ talosctl = "1.14.8"
 actionlint = "1.7.12"
 age = "1.4.0"
 atuin = "18.28.0"
-claude-code = "2.1.347"
+claude-code = "2.1.348"
 cosign = "3.1.6"
 crane = "0.22.1"
 dyff = "1.12.0"
@@ -73,7 +73,7 @@ shellcheck = "0.12.0"
 shfmt = "3.15.0"
 sops = "3.13.3"
 taplo = "0.10.0"
-uv = "0.13.15"
+uv = "0.13.16"
 yamlfmt = "0.21.0"
 yamllint = { version = "1.38.0", python = "3.14" }  # pyyaml has no Python 3.15 wheels yet
 yq = "4.55.1"
@@ -89,4 +89,4 @@ zizmor = "1.33.1"
 bun = "1.4.5"
 python = "3.15.3"
 viddy = "v1.3.1"
-"github:openai/codex" = { version = "0.177.4", version_prefix = "rust-v", matching = "codex-package-" }
+"github:openai/codex" = { version = "0.178.0", version_prefix = "rust-v", matching = "codex-package-" }
