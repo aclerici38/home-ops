@@ -13,6 +13,7 @@ spec:
         allowedCommands: [
           'pnpm run bundle',
           '^mise lock --upgrade$',
+          '^mise lock --check$',
           "^nix --extra-experimental-features 'nix-command flakes' flake lock [.]/(raphael|router)$",
         ],
         allowedUnsafeExecutions: ['mise'],
@@ -23,11 +24,17 @@ spec:
             minimumReleaseAge: '3 hours',
           },
           {
-            // Upgrade formats only when mise itself changes, including CI pins
-            // and the container image, rather than every managed tool.
-            matchPackageNames: ['jdx/mise', 'ghcr.io/jdx/mise'],
+            // The branch task runs from the repo root. Ordinary tool bumps need a root lockfile.
+            matchJsonata: [
+              "manager = 'mise' and 'mise.lock' in lockFiles",
+              "packageName in ['jdx/mise', 'ghcr.io/jdx/mise']",
+            ],
             postUpgradeTasks: {
-              commands: ['mise lock --upgrade'],
+              // Check every mise update. Upgrade the format first if the branch also updates mise itself.
+              commands: [
+                '{{#with (lookupArray upgrades "packageName")}}{{#if (or (includes this "jdx/mise") (includes this "ghcr.io/jdx/mise"))}}mise lock --upgrade{{/if}}{{/with}}',
+                'mise lock --check',
+              ],
               executionMode: 'branch',
               installTools: { mise: {} },
               // Format upgrades can also generate native dependency sidecars.
