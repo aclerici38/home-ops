@@ -36,6 +36,7 @@ spec:
           },
         ],
         cachePrivatePackages: true,
+        configMigration: true,
         // Reuse lookup results across jobs in each scheduled batch to avoid duplicate HTTP requests.
         cacheTtlOverride: {
           '*': 15,
