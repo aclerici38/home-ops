@@ -39,6 +39,7 @@ let
   wgReachable = lib.concatMap (
     p: (p.networks or [ ]) ++ lib.optional (p.reachableAtTunnelAddress or false) p.address
   ) peers;
+  wgSyncthing = lib.concatMap (p: p.allowedIPs) (lib.filter (p: p.syncthing or false) peers);
 
   forceDns = lib.filter (v: v.forceDns) vlans;
   generated = lib.concatStrings [
@@ -51,6 +52,7 @@ let
       define lab_subnet = ${lab.v4.subnet}
       define modem = ${site.wan.modem}
       define victoria_logs = ${cluster.logs}
+      define syncthing = ${cluster.syncthing}
       define site_ula = ${site.ula}::/48
     ''
     (lib.concatMapStrings (v: "define ${v.name} = \"${v.iface}\"\n") vlans)
@@ -67,6 +69,7 @@ let
     (nftSet "cluster_vips6" "ipv6_addr" [ cluster.vips.v6 ])
     (nftSet "wg_admin4" "ipv4_addr" wgAdmins)
     (nftSet "wg_reachable" "ipv4_addr" wgReachable)
+    (nftSet "wg_syncthing" "ipv4_addr" wgSyncthing)
     (nftMap "dns_redirect4" "ifname : ipv4_addr" (
       lib.listToAttrs (map (v: lib.nameValuePair v.iface v.v4.router) forceDns)
     ))

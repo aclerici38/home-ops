@@ -95,10 +95,11 @@ let
     };
   };
 
-  withAllowedIPs =
-    _: peer:
+  wgPeer =
+    site: _: peer:
     peer
     // {
+      inherit site;
       allowedIPs = [ "${peer.address}/32" ] ++ (peer.networks or [ ]);
     };
 
@@ -162,6 +163,8 @@ in
     dns = "10.38.55.26";
     # VictoriaLogs LB (VICTORIA_LOGS_LB_IP)
     logs = "10.38.55.33";
+    # SYNCTHING_LB_IP
+    syncthing = "10.38.55.31";
     # ENVOY_{INTERNAL,EXTERNAL}_LB_IP in globals.env
     envoyInternal = "10.38.55.90";
     envoyExternal = "10.38.55.91";
@@ -181,20 +184,17 @@ in
     };
   };
 
-  wireguard = {
+  wireguard = rec {
     port = 51820;
     router = "10.38.0.1";
     subnet = "10.38.0.0/24";
     mtu = 1280;
     # Keys are in 1Password as wg-private-key and wg-psk-<peer>.
     # AllowedIPs binds each source to its key. Only an admin's tunnel address
-    # may initiate connections here. Site networks are destinations only.
-    peers = builtins.mapAttrs withAllowedIPs {
-      anthony_macbook = {
-        publicKey = "unO9lgimPxy3iJPYg6W+ewdS9xuGDLr54eVzR+Gz238=";
-        address = "10.38.0.2";
-        admin = true;
-      };
+    # may initiate connections here. Site networks are destinations only,
+    # except `syncthing` sites to the Syncthing LB.
+    # Sites stay connected, so the router keeps their tunnels open.
+    sites = {
       bambi = {
         publicKey = "apI1CRUv4mlp4GjxpUTkyHdZWlovdT/r6miujWSQUSk=";
         address = "10.38.0.3";
@@ -205,7 +205,20 @@ in
         publicKey = "Vwi5h8JnvAP+bDxN60EZsvWzPHbWirR6pIMlhMiQc0M=";
         address = "10.38.0.4";
         networks = [ "192.168.71.0/24" ];
+        # Its Syncthing syncs with ours (cluster.syncthing).
+        syncthing = true;
       };
     };
+    # Roaming devices: no keepalive, which would retry an offline one forever.
+    clients = {
+      anthony_macbook = {
+        publicKey = "unO9lgimPxy3iJPYg6W+ewdS9xuGDLr54eVzR+Gz238=";
+        address = "10.38.0.2";
+        admin = true;
+      };
+    };
+    peers =
+      assert builtins.intersectAttrs sites clients == { };
+      builtins.mapAttrs (wgPeer true) sites // builtins.mapAttrs (wgPeer false) clients;
   };
 }

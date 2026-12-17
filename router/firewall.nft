@@ -90,6 +90,9 @@ chain forward {
   # Other VIPs and IPv6 stay closed to untrusted VLANs.
   iifname @internet_ifaces oifname $lab ip daddr $envoy_external tcp dport { 80, 443 } counter accept
   iifname $iot oifname $lab ip daddr $envoy_internal tcp dport { 80, 443 } counter accept
+  # Syncthing sites: from the guest Wi-Fi when they're here, through their tunnel otherwise.
+  iifname $guest oifname $lab ip daddr $syncthing meta l4proto { tcp, udp } th dport 22000 counter accept
+  iifname "wg0" ip saddr @wg_syncthing oifname $lab ip daddr $syncthing meta l4proto { tcp, udp } th dport 22000 counter accept
 
   iifname { $house, $cottage } oifname $lab ip saddr @admin4 ip daddr $lab_subnet counter accept
 

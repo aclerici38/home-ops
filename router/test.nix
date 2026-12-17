@@ -143,10 +143,14 @@ pkgs.testers.runNixOSTest {
         client.wait_until_succeeds("ip netns exec guest nc -zw2 ${site.cluster.envoyExternal} 443")
         client.succeed("ip netns exec iot nc -zw2 ${site.cluster.envoyInternal} 443")
         client.fail("ip netns exec guest nc -zw1 ${site.cluster.envoyInternal} 443")
-        for target in ["10.38.55.32 443", "10.38.55.31 22000", "${site.cluster.envoyExternal} 22000"]:
+        for target in ["10.38.55.32 443", "${site.cluster.envoyExternal} 22000"]:
             client.succeed(f"ip netns exec house nc -zw2 {target}")
             for ns in ["guest", "iot"]:
                 client.fail(f"ip netns exec {ns} nc -zw1 {target}")
+        # Syncthing sites visit on the guest Wi-Fi.
+        for ns in ["house", "guest"]:
+            client.succeed(f"ip netns exec {ns} nc -zw2 ${site.cluster.syncthing} 22000")
+        client.fail("ip netns exec iot nc -zw1 ${site.cluster.syncthing} 22000")
 
     with subtest("Kubernetes and Talos require trust"):
         for port in [6443, 50000, 50001]:
@@ -169,7 +173,7 @@ pkgs.testers.runNixOSTest {
         client.wait_until_succeeds(f"ip netns exec house nc -6zw2 {vip6} 8443")
         client.fail(f"ip netns exec guest nc -6zw1 {vip6} 8443")
 
-    with subtest("WireGuard admin and reply-only sites"):
+    with subtest("WireGuard admin and mostly reply-only sites"):
         # A temporary VM peer owns every test source so the firewall decides access.
         server_key = router.succeed("wg show wg0 public-key").strip()
         client.succeed("ip -n wan link add vpn type wireguard")
@@ -195,6 +199,11 @@ pkgs.testers.runNixOSTest {
         for ip in sources[1:]:
             client.fail(f"ip netns exec wan nc -s {ip} -zw1 10.38.55.32 443")
             client.fail(f"ip netns exec wan ping -I {ip} -c1 -W1 10.38.0.1")
+        # Raphael syncs over its tunnel; Bambi doesn't run Syncthing.
+        for ip in ["10.38.0.4", "192.168.71.9"]:
+            client.succeed(f"ip netns exec wan nc -s {ip} -zw2 ${site.cluster.syncthing} 22000")
+        for ip in ["10.38.0.3", "192.168.8.9"]:
+            client.fail(f"ip netns exec wan nc -s {ip} -zw1 ${site.cluster.syncthing} 22000")
 
     with subtest("nothing listens on WAN"):
         # All at once: each blocked port costs the full 1s timeout.

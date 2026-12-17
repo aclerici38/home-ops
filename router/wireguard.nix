@@ -36,12 +36,15 @@ in
       # Default is no routes for AllowedIPs.
       RouteTable = "main";
     };
-    wireguardPeers = lib.mapAttrsToList (name: peer: {
-      PublicKey = peer.publicKey;
-      PresharedKeyFile = path "wg-psk-${name}";
-      AllowedIPs = peer.allowedIPs;
-      PersistentKeepalive = 25;
-    }) wireguard.peers;
+    wireguardPeers = lib.mapAttrsToList (
+      name: peer:
+      {
+        PublicKey = peer.publicKey;
+        PresharedKeyFile = path "wg-psk-${name}";
+        AllowedIPs = peer.allowedIPs;
+      }
+      // lib.optionalAttrs peer.site { PersistentKeepalive = 25; }
+    ) wireguard.peers;
   };
 
   environment.systemPackages = [ pkgs.wireguard-tools ];
