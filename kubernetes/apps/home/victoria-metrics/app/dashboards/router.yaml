@@ -1961,6 +1961,42 @@ spec:
               "instant": true,
               "range": false,
               "format": "table"
+            },
+            {
+              "refId": "D",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "chrony_sources_last_sample_offset_seconds{job=\"router-chrony\"}",
+              "legendFormat": "",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "E",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "chrony_sources_last_sample_error_margin_seconds{job=\"router-chrony\"}",
+              "legendFormat": "",
+              "instant": true,
+              "range": false,
+              "format": "table"
+            },
+            {
+              "refId": "F",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "$${datasource}"
+              },
+              "expr": "chrony_sources_polling_interval_seconds{job=\"router-chrony\"}",
+              "legendFormat": "",
+              "instant": true,
+              "range": false,
+              "format": "table"
             }
           ],
           "fieldConfig": {
@@ -1975,6 +2011,42 @@ spec:
                   {
                     "id": "unit",
                     "value": "percentunit"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Offset"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "s"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Error"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "s"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Poll"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "s"
                   }
                 ]
               }
@@ -2001,7 +2073,10 @@ spec:
                   "source_address": "Address",
                   "source_state": "State",
                   "Value #B": "Stratum",
-                  "Value #C": "Reachability"
+                  "Value #C": "Reachability",
+                  "Value #D": "Offset",
+                  "Value #E": "Error",
+                  "Value #F": "Poll"
                 }
               }
             }
