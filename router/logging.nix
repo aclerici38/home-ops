@@ -31,10 +31,15 @@ in
             replace(string(._SYSTEMD_UNIT) ?? string(.SYSLOG_IDENTIFIER) ?? "unknown", r'\.service$', "")
           }
           priority = to_int(.PRIORITY) ?? 6
+          msg = string(.message) ?? ""
+          # Vector logs to stderr, so journald tags its warnings and errors as info.
+          if service == "vector" {
+            lvl = parse_regex(msg, r'^\S+\s+(?P<l>ERROR|WARN)\s') ?? {}
+            if lvl.l == "ERROR" { priority = 3 } else if lvl.l == "WARN" { priority = 4 }
+          }
           keep = ["blocky", "kernel", "chronyd", "comin", "dnsmasq", "frr", "nftables", "sshd", "systemd-networkd", "vector"]
           if priority > 3 && !includes(keep, service) { abort }
 
-          msg = string(.message) ?? ""
           entry = {}
           if service == "blocky" {
             entry = object(parse_json(msg) ?? null) ?? {}
