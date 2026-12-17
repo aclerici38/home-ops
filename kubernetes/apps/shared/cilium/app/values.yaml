@@ -40,6 +40,13 @@ data:
       enabled: false
     hubble:
       enabled: true
+      tls:
+        auto:
+          # certgen reuses cilium-ca (3y, never renewed) and fails (KubeJobFailed) once it has <30d left. Fix:
+          # kubectl -n cilium delete secret cilium-ca && kubectl -n cilium create job --from=cronjob/hubble-generate-certs hubble-generate-certs-manual
+          method: cronJob
+          certValidityDuration: 30
+          schedule: "0 12 * * 1"
       ui:
         enabled: true
         rollOutPods: true
@@ -69,6 +76,9 @@ data:
         prometheus:
           serviceMonitor:
             enabled: true
+    certgen:
+      podLabels:
+        dormammu.internal/apiserver-client: "true"
     envoy:
       enabled: false
     gatewayAPI:
