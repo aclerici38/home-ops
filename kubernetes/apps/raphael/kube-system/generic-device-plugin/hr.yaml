@@ -31,6 +31,9 @@ spec:
         strategy: RollingUpdate
         pod:
           priorityClassName: system-node-critical
+          tolerations:
+            - {operator: Exists, effect: NoExecute}
+            - {operator: Exists, effect: NoSchedule}
         containers:
           generic-device-plugin:
             image:
@@ -38,10 +41,32 @@ spec:
               tag: 0.3.0@sha256:6c3365006b4319e95ee76fd3bf0fab3230262843d4b6643575533b407756c598
             args:
               - --config=/config/config.yaml
+              - --log-level=info
+            # Default /dev/termination-log can't be created on the read-only /dev mount
+            terminationMessagePath: /tmp/termination-log
+            ports:
+              - name: http
+                containerPort: 8080
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: http
+              readiness: *probes
+            resources:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 32Mi
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
               capabilities: {drop: ["ALL"]}
+              seccompProfile: {type: RuntimeDefault}
     persistence:
       config:
         type: configMap
@@ -55,6 +80,7 @@ spec:
         hostPath: /dev
         globalMounts:
           - path: /dev
+            readOnly: true
       device-plugin:
         type: hostPath
         hostPath: /var/lib/kubelet/device-plugins
