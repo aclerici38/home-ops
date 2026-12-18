@@ -33,7 +33,7 @@ spec:
         - name: X-Robots-Tag
           value: "noindex, nofollow, noarchive, nosnippet, noimageindex"
         - name: Strict-Transport-Security
-          value: max-age=86400
+          value: max-age=63072000; includeSubDomains; preload
   http2:
     onInvalidMessage: TerminateStream
   connection:

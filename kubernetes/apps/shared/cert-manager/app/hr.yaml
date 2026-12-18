@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json?values=cert-manager/1.21.3
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json?values=cert-manager/1.22.0
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -26,6 +26,7 @@ spec:
   values:
     crds:
       enabled: true
+    featureGates: ACMEUseARI=true
     replicaCount: 2
     podLabels: &apiserverClient
       dormammu.internal/apiserver-client: "true"

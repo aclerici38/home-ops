@@ -1,0 +1,94 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/prometheus-operator/0.96.0/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cert-manager-rules
+spec:
+  groups:
+    - name: cert-manager.rules
+      rules:
+        - alert: CertManagerAbsent
+          expr: |-
+            absent(certmanager_build_info{container="cert-manager-controller"})
+          for: 15m
+          annotations:
+            summary: >-
+              The cert-manager controller is not reporting metrics, so nothing
+              is being issued or renewed
+          labels:
+            severity: critical
+        - alert: CertManagerCertificateNotReady
+          expr: |-
+            max by (cluster, exported_namespace, name) (
+              certmanager_certificate_ready_status{condition!="True"}
+            ) == 1
+          for: 30m
+          annotations:
+            summary: >-
+              Certificate {{ $labels.exported_namespace }}/{{ $labels.name }}
+              is not Ready
+          labels:
+            severity: warning
+        # renewalTime comes from renewBefore, ARI and renewal windows, so a
+        # past one means issuance is failing
+        - alert: CertManagerCertificateRenewalOverdue
+          expr: |-
+            max by (cluster, exported_namespace, name) (
+              time() - certmanager_certificate_renewal_timestamp_seconds
+            ) > 3600
+          for: 15m
+          annotations:
+            summary: >-
+              Certificate {{ $labels.exported_namespace }}/{{ $labels.name }}
+              is {{ $value | humanizeDuration }} past its renewal time
+          labels:
+            severity: warning
+        - alert: CertManagerCertificateExpiringSoon
+          expr: |-
+            min by (cluster, exported_namespace, name) (
+              certmanager_certificate_expiration_timestamp_seconds - time()
+            ) < 86400
+          for: 15m
+          annotations:
+            summary: >-
+              Certificate {{ $labels.exported_namespace }}/{{ $labels.name }}
+              expires in {{ $value | humanizeDuration }}
+          labels:
+            severity: critical
+        - alert: CertManagerIssuerNotReady
+          expr: |-
+            max by (cluster, exported_namespace, name) (
+              certmanager_clusterissuer_ready_status{condition!="True"}
+              or certmanager_issuer_ready_status{condition!="True"}
+            ) == 1
+          for: 15m
+          annotations:
+            summary: >-
+              Issuer {{ with $labels.exported_namespace }}{{ . }}/{{ end }}{{ $labels.name }}
+              is not Ready
+          labels:
+            severity: warning
+        # Self-signed serving certs of the webhook/cainjector/controller (7d)
+        - alert: CertManagerDynamicServingCertExpiringSoon
+          expr: |-
+            min by (cluster, container, secret_name) (
+              certmanager_dynamic_serving_certificate_expiration_timestamp_seconds - time()
+            ) < 86400
+          for: 15m
+          annotations:
+            summary: >-
+              The {{ $labels.container }} serving certificate expires in
+              {{ $value | humanizeDuration }}
+          labels:
+            severity: warning
+        - alert: CertManagerDynamicServingSigningFailed
+          expr: |-
+            sum by (cluster, container, secret_name) (
+              increase(certmanager_dynamic_serving_certificate_signings_total{status="failure"}[1h])
+            ) > 0
+          annotations:
+            summary: >-
+              The {{ $labels.container }} failed to sign its serving certificate
+          labels:
+            severity: warning
