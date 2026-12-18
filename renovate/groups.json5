@@ -65,6 +65,18 @@
       },
     },
     {
+      // Must follow the Mise tools group to win for the mise CLI
+      description: "Atuin group (mise CLI + server image)",
+      groupName: "atuin",
+      matchDepNames: ["atuin", "ghcr.io/atuinsh/atuin"],
+      minimumGroupSize: 2,
+      // Else a major puts the image on major-atuin, away from the mise CLI
+      separateMajorMinor: false,
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
       description: "Towonel Group",
       groupName: "Towonel",
       matchPackageNames: ["/towonel-agent/", "/towonel-node/"],
