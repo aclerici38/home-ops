@@ -65,16 +65,22 @@
       },
     },
     {
-      // Must follow the Mise tools group to win for the mise CLI
+      // Must follow the Mise tools group to win for the mise CLI; patches
+      // go to the nightly bundle instead (autoMerge.json5)
       description: "Atuin group (mise CLI + server image)",
       groupName: "atuin",
       matchDepNames: ["atuin", "ghcr.io/atuinsh/atuin"],
+      matchUpdateTypes: ["major", "minor"],
       minimumGroupSize: 2,
-      // Else a major puts the image on major-atuin, away from the mise CLI
-      separateMajorMinor: false,
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
+    },
+    {
+      // Pre-lookup option, can't share a rule with matchUpdateTypes
+      description: "Keep atuin image majors on the atuin branch with the mise CLI",
+      matchDepNames: ["atuin", "ghcr.io/atuinsh/atuin"],
+      separateMajorMinor: false,
     },
     {
       description: "Towonel Group",

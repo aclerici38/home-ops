@@ -148,6 +148,7 @@
       description: ["Auto-merge specific patch updates"],
       automerge: true,
       matchPackageNames: [
+        "**/atuin",
         "**/gatus-sidecar",
         "**/konflate",
         "**/mealie",
@@ -220,7 +221,7 @@
     {
       description: ["Auto-merge mise updates by default"],
       matchManagers: ["mise"],
-      // Bumped with its server image in the atuin group (groups.json5)
+      // atuin minors/majors go to the atuin group; patches via the patch list
       matchDepNames: ["!atuin"],
       automerge: true,
       matchUpdateTypes: ["major", "minor", "patch", "digest"],
