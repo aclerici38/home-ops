@@ -80,7 +80,7 @@ spec:
         secretKeyRef:
           name: renovate-operator
           key: DOCKERHUB_TOKEN
-  image: ghcr.io/renovatebot/renovate:45.39.2-full@sha256:0080bce788e5bc6108c4e13f52990e34acd426ef2796add8c78fcabe3ffa2b80
+  image: ghcr.io/renovatebot/renovate:45.43.0-full@sha256:539a4486a7a6232552c8ea561af5991435c1ac2a3d5f23166b43420cec604e49
   parallelism: 1
   # TODO: On Talos 1.15, test a tmpfs-backed local PV for the repository extraction cache across Jobs.
   scratchVolume:
