@@ -60,8 +60,6 @@ spec:
             args:
               - "-c"
               - "/etc/tika/tika-config.xml"
-            env:
-              JAVA_OPTS: "-Xmx3g"
             probes:
               liveness: &probes
                 enabled: true
@@ -137,6 +135,13 @@ spec:
                        server status to TIMEOUT, which shuts down the whole
                        forked JVM and kills every concurrent request on this pod. -->
                   <taskTimeoutMillis>1800000</taskTimeoutMillis>
+                  <!-- Image entrypoint ignores JAVA_OPTS; without this the forked
+                       parser JVM defaults to 25% of the limit (1.25g). Exit on OOM so
+                       the watchdog restarts it instead of a wedged 503 until liveness kills the pod. -->
+                  <forkedJvmArgs>
+                    <arg>-Xmx3g</arg>
+                    <arg>-XX:+ExitOnOutOfMemoryError</arg>
+                  </forkedJvmArgs>
                 </params>
               </server>
             </properties>

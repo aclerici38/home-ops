@@ -132,7 +132,7 @@ spec:
 
         - alert: OpenCloudSearchIndexFailures
           expr: |-
-            sum(rate(opencloud_search_index_duration_seconds_count{service="opencloud-search", status!="success"}[15m])) > 0
+            sum by (status) (rate(opencloud_search_index_duration_seconds_count{service="opencloud-search", status!="success"}[15m])) > 0
           annotations:
             summary: >-
               OpenCloud search indexing is failing (status {{ $labels.status }}) —
