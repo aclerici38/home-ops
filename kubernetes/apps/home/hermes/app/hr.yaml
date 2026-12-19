@@ -71,7 +71,6 @@ spec:
             env:
               S6_YES_I_WANT_A_WORLD_WRITABLE_RUN_BECAUSE_KUBERNETES: 1
               HERMES_MANAGED_DIR: /etc/hermes-managed
-              HERMES_DASHBOARD: 1
               # Loopback only; the gateway's own cron/control plane uses it
               API_SERVER_ENABLED: true
               SEARXNG_URL: http://searxng.searxng.svc.cluster.local:8080
@@ -84,7 +83,7 @@ spec:
                 enabled: true
                 type: HTTP
                 path: /api/status
-                port: &dashboard 9119
+                port: &webapp 9120
               readiness: *probes
             resources:
               requests:
@@ -97,9 +96,7 @@ spec:
         controller: hermes
         ports:
           webapp:
-            port: &webapp 9120
-          dashboard:
-            port: *dashboard
+            port: *webapp
     route:
       hermes:
         hostnames:
@@ -111,16 +108,6 @@ spec:
           - backendRefs:
               - identifier: hermes
                 port: *webapp
-      dashboard:
-        hostnames:
-          - hermes-dashboard.clerici.tech
-        parentRefs:
-          - name: trusted
-            namespace: envoy-gateway
-        rules:
-          - backendRefs:
-              - identifier: hermes
-                port: *dashboard
     networkpolicies:
       hermes:
         type: cilium
@@ -133,7 +120,6 @@ spec:
                   gateway.envoyproxy.io/owning-gateway-name: trusted
             toPorts:
               - ports:
-                  - {port: "9119", protocol: TCP}
                   - {port: "9120", protocol: TCP}
         egress:
           # llm.clerici.tech via the trusted Gateway LB IP
@@ -215,8 +201,8 @@ spec:
             plugins:
               enabled:
                 - web-tika
+            # Sign-in and proxy trust for the webapp listener still live under dashboard
             dashboard:
-              public_url: https://hermes-dashboard.clerici.tech
               # Envoy pods; the netpol admits nothing else
               trusted_proxies:
                 - ${CLUSTER_POD_CIDR}

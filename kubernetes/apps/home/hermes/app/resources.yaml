@@ -26,12 +26,10 @@ spec:
     - name: pocket-id-operator
       namespace: pocket-id-operator
   values:
-    # Webapp + dashboard sign-in; Hermes only supports public PKCE clients
+    # Webapp sign-in; Hermes only supports public PKCE clients
     pocketId:
       callbackPaths:
         - /auth/callback
-      callbackUrls:
-        - https://hermes-dashboard.clerici.tech/auth/callback
       spec:
         oidcClient:
           isPublic: true
