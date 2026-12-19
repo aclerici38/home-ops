@@ -8,6 +8,9 @@ plugins:
       connection:
         issuer_url: https://id.clerici.tech
         client_id: silo
+        # Without it SSO sessions hard-expire 30d after sign-in; lifetime = Pocket ID client default
+        request_offline_access: true
+        refresh_token_lifetime: 30d
     auth_binding:
       capability_id: oidc
       enabled: true
