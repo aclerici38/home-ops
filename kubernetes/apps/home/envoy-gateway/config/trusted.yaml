@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/gateway-api/1.7.0/gateway_v1.json
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/gateway-api/1.7.1/gateway_v1.json
 # House/cottage VLANs + VPN only (envoy-trusted CNP).
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
@@ -37,7 +37,7 @@ spec:
           - kind: Secret
             name: clerici-tech-tls
 ---
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/gateway-api/1.7.0/httproute_v1.json
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/gateway-api/1.7.1/httproute_v1.json
 # The shared httpsredirect only knows internal/external
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
