@@ -34,6 +34,8 @@ spec:
     controllers:
       hermes:
         pod:
+          labels:
+            dormammu.internal/browserless-client: "true"
           hostUsers: false
           securityContext:
             # The image's baked hermes uid; its entrypoint exits on any other non-root uid
@@ -144,13 +146,6 @@ spec:
             toPorts:
               - ports:
                   - {port: "9998", protocol: TCP}
-          - toEndpoints:
-              - matchLabels:
-                  k8s:io.kubernetes.pod.namespace: browserless
-                  app.kubernetes.io/instance: browserless
-            toPorts:
-              - ports:
-                  - {port: "3000", protocol: TCP}
           # Web extract, STT/skill downloads
           - toEntities:
               - world

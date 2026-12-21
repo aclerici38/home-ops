@@ -79,15 +79,25 @@ spec:
         type: cilium
         controller: browserless
         ingress:
-          # hermes's browser tools (CDP)
+          # Egress side is the browserless-clients CCNP; Exists widens fromEndpoints beyond this namespace
           - fromEndpoints:
               - matchLabels:
-                  k8s:io.kubernetes.pod.namespace: hermes
-                  app.kubernetes.io/instance: hermes
+                  dormammu.internal/browserless-client: "true"
+                matchExpressions:
+                  - key: k8s:io.kubernetes.pod.namespace
+                    operator: Exists
             toPorts:
               - ports:
                   - {port: "3000", protocol: TCP}
         egress:
+          # paseo dev servers
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: paseo
+                  app.kubernetes.io/instance: paseo
+            toPorts:
+              - ports:
+                  - {port: "5173", protocol: TCP}
           # Headless Chromium against arbitrary public sites
           - toEntities:
               - world

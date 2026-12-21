@@ -37,6 +37,7 @@ spec:
           automountServiceAccountToken: true
           labels:
             dormammu.internal/apiserver-client: "true"
+            dormammu.internal/browserless-client: "true"
           hostUsers: false
           securityContext:
             runAsGroup: 1000
@@ -147,6 +148,9 @@ spec:
         ports:
           http:
             port: *port
+          # Dev servers for browserless screenshots
+          dev:
+            port: 5173
     route:
       paseo:
         hostnames:
@@ -171,6 +175,13 @@ spec:
             toPorts:
               - ports:
                   - {port: "6767", protocol: TCP}
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: browserless
+                  app.kubernetes.io/instance: browserless
+            toPorts:
+              - ports:
+                  - {port: "5173", protocol: TCP}
         egress:
           - toEndpoints:
               - matchLabels:
