@@ -79,6 +79,8 @@ spec:
           gatus.home-operations.com/endpoint: |-
             group: towonel
             url: https://vps.clerici.tech:8444/healthz
+            headers:
+              Connection: close
             conditions:
               - "[STATUS] == 200"
               - "[BODY].status == ok"

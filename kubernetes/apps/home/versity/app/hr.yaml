@@ -159,6 +159,8 @@ spec:
           gatus.home-operations.com/endpoint: |-
             group: services
             url: https://s3.clerici.tech/_/health
+            headers:
+              Connection: close
             conditions:
               - "[STATUS] == 200"
               - "[CERTIFICATE_EXPIRATION] > 48h"

@@ -82,6 +82,8 @@ spec:
           gatus.home-operations.com/endpoint: |-
             group: towonel
             path: /v1/health
+            headers:
+              Connection: close
             client:
               dns-resolver: udp://1.1.1.1:53
             conditions:

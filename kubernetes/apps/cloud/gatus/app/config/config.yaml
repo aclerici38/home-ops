@@ -17,6 +17,9 @@ endpoints:
   - name: Pocket-ID
     group: home
     url: https://id.clerici.tech/.well-known/openid-configuration
+    # Reused connections keep reporting the cert from their original handshake
+    headers: &fresh-tls
+      Connection: close
     interval: 1m
     conditions:
       - "[STATUS] == 200"
@@ -25,6 +28,7 @@ endpoints:
   - name: Raphael
     group: travel
     url: https://raphael.living/manifest.json
+    headers: *fresh-tls
     interval: 1m
     conditions:
       - "[STATUS] == 200"
@@ -33,6 +37,7 @@ endpoints:
   - name: Status-Page
     group: buddy
     url: https://gatus.clerici.tech/health
+    headers: *fresh-tls
     interval: 1m
     conditions:
       - "[STATUS] == 200"

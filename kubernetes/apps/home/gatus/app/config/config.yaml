@@ -63,6 +63,9 @@ endpoints:
   - name: Hub-API
     group: towonel
     url: https://towonel.cloud.clerici.tech/v1/health
+    # Reused connections keep reporting the cert from their original handshake
+    headers: &fresh-tls
+      Connection: close
     client: &client
       dns-resolver: udp://1.1.1.1:53
     conditions:
@@ -81,6 +84,7 @@ endpoints:
   - name: Iroh-Relay
     group: towonel
     url: https://vps.clerici.tech:8444/healthz
+    headers: *fresh-tls
     client: *client
     conditions:
       - "[STATUS] == 200"
@@ -89,6 +93,7 @@ endpoints:
   - name: Status-Page
     group: buddy
     url: https://gatus.cloud.clerici.tech/health
+    headers: *fresh-tls
     client: *client
     conditions:
       - "[STATUS] == 200"
