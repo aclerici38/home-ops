@@ -132,6 +132,8 @@ spec:
       query_wait_timeout: "120"
       idle_transaction_timeout: "60"
       server_idle_timeout: "180"
+      # Default 15s keeps rejecting clients long after a switchover is done
+      server_login_retry: "1"
       max_prepared_statements: "200"
       # The exporter's unix-socket logins were ~90% of all pgbouncer lines.
       log_connections: "0"
@@ -203,6 +205,8 @@ spec:
       listen_backlog: "1024"
       query_wait_timeout: "120"
       server_idle_timeout: "180"
+      # Default 15s keeps rejecting clients long after a switchover is done
+      server_login_retry: "1"
       log_connections: "0"
       log_disconnections: "0"
       client_tls_sslmode: verify-full
