@@ -12,8 +12,8 @@ spec:
     spec:
       interval: 5m
       ref:
-        tag: 0.12.1
-        digest: sha256:1901047392b64f7c7913f6be61ce06a3428395e3c855476b32be02d3f89e01de
+        tag: 0.13.0
+        digest: sha256:b5364e7362030fd5711895f66785fc3d8ac1d5fbf1a6a12a9d30c2d76a21f5af
       url: oci://ghcr.io/intel/intel-gpu-resource-driver-chart
   install:
     timeout: 2m
@@ -36,8 +36,7 @@ spec:
                 value: "true"
           # With --manage-binding=false the plugin never writes sysfs, so /sys goes
           # read-only. It only needs its own kubelet plugin dir, not every CSI/DRA
-          # driver's sockets under /var/lib/kubelet/plugins, and the GPU driver
-          # never touches the dynamic CDI dir (it writes specs to /etc/cdi)
+          # driver's sockets under /var/lib/kubelet/plugins
           - target:
               kind: DaemonSet
               name: intel-gpu-resource-driver-kubelet-plugin
@@ -60,15 +59,21 @@ spec:
                             $patch: delete
                           - name: plugins
                             mountPath: /var/lib/kubelet/plugins/gpu.intel.com
-                          - mountPath: /var/run/cdi
-                            $patch: delete
                     volumes:
                       - name: plugins
                         hostPath:
                           path: /var/lib/kubelet/plugins/gpu.intel.com
                           type: DirectoryOrCreate
-                      - name: varruncdi
-                        $patch: delete
+          # Pod list/watch is only used by the OTLP metrics, which are off
+          - target:
+              kind: ClusterRole
+              name: intel-gpu-resource-driver-role
+            patch: |
+              - op: test
+                path: /rules/1/resources/0
+                value: pods
+              - op: remove
+                path: /rules/1
           # Nothing here runs VMs; with binding management off a VFIO claim can't
           # be prepared anyway, so don't offer the class at all
           - target:
@@ -88,9 +93,9 @@ spec:
       # Privileged only buys the A770's VRAM size in the ResourceSlice (an ioctl on
       # /dev/dri/cardN); no claim selects on it. Everything else is sysfs.
       privileged: false
-      # The chart only renders --manage-binding when healthMonitoring is on; keeps
-      # the plugin from unbinding a GPU from i915/xe and handing it to vfio-pci
-      extraArgs: --manage-binding=false
+      # Keeps the plugin from unbinding a GPU from i915/xe and handing it to vfio-pci
+      manageBinding:
+        enabled: false
       nodeSelector:
         intel.feature.node.kubernetes.io/gpu: "true"
       healthMonitoring:
