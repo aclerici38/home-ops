@@ -11,6 +11,11 @@ data:
       #   tag: main@sha256:774129600fdb94fcb865a778722d352e0331775218526254cd20f63d477205f5
       args:
         - --zap-log-level=debug
+      env:
+        - name: GOMAXPROCS
+          value: "1"
+        - name: GOGC
+          value: "50"
       labels:
         dormammu.internal/apiserver-client: "true"
       podSpec:
