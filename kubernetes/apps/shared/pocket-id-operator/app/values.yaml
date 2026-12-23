@@ -7,6 +7,7 @@ metadata:
 data:
   values.yaml: |-
     operator:
+      leaderElection: false
       image:
         tag: main@sha256:07ed9223983c26cea34bc55fb01a67093dc1b80da325b827974c9ad2170c276a
       args:
@@ -15,6 +16,8 @@ data:
         dormammu.internal/apiserver-client: "true"
       podSpec:
         hostUsers: false
+    features:
+      configMapRefs: false
     metrics:
       enabled: true
       serviceMonitor:

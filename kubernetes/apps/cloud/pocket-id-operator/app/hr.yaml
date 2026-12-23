@@ -37,6 +37,15 @@ spec:
       name: pocket-id-operator-values
       valuesKey: values.yaml
   values:
+    # Pocket ID resources elsewhere are silently ignored, and every namespace must exist
+    namespaces:
+      - grafana-operator
+      - konflate
+      - pocket-id-operator
+      - renovate-operator
+    features:
+      workloads:
+        enabled: false
     pocket-id-instance:
       instance:
         enabled: true
