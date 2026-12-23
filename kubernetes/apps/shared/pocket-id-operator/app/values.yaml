@@ -7,15 +7,10 @@ metadata:
 data:
   values.yaml: |-
     operator:
-      # image:
-      #   tag: main@sha256:774129600fdb94fcb865a778722d352e0331775218526254cd20f63d477205f5
+      image:
+        tag: main@sha256:07ed9223983c26cea34bc55fb01a67093dc1b80da325b827974c9ad2170c276a
       args:
         - --zap-log-level=debug
-      env:
-        - name: GOMAXPROCS
-          value: "1"
-        - name: GOGC
-          value: "50"
       labels:
         dormammu.internal/apiserver-client: "true"
       podSpec:
