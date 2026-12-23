@@ -82,7 +82,7 @@ spec:
           scrutiny:
             image:
               repository: ghcr.io/starosdev/scrutiny
-              tag: 1.81.0-web@sha256:6393eb8ed26537eab2c62f84e3a7d8ebb3c67f8a0f5e87d83301f60b4b93f4aa
+              tag: 1.82.0-web@sha256:ff2b73655c10f5f8e9e3c07540c79a647b79971980ddfbb156292607c889a71e
             env:
               SCRUTINY_NO_LOGO: true
               # INFO logs every request, probes included
@@ -122,7 +122,7 @@ spec:
           collector:
             image:
               repository: ghcr.io/starosdev/scrutiny
-              tag: 1.81.0-collector@sha256:1738a918b057922a38f05e7f6f7adfbbbbedd443f9d2f7f9746dda18ac0b25fc
+              tag: 1.82.0-collector@sha256:b3cd3e527c225b692ac62c4ab578d72ff3d5ab20c3e187619bda542e37b7a172
             # The image's entrypoint rewrites /etc/cron.d and su's into cron,
             # which needs a writable rootfs plus SETUID/SETGID. A plain loop
             # needs neither; the first pass doubles as run-on-startup. A failed
