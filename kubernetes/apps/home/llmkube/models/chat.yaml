@@ -42,7 +42,7 @@ spec:
   # SYCL only pays off above ~15 prompt tokens per generated token on a cache
   # miss — bulk document summarisation, not chat or voice.
   # SYCL image: server-intel-b10711@sha256:d46028d074393c12d3734269cb9be77b1d38121f1dc1f6e1d51235f7eee8b835
-  image: ghcr.io/ggml-org/llama.cpp:server-vulkan-b13642@sha256:71f6e969e56df077b26dfb70d819481e97842e1ad92d05bbcd1ee5272341e8c9
+  image: ghcr.io/ggml-org/llama.cpp:server-vulkan-b13681@sha256:207a52b611bfe54bee59c7a07065bfefd81f90f4da4578c47b9b1b069b003cb4
 
   # Measured VRAM: this service holds ~7.15 GiB, device total sits at 12.84 of
   # 15.9 with the media stack idle and ~14.0 at its 7-day peak. KV is 144 KiB
