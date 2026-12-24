@@ -34,7 +34,7 @@ FLATE_SKIP_KINDS = "Secret"
 postinstall = "cd {{ env.HOME }}/home-ops 2>/dev/null || cd {{ config_root }}; lefthook install"
 
 [tools]
-"aqua:jdx/mise" = "v2026.12.15"
+"aqua:jdx/mise" = "v2026.12.16"
 
 # k8s
 kubectl = "1.38.0"
@@ -50,13 +50,13 @@ kubeconform = "0.8.0"
 kubelogin = "1.36.5"
 
 # Talos
-talosctl = "1.14.9"
+talosctl = "1.15.0"
 
 # Tools
 actionlint = "1.7.12"
 age = "1.4.0"
 atuin = "18.28.0"
-claude-code = "2.1.357"
+claude-code = "2.1.358"
 cosign = "3.1.7"
 crane = "0.22.1"
 dyff = "1.12.0"
@@ -84,7 +84,7 @@ zizmor = "1.33.1"
 # Verify kubectl-cnpg with the SLSA signer used by CloudNativePG's release workflow.
 "github:cloudnative-pg/cloudnative-pg" = { version = "v1.31.0", slsa_signer_identity = "https://github.com/slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@refs/tags/v2.1.0", slsa_signer_issuer = "https://token.actions.githubusercontent.com" }
 "github:home-operations/yayamlls" = "0.3.3"
-"github:home-operations/flate" = "v0.8.2"
+"github:home-operations/flate" = "v0.8.3"
 "aqua:nklmilojevic/sofka" = "v0.44.1"
 bun = "1.5.0"
 python = "3.15.3"
