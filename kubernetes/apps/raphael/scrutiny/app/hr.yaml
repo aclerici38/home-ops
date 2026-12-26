@@ -89,8 +89,10 @@ spec:
               SCRUTINY_LOG_LEVEL: WARN
               # Matches the sidecar's bind; "localhost" can resolve to ::1
               SCRUTINY_WEB_INFLUXDB_HOST: 127.0.0.1
-              # Public default; influxdb only listens on this pod's loopback
-              SCRUTINY_WEB_INFLUXDB_TOKEN: scrutiny-default-admin-token
+              SCRUTINY_WEB_INFLUXDB_TOKEN:
+                secretKeyRef:
+                  name: scrutiny
+                  key: INFLUXDB_TOKEN
               SCRUTINY_WEB_MQTT_ENABLED: true
               SCRUTINY_WEB_MQTT_BROKER: tcp://mosquitto.mosquitto.svc.cluster.local:1883
               SCRUTINY_WEB_MQTT_USERNAME: scrutiny

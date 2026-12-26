@@ -26,4 +26,8 @@ spec:
             remoteRef:
               key: raphael-mosquitto
               property: SCRUTINY_MQTT_PASS
+          - secretKey: INFLUXDB_TOKEN
+            remoteRef:
+              key: scrutiny-raphael
+              property: INFLUXDB_TOKEN
         dataFrom: []
