@@ -30,6 +30,9 @@ spec:
     # The embedded User operator; apiserver egress via the apiserver-clients CCNP
     podLabels:
       dormammu.internal/apiserver-client: "true"
+    listeners:
+      ws:
+        enabled: false
     database:
       # `uri` from the pgmqtt-postgres ConfigMap; the chart only takes a Secret
       url: postgresql://pgmqtt@postgres-pooler-mtls-session-rw.cloudnative-pg.svc.cluster.local:5432/pgmqtt?sslmode=verify-full&sslcert=/var/run/secrets/postgresql/tls.crt&sslkey=/var/run/secrets/postgresql/tls.key&sslrootcert=/var/run/secrets/postgresql/ca.crt
@@ -53,8 +56,3 @@ spec:
         instanceSelector:
           matchLabels:
             grafana.internal/instance: grafana
-    # MQTTX Web
-    ui:
-      enabled: true
-      securityContext:
-        readOnlyRootFilesystem: true

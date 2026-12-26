@@ -34,6 +34,32 @@ spec:
           labels:
             severity: warning
 
+        - alert: PgmqttMetricsAbsent
+          expr: |-
+            absent(up{job="pgmqtt"})
+          for: 10m
+          annotations:
+            summary: >-
+              pgmqtt has no metrics targets
+            description: >-
+              The other pgmqtt alerts can't fire without them. Check the
+              pgmqtt-metrics Service and the ServiceMonitor.
+          labels:
+            severity: warning
+
+        - alert: PgmqttRestarting
+          expr: |-
+            sum(increase(kube_pod_container_status_restarts_total{namespace="pgmqtt", container="pgmqttd"}[1h])) > 2
+          annotations:
+            summary: >-
+              pgmqtt brokers keep restarting
+            description: >-
+              A broker exits when it can't get its Postgres advisory lock back in
+              time. Check the previous container's logs, then the postgres cluster
+              and the postgres-pooler-mtls-session-rw pooler.
+          labels:
+            severity: warning
+
         - alert: PgmqttClientsMissing
           expr: |-
             sum(pgmqtt_connections)
@@ -46,6 +72,32 @@ spec:
               A client dropped off and hasn't come back. Check the broker logs for
               "connect rejected" and the client's own logs. Resolves on its own
               6h after a client is removed for good.
+          labels:
+            severity: warning
+
+        - alert: PgmqttConnectRefused
+          expr: |-
+            sum by (reason) (increase(pgmqtt_auth_failures_total[15m])) > 0
+          annotations:
+            summary: >-
+              pgmqtt is refusing a client ({{ $labels.reason }})
+            description: >-
+              For bad_credentials, compare the client's password with its User
+              and Secret. The broker logs "connect rejected" with the error.
+          labels:
+            severity: warning
+
+        # The increase alone covers 5m, so `for` skips short Postgres outages
+        - alert: PgmqttConnectDropped
+          expr: |-
+            sum by (reason) (increase(pgmqtt_connect_dropped_total[5m])) > 0
+          for: 10m
+          annotations:
+            summary: >-
+              pgmqtt keeps dropping new connections ({{ $labels.reason }})
+            description: >-
+              db_error means Postgres is failing; rate_limit and penalty_box mean
+              one address is connecting or failing auth too often.
           labels:
             severity: warning
 
@@ -103,6 +155,45 @@ spec:
               pgmqtt can't replay queued messages to reconnecting clients
             description: >-
               Usually Postgres is unreachable from the broker.
+          labels:
+            severity: warning
+
+        - alert: PgmqttWillsOverdue
+          expr: |-
+            max(pgmqtt_wills_overdue) > 0
+          for: 5m
+          annotations:
+            summary: >-
+              pgmqtt has {{ $value }} overdue wills it can't publish
+            description: >-
+              Clients that went offline may still show as online. The broker logs
+              "will could not be published" with the client and the error.
+          labels:
+            severity: warning
+
+        - alert: PgmqttJanitorFailing
+          expr: |-
+            sum(increase(pgmqtt_janitor_errors_total[5m])) > 0
+          for: 15m
+          annotations:
+            summary: >-
+              pgmqtt's cleanup jobs keep failing
+            description: >-
+              The janitor expires sessions and messages, publishes wills and reaps
+              dead brokers. The broker logs "janitor sub-job" with the job and error.
+          labels:
+            severity: warning
+
+        - alert: PgmqttOperatorDown
+          expr: |-
+            max(pgmqtt_operator_manager_running) == 0
+          for: 15m
+          annotations:
+            summary: >-
+              No pgmqtt pod is running the User operator
+            description: >-
+              New Users and password changes aren't applied; existing clients keep
+              working. Check the User CRD and apiserver egress.
           labels:
             severity: warning
 

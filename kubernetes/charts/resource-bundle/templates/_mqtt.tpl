@@ -5,9 +5,6 @@ broker: {{ dig "broker" "pgmqtt" $m }}
 namespace: {{ dig "brokerNamespace" "pgmqtt" $m }}
 ports:
   - {port: "1883", protocol: TCP}
-  {{- if dig "websocket" false $m }}
-  - {port: "8083", protocol: TCP}
-  {{- end }}
 {{- end -}}
 
 {{- define "resources.mqtt.podLabels" -}}
@@ -15,7 +12,7 @@ ports:
 {{- end -}}
 
 {{- /* Without passwordFrom the broker's operator generates the password into
-       <app>-mqtt-credentials (username/password/host/port/uri/ws-uri); with it,
+       <app>-mqtt-credentials (username/password/host/port/uri); with it,
        the operator hashes the 1Password value and writes no Secret. */}}
 {{- define "resources.mqtt.userSpec" -}}
 username: {{ include "resources.app" . }}
