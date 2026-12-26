@@ -83,6 +83,8 @@ chain forward {
   # forceDns: blocky can't map a GUA source to a VLAN, so refuse IPv6 DNS and DoT/DoQ.
   iifname @force_dns_ifaces meta nfproto ipv6 meta l4proto { tcp, udp } th dport 53 counter reject
   iifname @force_dns_ifaces meta l4proto { tcp, udp } th dport 853 counter reject
+  # Temporary audit: VoIP should only need sanjose1.voip.ms.
+  iifname $voip oifname "wan" ip daddr != 208.100.60.40 limit rate 5/second counter log prefix "nft-voip-wan: "
   iifname @internet_ifaces oifname "wan" counter accept
   iifname "wg0" ip saddr @wg_admin4 oifname "wan" counter accept
 

@@ -79,6 +79,7 @@ let
       id = 60;
       ipv6 = false;
       internet = true;
+      forceDns = true;
       forceNtp = true;
     };
     guest = {
