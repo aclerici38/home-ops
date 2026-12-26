@@ -107,7 +107,7 @@ jobs:
             attrs: >-
               nixosConfigurations.macbook-air
           - name: nix-config
-            os: macos-latest
+            os: ubuntu-latest
             attrs: >-
               darwinConfigurations.Anthonys-Mac-mini
               darwinConfigurations.Anthonys-MacBook-Pro
@@ -171,9 +171,9 @@ jobs:
     timeout-minutes: 1
     steps:
       - name: Any jobs failed?
-        if: ${{ contains(needs.*.result, 'failure') }}
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
         run: exit 1
 
       - name: All jobs passed or skipped?
-        if: ${{ !(contains(needs.*.result, 'failure')) }}
+        if: ${{ !(contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
         run: echo "All jobs passed or skipped" && echo "${{ toJSON(needs.*.result) }}"

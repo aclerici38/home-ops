@@ -75,6 +75,7 @@ in
 
   services.comin = {
     enable = true;
+    package = inputs.comin.packages.${pkgs.stdenv.hostPlatform.system}.default;
     hostname = "Anthonys-Mac-mini";
     repositorySubdir = "nix-config";
     remotes = [

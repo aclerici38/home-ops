@@ -11,7 +11,7 @@ let
 in
 pkgs.testers.runNixOSTest {
   name = "router-network";
-  node.specialArgs = { inherit pkgs-unstable; };
+  node.specialArgs = { inherit comin pkgs-unstable; };
   nodes.router =
     { config, lib, ... }:
     {

@@ -4,13 +4,13 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     # Only for blocky and omada: stable rarely gets their releases backported.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-    disko.url = "github:nix-community/disko";
+    disko.url = "github:nix-community/disko/v1.13.0";
     disko.inputs.nixpkgs.follows = "nixpkgs";
-    opnix.url = "github:brizzbuzz/opnix";
+    opnix.url = "github:brizzbuzz/opnix/v0.12.0";
     opnix.inputs.nixpkgs.follows = "nixpkgs";
     deploy-rs.url = "github:serokell/deploy-rs";
     deploy-rs.inputs.nixpkgs.follows = "nixpkgs";
-    comin.url = "github:nlewo/comin";
+    comin.url = "github:nlewo/comin/v0.15.0";
     comin.inputs.nixpkgs.follows = "nixpkgs";
   };
 
@@ -40,7 +40,7 @@
     {
       nixosConfigurations.router = nixpkgs.lib.nixosSystem {
         inherit system;
-        specialArgs = { inherit pkgs-unstable; };
+        specialArgs = { inherit comin pkgs-unstable; };
         modules = [
           disko.nixosModules.disko
           opnix.nixosModules.default

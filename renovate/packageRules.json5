@@ -132,6 +132,22 @@
       },
     },
     {
+      description: "Relock flake inputs pinned to a release tag",
+      matchManagers: ["custom.regex"],
+      matchDepTypes: ["flake-input"],
+      addLabels: ["renovate/nix"],
+      automerge: false,
+      rebaseWhen: "behind-base-branch",
+      postUpgradeTasks: {
+        // Reconcile the changed URL without refreshing unrelated inputs.
+        commands: [
+          "nix --extra-experimental-features 'nix-command flakes' flake lock ./{{packageFileDir}}",
+        ],
+        installTools: { nix: {} },
+        fileFilters: ["{nix-config,raphael,router}/flake.lock"],
+      },
+    },
+    {
       // Override renovate's k3s workaround
       description: "raphael k3s pin is minor-only; override the built-in k3s full-version workaround",
       matchDatasources: ["github-releases"],

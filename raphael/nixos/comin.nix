@@ -1,6 +1,8 @@
-_: {
+{ inputs, pkgs, ... }:
+{
   services.comin = {
     enable = true;
+    package = inputs.comin.packages.${pkgs.stdenv.hostPlatform.system}.default;
     repositorySubdir = "raphael";
     remotes = [
       {

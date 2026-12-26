@@ -6,7 +6,7 @@
     # k3s upgrades from unstable
     nixpkgs-k3s.url = "github:NixOS/nixpkgs/nixos-unstable";
     disko = {
-      url = "github:nix-community/disko";
+      url = "github:nix-community/disko/v1.13.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     sops-nix = {
@@ -14,7 +14,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     comin = {
-      url = "github:nlewo/comin";
+      url = "github:nlewo/comin/v0.15.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

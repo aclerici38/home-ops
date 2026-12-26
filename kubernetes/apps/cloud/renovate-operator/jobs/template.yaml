@@ -14,7 +14,7 @@ spec:
           'pnpm run bundle',
           '^mise lock --upgrade$',
           '^mise lock --check$',
-          "^nix --extra-experimental-features 'nix-command flakes' flake lock [.]/(raphael|router)$",
+          "^nix --extra-experimental-features 'nix-command flakes' flake lock [.]/(nix-config|raphael|router)$",
         ],
         allowedUnsafeExecutions: ['mise'],
         packageRules: [

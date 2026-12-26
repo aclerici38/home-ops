@@ -2,17 +2,19 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: Raphael Deploy
 
-# comin on raphael polls the `raphael-deploy` branch to reduce network/disk/cpu cycles on the n100
+# comin and Flux on raphael follow `raphael-deploy`. It only moves when raphael's
+# files changed, to save cycles on the n100, and once the latest main run of
+# every workflow below passed.
 on:
-  push:
+  workflow_run: # zizmor: ignore[dangerous-triggers] only successful main pushes; checks out the default branch, SHAs only via env
+    workflows:
+      - "Nix"
+      - "Kubernetes"
+      - "Flate"
+    types:
+      - completed
     branches:
       - "main"
-    paths:
-      - "raphael/**"
-      - "kubernetes/apps/raphael/**"
-      - "kubernetes/ks/raphael/**"
-      - "kubernetes/flux/raphael/**"
-      - "kubernetes/charts/**"
 
 concurrency:
   group: ${{ github.workflow }}
@@ -24,17 +26,54 @@ permissions:
 jobs:
   fast-forward:
     name: Fast-forward raphael-deploy
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: write
     steps:
-      - name: Fast-forward raphael-deploy to main
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      # Path filters mean one push may start only some of the workflows, so
+      # check each one's latest run instead of only the run that triggered this.
+      - name: Fast-forward raphael-deploy to the tested commit
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
+          runs="$(for workflow in nix kubernetes flate; do
+            gh api "repos/{owner}/{repo}/actions/workflows/$workflow.yaml/runs?branch=main&event=push&per_page=1" \
+              --jq '.workflow_runs[0] | [.created_at, .head_sha, .conclusion // .status, .name] | @tsv'
+          done)"
+          echo "$runs"
+          if [ "$(cut -f3 <<< "$runs" | sort -u)" != "success" ]; then
+            echo "Not every workflow has passed; the next one to pass re-runs this"
+            exit 0
+          fi
+          SHA="$(sort <<< "$runs" | tail -n 1 | cut -f2)"
+
+          if ! deployed="$(git rev-parse -q --verify origin/raphael-deploy)"; then
+            gh api -X POST "repos/{owner}/{repo}/git/refs" \
+              -f ref="refs/heads/raphael-deploy" -f sha="$SHA"
+            exit 0
+          fi
+          if git merge-base --is-ancestor "$SHA" "$deployed"; then
+            echo "raphael-deploy is already at or past $SHA"
+            exit 0
+          fi
+          if git diff --quiet --no-renames "$deployed" "$SHA" -- \
+            raphael/ kubernetes/{apps,ks,flux}/raphael/ kubernetes/charts/; then
+            echo "No raphael changes since $deployed"
+            exit 0
+          fi
           gh api -X PATCH "repos/{owner}/{repo}/git/refs/heads/raphael-deploy" \
-            -f sha="$GITHUB_SHA" -F force=false ||
-          gh api -X POST "repos/{owner}/{repo}/git/refs" \
-            -f ref="refs/heads/raphael-deploy" -f sha="$GITHUB_SHA"
+            -f sha="$SHA" -F force=false
+          echo "raphael-deploy: $deployed -> $SHA" >> "$GITHUB_STEP_SUMMARY"

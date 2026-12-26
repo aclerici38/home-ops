@@ -5,9 +5,12 @@
 # To try a change first, push it on top of router-deploy as `testing-router`:
 # comin runs `switch-to-configuration test`, so a reboot (or the watchdog)
 # returns to the last generation from router-deploy.
-_: {
+{ comin, pkgs, ... }:
+{
   services.comin = {
     enable = true;
+    # Not the overlay from the comin docs: runNixOSTest (test.nix) rejects nixpkgs.overlays.
+    package = comin.packages.${pkgs.stdenv.hostPlatform.system}.default;
     repositorySubdir = "router";
     remotes = [
       {

@@ -16,6 +16,18 @@
       versioningTemplate: "nixpkgs",
     },
     {
+      // The native nix manager reads no version from a tag ref, so it never bumps one.
+      description: "Track flake inputs pinned to a release tag",
+      customType: "regex",
+      managerFilePatterns: ["/^(nix-config|raphael|router)/flake\\.nix$/"],
+      matchStrings: [
+        '"github:(?<depName>[^/"\\s]+/[^/"\\s]+)/(?<currentValue>v?\\d+\\.\\d+\\.\\d+)"',
+      ],
+      depTypeTemplate: "flake-input",
+      datasourceTemplate: "github-releases",
+      versioningTemplate: "semver-coerced",
+    },
+    {
       description: ["Track nix k3s version pin in raphael"],
       customType: "regex",
       managerFilePatterns: ["/(^|/)raphael/nixos/k3s\\.nix$/"],

@@ -14,7 +14,7 @@
     home-manager.url = "github:nix-community/home-manager/master";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
-    opnix.url = "git+https://github.com/brizzbuzz/opnix?ref=main";
+    opnix.url = "github:brizzbuzz/opnix/v0.12.0";
     opnix.inputs.nixpkgs.follows = "nixpkgs";
 
     nix-homebrew.url = "github:zhaofengli/nix-homebrew/main";
@@ -22,10 +22,10 @@
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     nixos-hardware.inputs.nixpkgs.follows = "nixpkgs-nixos";
 
-    disko.url = "github:nix-community/disko";
+    disko.url = "github:nix-community/disko/v1.13.0";
     disko.inputs.nixpkgs.follows = "nixpkgs-nixos";
 
-    comin.url = "github:nlewo/comin";
+    comin.url = "github:nlewo/comin/v0.15.0";
     comin.inputs.nixpkgs.follows = "nixpkgs-nixos";
   };
 
