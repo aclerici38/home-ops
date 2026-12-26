@@ -14,7 +14,7 @@
     home-manager.url = "github:nix-community/home-manager/master";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
-    opnix.url = "github:brizzbuzz/opnix/v0.12.0";
+    opnix.url = "github:brizzbuzz/opnix/v0.13.0";
     opnix.inputs.nixpkgs.follows = "nixpkgs";
 
     nix-homebrew.url = "github:zhaofengli/nix-homebrew/main";
