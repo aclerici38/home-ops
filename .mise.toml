@@ -34,7 +34,7 @@ FLATE_SKIP_KINDS = "Secret"
 postinstall = "cd {{ env.HOME }}/home-ops 2>/dev/null || cd {{ config_root }}; lefthook install"
 
 [tools]
-"aqua:jdx/mise" = "v2026.12.18"
+"aqua:jdx/mise" = "v2026.12.19"
 
 # k8s
 kubectl = "1.38.0"
@@ -79,7 +79,7 @@ yamllint = { version = "1.38.0", python = "3.14" }  # pyyaml has no Python 3.15 
 yq = "4.55.1"
 zizmor = "1.33.1"
 
-"github:mirceanton/talstomize" = "v1.0.6"
+"github:mirceanton/talstomize" = "v1.0.7"
 
 # Verify kubectl-cnpg with the SLSA signer used by CloudNativePG's release workflow.
 "github:cloudnative-pg/cloudnative-pg" = { version = "v1.31.0", slsa_signer_identity = "https://github.com/slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@refs/tags/v2.1.0", slsa_signer_issuer = "https://token.actions.githubusercontent.com" }
