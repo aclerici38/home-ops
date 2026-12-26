@@ -41,8 +41,10 @@ spec:
             env:
               SCRUTINY_NO_LOGO: true
               SCRUTINY_WEB_INFLUXDB_HOST: scrutiny-influxdb
-              # Public default; only the web pod can reach influxdb
-              SCRUTINY_WEB_INFLUXDB_TOKEN: scrutiny-default-admin-token
+              SCRUTINY_WEB_INFLUXDB_TOKEN:
+                secretKeyRef:
+                  name: scrutiny
+                  key: INFLUXDB_TOKEN
               # First-time influxdb setup writes a generated admin password here
               SCRUTINY_WEB_SECRETS_DIR: /tmp
               SCRUTINY_WEB_DATABASE_TYPE: postgres
