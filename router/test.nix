@@ -159,6 +159,14 @@ pkgs.testers.runNixOSTest {
             for ns in ["guest", "iot"]:
                 client.fail(f"ip netns exec {ns} nc -zw1 10.0.30.9 {port}")
 
+    with subtest("ESPHome is reachable only from trusted VLANs"):
+        for port in [3232, 6053]:
+            for ns, ip in [("lab", "10.0.30.9"), ("iot", "10.0.80.9")]:
+                client.succeed(f"ip netns exec {ns} nc -lk {port} >/dev/null 2>&1 &")
+                client.wait_until_succeeds(f"ip netns exec house nc -zw2 {ip} {port}")
+                client.fail(f"ip netns exec guest nc -zw1 {ip} {port}")
+            client.fail(f"ip netns exec iot nc -zw1 10.0.30.9 {port}")
+
     with subtest("IPv6 VIPs also require trust"):
         vip6 = "fdf6:d3fd:1748:55::32"
         for ns, tag, iface in [("guest", 70, "guest70"), ("house", 20, "v20"), ("lab", 30, "v30")]:

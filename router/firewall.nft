@@ -98,6 +98,9 @@ chain forward {
 
   iifname $lab oifname { $cottage, $voip } tcp dport { 554, 1935, 8000, 2020 } counter accept # cameras, from the lab
   iifname @trusted_ifaces oifname $iot tcp dport { 6638, 7638 } counter accept
+  # ESPHome OTA and native API
+  iifname @trusted_ifaces oifname @trusted_ifaces tcp dport { 3232, 6053 } counter accept
+  iifname @trusted_ifaces oifname $iot tcp dport { 3232, 6053 } counter accept
   iifname $lab oifname $iot tcp dport 8899 counter accept # pool serial adapter, from k8s
   iifname $lab oifname $cottage tcp dport 11434 counter accept # Ollama, from k8s
   iifname $lab ip daddr 10.0.40.140 tcp dport 9443 counter accept # LLMKube to the mac-mini
