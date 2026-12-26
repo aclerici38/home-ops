@@ -37,10 +37,14 @@ spec:
           scrutiny:
             image:
               repository: ghcr.io/starosdev/scrutiny
-              tag: 1.82.0-web@sha256:ff2b73655c10f5f8e9e3c07540c79a647b79971980ddfbb156292607c889a71e
+              tag: 2.1.0-web@sha256:afb824c5b40da01e452621d8caad2f20b49f9fde7f5e86bbf1a520587cffef22
             env:
               SCRUTINY_NO_LOGO: true
               SCRUTINY_WEB_INFLUXDB_HOST: scrutiny-influxdb
+              # Public default; only the web pod can reach influxdb
+              SCRUTINY_WEB_INFLUXDB_TOKEN: scrutiny-default-admin-token
+              # First-time influxdb setup writes a generated admin password here
+              SCRUTINY_WEB_SECRETS_DIR: /tmp
               SCRUTINY_WEB_DATABASE_TYPE: postgres
               SCRUTINY_WEB_DATABASE_DSN:
                 configMapKeyRef:
@@ -105,7 +109,7 @@ spec:
           scrutiny-collector:
             image:
               repository: ghcr.io/starosdev/scrutiny
-              tag: 1.82.0-collector@sha256:b3cd3e527c225b692ac62c4ab578d72ff3d5ab20c3e187619bda542e37b7a172
+              tag: 2.1.0-collector@sha256:7faf83d60fa2775cdb176a52e12ce0c81ead5120b07c2e2323997be3de09af6d
             # The image's entrypoint rewrites /etc/cron.d and su's into cron,
             # which needs a writable rootfs plus SETUID/SETGID. A plain loop
             # needs neither; the first pass doubles as run-on-startup.
@@ -158,7 +162,7 @@ spec:
           collector-zfs:
             image:
               repository: ghcr.io/starosdev/scrutiny
-              tag: 1.82.0-collector-zfs@sha256:636f9fee270f5378569cd1f6ad66b10ad357a810479d622b4858111f5b1b792d
+              tag: 2.1.0-collector-zfs@sha256:7ea474deead8db97446222d2bf4048a7e4e88a8fff1a79e5eeb241d197cea923
             command: *loop
             args:
               - /opt/scrutiny/bin/scrutiny-collector-zfs
@@ -283,6 +287,10 @@ spec:
                 path:
                   type: PathPrefix
                   value: /api/device
+              - method: POST
+                path:
+                  type: Exact
+                  value: /api/collector/scan-error
             backendRefs:
               - identifier: scrutiny
                 port: *port

@@ -82,13 +82,15 @@ spec:
           scrutiny:
             image:
               repository: ghcr.io/starosdev/scrutiny
-              tag: 1.82.0-web@sha256:ff2b73655c10f5f8e9e3c07540c79a647b79971980ddfbb156292607c889a71e
+              tag: 2.1.0-web@sha256:afb824c5b40da01e452621d8caad2f20b49f9fde7f5e86bbf1a520587cffef22
             env:
               SCRUTINY_NO_LOGO: true
               # INFO logs every request, probes included
               SCRUTINY_LOG_LEVEL: WARN
               # Matches the sidecar's bind; "localhost" can resolve to ::1
               SCRUTINY_WEB_INFLUXDB_HOST: 127.0.0.1
+              # Public default; influxdb only listens on this pod's loopback
+              SCRUTINY_WEB_INFLUXDB_TOKEN: scrutiny-default-admin-token
               SCRUTINY_WEB_MQTT_ENABLED: true
               SCRUTINY_WEB_MQTT_BROKER: tcp://mosquitto.mosquitto.svc.cluster.local:1883
               SCRUTINY_WEB_MQTT_USERNAME: scrutiny
@@ -122,7 +124,7 @@ spec:
           collector:
             image:
               repository: ghcr.io/starosdev/scrutiny
-              tag: 1.82.0-collector@sha256:b3cd3e527c225b692ac62c4ab578d72ff3d5ab20c3e187619bda542e37b7a172
+              tag: 2.1.0-collector@sha256:7faf83d60fa2775cdb176a52e12ce0c81ead5120b07c2e2323997be3de09af6d
             # The image's entrypoint rewrites /etc/cron.d and su's into cron,
             # which needs a writable rootfs plus SETUID/SETGID. A plain loop
             # needs neither; the first pass doubles as run-on-startup. A failed
