@@ -38,6 +38,14 @@ spec:
       podLabels:
         app.kubernetes.io/instance: scrutiny
         app.kubernetes.io/controller: scrutiny
+    externalSecret:
+      spec:
+        data:
+          - secretKey: INFLUXDB_TOKEN
+            remoteRef:
+              key: scrutiny
+              property: INFLUXDB_TOKEN
+        dataFrom: []
     pocketId:
       callbackPaths:
         - /oauth2/callback
