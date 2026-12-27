@@ -310,10 +310,12 @@ spec:
             karakeep:
               - path: /data
                 subPath: karakeep
+      meilisearch:
+        existingClaim: karakeep-meilisearch
+        advancedMounts:
           meilisearch:
             meilisearch:
               - path: /meili_data
-                subPath: meilisearch
       tmp:
         type: emptyDir
       run:
