@@ -31,7 +31,6 @@ spec:
   values:
     controllers:
       piper:
-        strategy: RollingUpdate
         pod:
           affinity:
             nodeAffinity:
@@ -121,7 +120,7 @@ spec:
                   - {port: "443", protocol: TCP}
     persistence:
       data:
-        existingClaim: piper-data
+        existingClaim: piper
         globalMounts:
           - path: /data
       tmp:

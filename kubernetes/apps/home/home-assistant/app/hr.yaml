@@ -278,8 +278,8 @@ spec:
             code-server:
               - path: /home/coder
                 subPath: .code-server
-      hass-cache:
-        existingClaim: hass-cache
+      hass-venv:
+        existingClaim: hass-venv
         globalMounts:
           - path: /venv
       tmpfs:

@@ -31,7 +31,6 @@ spec:
   values:
     controllers:
       whisper:
-        strategy: RollingUpdate
         pod:
           affinity:
             nodeAffinity:
@@ -145,7 +144,7 @@ spec:
                   - {port: "443", protocol: TCP}
     persistence:
       data:
-        existingClaim: whisper-data
+        existingClaim: whisper
         globalMounts:
           - path: /data
       tmp:

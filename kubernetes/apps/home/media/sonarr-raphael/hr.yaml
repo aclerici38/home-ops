@@ -238,8 +238,9 @@ spec:
                 subPath: tmp
       config:
         type: persistentVolumeClaim
-        storageClass: ceph-filesystem
-        accessMode: ReadWriteMany
+        suffix: media-cover
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
         size: 5Gi
         advancedMounts:
           sonarr-raphael:
