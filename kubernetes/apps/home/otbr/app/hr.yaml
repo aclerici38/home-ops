@@ -184,6 +184,14 @@ spec:
           type: RuntimeDefault
       nodeSelector:
         network.dormammu/multus: "true"
+      # Every instance mounts the same RWO volume
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/instance: otbr
     service:
       cottage:
         controller: cottage

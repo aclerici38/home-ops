@@ -23,13 +23,16 @@ spec:
       namespace: kopiur
   values:
     kopiur:
-      existingClaim: true
-      cephfs: true
+      capacity: 5Gi
       spec:
         policy:
-          mover:
+          mover: &mover
             securityContext:
               runAsUser: 0
               runAsGroup: 0
             podSecurityContext:
               fsGroup: 0
+        restore:
+          mover:
+            <<: *mover
+            privilegedMode: true # keep file ownership

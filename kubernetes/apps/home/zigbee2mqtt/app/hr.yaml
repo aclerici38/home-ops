@@ -30,6 +30,14 @@ spec:
       retries: 1
   values:
     defaultPodOptions:
+      # Every instance mounts the same RWO volume
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/instance: zigbee2mqtt
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
