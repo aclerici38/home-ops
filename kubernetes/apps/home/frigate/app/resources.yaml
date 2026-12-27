@@ -27,15 +27,15 @@ spec:
       namespace: intel-gpu-resource-driver
     - name: envoy-gateway
       namespace: envoy-gateway
-    - name: nfs-server
-      namespace: nfs-server
     - name: pocket-id-operator
       namespace: pocket-id-operator
     - name: kopiur
       namespace: kopiur
   values:
     mqtt: {}
-    nfsGate: {}
+    nfs:
+      volumes:
+        media: /tank/frigate/frigate-media
     externalSecret: {}
     gpu: {}
     kopiur:

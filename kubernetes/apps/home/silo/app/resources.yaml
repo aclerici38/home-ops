@@ -32,7 +32,10 @@ spec:
     - name: pocket-id-operator
       namespace: pocket-id-operator
   values:
-    nfsGate:
+    nfs:
+      volumes:
+        media: /media
+        trickplay: /ssd/silo/silo-trickplay
       targets:
         - name: silo
         - name: silo-transcode

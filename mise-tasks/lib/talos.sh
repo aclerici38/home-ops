@@ -63,7 +63,7 @@ render() {
   flag="--config-patch-${role/controlplane/control-plane}"
 
   patches+=("$flag" "{apiVersion: v1alpha1, kind: HostnameConfig, auto: 'off', hostname: $node}")
-  patches+=("$flag" "{machine: {install: {image: '$image'}}}")
+  patches+=("$flag" "{apiVersion: v1alpha1, kind: UnattendedInstallConfig, installer: {image: '$image'}}")
   for file in ../global/*.yaml patches/global/*.yaml ../global/"$role"/*.yaml patches/"$role"/*.yaml "${files[0]}"; do
     # yq rather than envsubst, which would also eat the key in `$patch: delete`
     patches+=("$flag" "$(yq '(.. | select(tag == "!!str" and test("\$\{"))) |= envsubst(nu)' "$file")")

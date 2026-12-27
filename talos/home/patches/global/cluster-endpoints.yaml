@@ -1,0 +1,8 @@
+---
+# Lets nodes find trustd and etcd without discovery.talos.dev
+apiVersion: v1alpha1
+kind: StaticEndpointsConfig
+addresses:
+  - "${BONDS_IP}"
+  - "${CAIN_IP}"
+  - "${POSEY_IP}"

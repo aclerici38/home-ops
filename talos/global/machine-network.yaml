@@ -1,13 +1,10 @@
 ---
-apiVersion: v1alpha1
-kind: KubeSpanConfig
-enabled: false
-advertiseKubernetesNetworks: false
----
-# Shared resolver config. Per-cluster nameservers are layered on via each
-# cluster's patches/global/machine-network.yaml (applied after this patch);
-# ResolverConfig is a singleton document, so the two merge.
+# Nameservers are set per cluster
 apiVersion: v1alpha1
 kind: ResolverConfig
 searchDomains:
   disableDefault: true
+hostDNS:
+  enabled: false
+  forwardKubeDNSToHost: false
+  resolveMemberNames: false

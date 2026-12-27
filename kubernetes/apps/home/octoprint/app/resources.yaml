@@ -24,7 +24,9 @@ spec:
     - name: kopiur
       namespace: kopiur
   values:
-    nfsGate: {}
+    nfs:
+      volumes:
+        timelapse: /tank/octoprint/octoprint-timelapse
     externalSecret: {}
     kopiur:
       existingClaim: true

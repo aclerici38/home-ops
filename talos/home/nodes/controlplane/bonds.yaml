@@ -1,8 +1,9 @@
 ---
-machine:
-  install:
-    diskSelector:
-      wwid: eui.00253841414031f0
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+provisioning:
+  diskSelector:
+    match: disk.wwid == "eui.00253841414031f0"
 ---
 apiVersion: v1alpha1
 kind: KernelModuleConfig
@@ -111,3 +112,72 @@ apiVersion: v1alpha1
 kind: WorkloadResourceConfig
 reserved:
   memory: 8Gi
+---
+apiVersion: v1alpha1
+kind: CPUScalingConfig
+name: performance
+selector:
+  match: "true"
+governor: performance
+---
+# mp: wait for ZFS rather than export an empty directory.
+# The root sits on EPHEMERAL, so subtree_check keeps clients out of the rest of /var.
+apiVersion: v1alpha1
+kind: EtcFileConfig
+name: exports
+mode: 0o644
+contents: |
+  /var/mnt/nfs *(ro,fsid=0,all_squash,anonuid=1000,anongid=1000,insecure,subtree_check)
+  /var/mnt/nfs/immich *(rw,mp,all_squash,anonuid=1000,anongid=1000,insecure,no_subtree_check,async,no_wdelay)
+  /var/mnt/nfs/media *(rw,mp,all_squash,anonuid=1000,anongid=1000,insecure,no_subtree_check,async,no_wdelay)
+  /var/mnt/nfs/ssd *(rw,mp,all_squash,anonuid=1000,anongid=1000,insecure,no_subtree_check,async,no_wdelay)
+  /var/mnt/nfs/tank *(rw,mp,all_squash,anonuid=1000,anongid=1000,insecure,no_subtree_check,async,no_wdelay)
+---
+# Required by the nfs-server extension
+apiVersion: v1alpha1
+kind: EtcFileConfig
+name: netconfig
+mode: 0o644
+contents: |
+  udp        tpi_clts      v     inet     udp     -       -
+  tcp        tpi_cots_ord  v     inet     tcp     -       -
+---
+# Don't also set vers2=n: mountd would stop listening and nfs-server never starts
+apiVersion: v1alpha1
+kind: EtcFileConfig
+name: nfs.conf.d/nfsd.conf
+mode: 0o644
+contents: |
+  [nfsd]
+  threads=128
+  vers3=n
+---
+# rpcbind, nfsd and mountd listen on every interface
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: nfs-tcp
+portSelector:
+  ports:
+    - 111
+    - 2049
+    - 20048
+  protocol: tcp
+ingress:
+  - subnet: ${BONDS_IP}/32
+  - subnet: ${CAIN_IP}/32
+  - subnet: ${POSEY_IP}/32
+  - subnet: ${BELT_IP}/32
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: nfs-udp
+portSelector:
+  ports:
+    - 111
+    - 20048
+  protocol: udp
+ingress:
+  - subnet: ${BONDS_IP}/32
+  - subnet: ${CAIN_IP}/32
+  - subnet: ${POSEY_IP}/32
+  - subnet: ${BELT_IP}/32

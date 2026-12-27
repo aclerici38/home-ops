@@ -120,12 +120,7 @@ spec:
           - path: /config/.cache
             subPath: cache
       data:
-        type: persistentVolumeClaim
-        storageClass: nfs-media
-        accessMode: ReadWriteMany
-        # Ignored
-        size: 1Gi
-        suffix: media
+        existingClaim: firefox-nfs-media
         globalMounts:
           - path: /allMedia
   dependsOn:

@@ -1,0 +1,31 @@
+{{- if hasKey .Values "nfs" }}
+{{- $app := include "resources.app" . -}}
+{{- $spec := dig "spec" dict .Values.nfs -}}
+{{- range $key, $path := (dig "volumes" dict .Values.nfs) }}
+{{- $name := printf "%s-nfs-%s" $app $key }}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ $name }}
+spec:
+  {{- include "resources.mergeSpec" (list (include "resources.nfs.pvSpec" (list $ $key $path)) (dig "pv" dict $spec)) | nindent 2 }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}
+spec:
+  {{- include "resources.mergeSpec" (list (include "resources.nfs.pvcSpec" $name) (dig "pvc" dict $spec)) | nindent 2 }}
+{{- end }}
+{{- range (dig "targets" (list (dict "name" $app)) .Values.nfs) }}
+{{- $target := merge (deepCopy .) (dict "kind" "Deployment" "replicas" 1) }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $target.name }}-nfs-gate
+spec:
+  {{- include "resources.mergeSpec" (list (include "resources.nfs.gateSpec" $target) (dig "gate" dict $spec)) | nindent 2 }}
+{{- end }}
+{{- end }}

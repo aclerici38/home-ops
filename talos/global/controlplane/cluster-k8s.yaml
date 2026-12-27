@@ -1,13 +1,4 @@
 ---
-# Talos 1.14 control-plane component documents. These replace the v1alpha1
-# .cluster.{apiServer,controllerManager,scheduler,proxy,discovery} blocks that
-# used to live in ./cluster.yaml -- setting both is rejected by validation.
-#
-# Discovery needs no document here: in the 1.14 document model the service
-# registry is the only registry, and Talos generates a default
-# `DiscoveryServiceConfig` (endpoint https://discovery.talos.dev/). That is
-# exactly the old `discovery: {enabled: true, registries: {kubernetes:
-# {disabled: true}, service: {}}}`.
 apiVersion: v1alpha1
 kind: KubeControllerManagerConfig
 extraArgs:

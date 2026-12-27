@@ -169,12 +169,7 @@ spec:
           - path: /tmp
             subPath: tmp
       media:
-        type: persistentVolumeClaim
-        storageClass: nfs-media
-        accessMode: ReadWriteMany
-        # Ignored
-        size: 1Gi
-        suffix: media
+        existingClaim: bazarr-nfs-media
         globalMounts:
           - path: /mnt/media
   dependsOn:

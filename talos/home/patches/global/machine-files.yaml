@@ -26,8 +26,7 @@ contents: |-
   wsize=1048576
   noatime=True
 ---
-# nfsrahead reads this from Talos 1.15; until then it uses the identical
-# defaults baked into the extension. Without it, 1.15 drops to 128 KiB.
+# Without this, nfsrahead leaves NFS readahead at 128 KiB
 apiVersion: v1alpha1
 kind: EtcFileConfig
 name: nfs.conf

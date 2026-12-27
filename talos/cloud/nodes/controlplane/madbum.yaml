@@ -1,8 +1,9 @@
 ---
-machine:
-  install:
-    diskSelector:
-      wwid: naa.608a262117364966b0e79854d296a06a
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+provisioning:
+  diskSelector:
+    match: disk.wwid == "naa.608a262117364966b0e79854d296a06a"
 ---
 apiVersion: v1alpha1
 kind: KernelModuleConfig

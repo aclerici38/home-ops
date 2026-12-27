@@ -162,7 +162,7 @@ spec:
       rules:
         - alert: SiloLibraryMountStale
           # A hung NFS mount keeps its last numbers marked stale rather than
-          # failing, so the nfsGate scale-down never sees it. A single stale
+          # failing, so the nfs scale-down never sees it. A single stale
           # sample at pod start is normal.
           expr: |-
             streamapp_node_disk_stale == 1

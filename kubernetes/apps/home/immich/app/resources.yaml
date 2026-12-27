@@ -28,7 +28,12 @@ spec:
     - name: pocket-id-operator
       namespace: pocket-id-operator
   values:
-    nfsGate:
+    nfs:
+      volumes:
+        data: /immich
+        encoded-video: /tank/immich/immich-encoded-video
+        ml-cache: /ssd/immich/immich-ml-cache
+        thumbs: /ssd/immich/immich-thumbs
       targets:
         - name: immich
           replicas: 2

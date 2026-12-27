@@ -430,18 +430,13 @@ spec:
               - path: /config/silo/compat
                 subPath: compat
       trickplay:
-        existingClaim: silo-trickplay
+        existingClaim: silo-nfs-trickplay
         advancedMounts:
           silo:
             silo:
               - path: /config/silo/artwork/trickplay
       media:
-        type: persistentVolumeClaim
-        storageClass: nfs-media
-        accessMode: ReadWriteMany
-        # Ignored
-        size: 1Gi
-        suffix: media
+        existingClaim: silo-nfs-media
         advancedMounts:
           silo:
             silo: &mediaMount

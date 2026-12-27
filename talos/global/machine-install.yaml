@@ -1,5 +1,6 @@
 ---
-machine:
-  install:
-    wipe: false
-    grubUseUKICmdline: true
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+provisioning:
+  # Defaults to true
+  wipe: false

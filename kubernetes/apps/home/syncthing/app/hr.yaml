@@ -139,12 +139,7 @@ spec:
         globalMounts:
           - path: /var/syncthing
       media:
-        type: persistentVolumeClaim
-        storageClass: nfs-media
-        accessMode: ReadWriteMany
-        # Ignored
-        size: 1Gi
-        suffix: media
+        existingClaim: syncthing-nfs-media
         globalMounts:
           - path: /allMedia
       tmpfs:

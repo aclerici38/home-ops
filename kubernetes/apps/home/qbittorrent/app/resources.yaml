@@ -21,12 +21,12 @@ spec:
   dependsOn:
     - name: external-secrets
       namespace: external-secrets
-    - name: nfs-server
-      namespace: nfs-server
     - name: kopiur
       namespace: kopiur
   values:
-    nfsGate: {}
+    nfs:
+      volumes:
+        media: /media
     externalSecret: {}
     kopiur:
       existingClaim: true

@@ -25,8 +25,6 @@ spec:
   upgrade:
     timeout: 15m
   dependsOn:
-    - name: nfs-server
-      namespace: nfs-server
     - name: immich-resources
   values:
     controllers:
@@ -259,30 +257,25 @@ spec:
             immich-server:
               - path: /var/run/secrets/postgresql
       data:
-        type: persistentVolumeClaim
-        storageClass: nfs-immich
-        accessMode: ReadWriteMany
-        # Ignored
-        size: 1Gi
-        suffix: data
+        existingClaim: immich-nfs-data
         advancedMounts:
           server:
             immich-server:
               - path: /data
       thumbnails:
-        existingClaim: immich-thumbs
+        existingClaim: immich-nfs-thumbs
         advancedMounts:
           server:
             immich-server:
               - path: /data/thumbs
       encoded-video:
-        existingClaim: immich-encoded-video
+        existingClaim: immich-nfs-encoded-video
         advancedMounts:
           server:
             immich-server:
               - path: /data/encoded-video
       cache:
-        existingClaim: immich-ml-cache
+        existingClaim: immich-nfs-ml-cache
         advancedMounts:
           machine-learning:
             immich-ml:

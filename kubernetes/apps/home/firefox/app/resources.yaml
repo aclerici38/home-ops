@@ -19,11 +19,11 @@ spec:
   upgrade:
     timeout: 5m
   dependsOn:
-    - name: nfs-server
-      namespace: nfs-server
     - name: kopiur
       namespace: kopiur
   values:
-    nfsGate: {}
+    nfs:
+      volumes:
+        media: /media
     kopiur:
       existingClaim: true

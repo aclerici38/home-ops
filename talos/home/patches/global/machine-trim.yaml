@@ -1,0 +1,7 @@
+---
+# Trimming a whole filesystem at once stalls etcd on the same disk
+apiVersion: v1alpha1
+kind: FilesystemTrimConfig
+interval: 168h
+chunkSize: 1GiB
+chunkDelay: 250ms

@@ -23,12 +23,12 @@ spec:
       namespace: cloudnative-pg
     - name: external-secrets
       namespace: external-secrets
-    - name: nfs-server
-      namespace: nfs-server
     - name: pocket-id-operator
       namespace: pocket-id-operator
   values:
-    nfsGate: {}
+    nfs:
+      volumes:
+        media: /media
     cnpg: {}
     pocketId:
       # ASP.NET OpenIdConnect defaults

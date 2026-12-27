@@ -1,8 +1,9 @@
 ---
-machine:
-  install:
-    diskSelector:
-      wwid: eui.6479a79d30000001
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+provisioning:
+  diskSelector:
+    match: disk.wwid == "eui.6479a79d30000001"
 ---
 apiVersion: v1alpha1
 kind: LinkAliasConfig
@@ -97,3 +98,8 @@ kind: VLANConfig
 name: bond1.60
 vlanID: 60
 parent: bond1
+---
+apiVersion: v1alpha1
+kind: SysctlConfig
+params:
+  kernel.kexec_load_disabled: 1

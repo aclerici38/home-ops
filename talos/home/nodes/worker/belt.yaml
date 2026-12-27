@@ -1,8 +1,9 @@
 ---
-machine:
-  install:
-    diskSelector:
-      wwid: naa.500a07511fc61629
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+provisioning:
+  diskSelector:
+    match: disk.wwid == "naa.500a07511fc61629"
 ---
 # 3d printer. UdevRulesConfig is a singleton and `rules` is a slice, so
 # this concatenates onto patches/global/uart.yaml rather than replacing them.
@@ -33,3 +34,8 @@ addresses:
   - address: ${BELT_V6}/64
 routes:
   - gateway: ${NODE_GATEWAY}
+---
+apiVersion: v1alpha1
+kind: SysctlConfig
+params:
+  kernel.kexec_load_disabled: 1

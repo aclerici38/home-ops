@@ -19,14 +19,14 @@ spec:
   upgrade:
     timeout: 5m
   dependsOn:
-    - name: nfs-server
-      namespace: nfs-server
     - name: pocket-id-operator
       namespace: pocket-id-operator
     - name: kopiur
       namespace: kopiur
   values:
-    nfsGate: {}
+    nfs:
+      volumes:
+        media: /media
     pocketId:
       spec:
         oidcClient:

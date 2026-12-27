@@ -1,0 +1,9 @@
+---
+# igc defaults to a 256-entry RX ring, which overflows under Ceph load
+apiVersion: v1alpha1
+kind: EthernetConfig
+name: igc-rings
+selector:
+  match: link.driver == "igc"
+rings:
+  rx: 4096

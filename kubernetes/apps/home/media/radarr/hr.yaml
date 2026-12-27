@@ -253,12 +253,7 @@ spec:
               - path: /config/MediaCover
                 subPath: MediaCover
       media:
-        type: persistentVolumeClaim
-        storageClass: nfs-media
-        accessMode: ReadWriteMany
-        # Ignored
-        size: 1Gi
-        suffix: media
+        existingClaim: radarr-nfs-media
         advancedMounts:
           radarr:
             radarr:

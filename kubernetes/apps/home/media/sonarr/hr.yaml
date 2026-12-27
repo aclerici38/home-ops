@@ -254,12 +254,7 @@ spec:
               - path: /config/MediaCover
                 subPath: MediaCover
       media:
-        type: persistentVolumeClaim
-        storageClass: nfs-media
-        accessMode: ReadWriteMany
-        # Ignored
-        size: 1Gi
-        suffix: media
+        existingClaim: sonarr-nfs-media
         advancedMounts:
           sonarr:
             sonarr:
