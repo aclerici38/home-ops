@@ -1,0 +1,7 @@
+---
+# Spegel's NodePort; Talos 1.15 wipes the mirror config Spegel writes itself
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: "*"
+endpoints:
+  - url: http://127.0.0.1:30020

@@ -6,7 +6,6 @@ metadata:
   name: spegel
 spec:
   # Nothing leaves the cluster.
-  # The post-delete cleanup hooks (component: cleanup*) are left unselected.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: spegel

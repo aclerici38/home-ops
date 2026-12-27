@@ -34,6 +34,8 @@ spec:
     spegel:
       # Talos keeps containerd registry config here, not /etc/containerd/certs.d
       containerdRegistryConfigPath: /etc/cri/conf.d/hosts
+      # Talos owns that directory: talos/home/patches/global/machine-registries.yaml
+      containerdMirrorAdd: false
       # Don't pin mutable :latest tags to the first digest seen in the cluster;
       # resolve them upstream (layers still come from peers).
       # https://spegel.dev/docs/usage/resolving-tags/
