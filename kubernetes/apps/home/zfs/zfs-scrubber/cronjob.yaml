@@ -25,12 +25,19 @@ spec:
               image: mirror.gcr.io/library/busybox:1.38.0-musl@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c
               command:
                 - /bin/sh
-                - -euxc
+                - -euc
                 - |
-                  zpool scrub -w ${POOL}
+                  echo "Starting scrub of ${POOL}"
+                  zpool scrub ${POOL}
+                  while zpool status ${POOL} | grep -q "scrub in progress"; do
+                    echo $(zpool status ${POOL} | grep -E "issued|% done")
+                    sleep 60
+                  done
+
                   zpool status -v ${POOL}
                   # Scrub exits 0 even when it finds errors
-                  zpool status -x ${POOL} | grep "is healthy"
+                  zpool status ${POOL} | grep -q "scrub repaired" || { echo "FAILED: scrub did not complete"; exit 1; }
+                  zpool status -x ${POOL} | grep "is healthy" || { echo "FAILED: ${POOL} has errors"; exit 1; }
               securityContext:
                 privileged: true
                 readOnlyRootFilesystem: true
