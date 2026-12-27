@@ -38,10 +38,10 @@ spec:
             k8s.v1.cni.cncf.io/networks: |
               [
                 {
-                  "name":"cottage",
+                  "name":"iot",
                   "namespace": "multus",
                   "interface": "backbone",
-                  "ips": ["10.0.40.21/24"],
+                  "ips": ["10.0.80.20/24"],
                   "mac": "64:16:7F:9B:69:70"
                 }
               ]
@@ -102,36 +102,8 @@ spec:
                     path: /node/state
                     port: &port 8081
               readiness: *probe
-            securityContext:
-              allowPrivilegeEscalation: false
-              capabilities:
-                drop:
-                  - ALL
-                add:
-                  - NET_ADMIN
-                  - NET_RAW
-      house:
-        pod:
-          annotations:
-            k8s.v1.cni.cncf.io/networks: |
-              [
-                {
-                  "name":"house",
-                  "namespace": "multus",
-                  "interface": "backbone",
-                  "ips": ["10.0.20.21/24"],
-                  "mac": "64:16:7F:61:46:5C"
-                }
-              ]
-        initContainers: *initContainers
-        containers:
-          otbr:
-            <<: *container
-            env:
-              <<: *env
-              NETWORK_DEVICE: house-slzb-ultima3.iot.internal:7638
-            # Same custom OMR on every house-partition BR, so a BR restart can't flip device addresses
-            lifecycle: &omrPin
+            # Same custom OMR on every BR, so a BR restart can't flip device addresses
+            lifecycle:
               postStart:
                 exec:
                   command:
@@ -147,16 +119,44 @@ spec:
                         i=$((i + 1)); sleep 1
                       done
                       echo "WARN: could not pin OMR prefix" >/proc/1/fd/1
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+                add:
+                  - NET_ADMIN
+                  - NET_RAW
+      house:
+        pod:
+          annotations:
+            k8s.v1.cni.cncf.io/networks: |
+              [
+                {
+                  "name":"iot",
+                  "namespace": "multus",
+                  "interface": "backbone",
+                  "ips": ["10.0.80.21/24"],
+                  "mac": "64:16:7F:61:46:5C"
+                }
+              ]
+        initContainers: *initContainers
+        containers:
+          otbr:
+            <<: *container
+            env:
+              <<: *env
+              NETWORK_DEVICE: house-slzb-ultima3.iot.internal:7638
       office:
         pod:
           annotations:
             k8s.v1.cni.cncf.io/networks: |
               [
                 {
-                  "name":"house",
+                  "name":"iot",
                   "namespace": "multus",
                   "interface": "backbone",
-                  "ips": ["10.0.20.22/24"],
+                  "ips": ["10.0.80.22/24"],
                   "mac": "64:16:7F:2C:B8:17"
                 }
               ]
@@ -167,7 +167,6 @@ spec:
             env:
               <<: *env
               NETWORK_DEVICE: socat:7638
-            lifecycle: *omrPin
     defaultPodOptions:
       # Opts into the descheduler multus profile
       labels:
