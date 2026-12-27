@@ -1,0 +1,25 @@
+---
+customization:
+  extraKernelArgs:
+    - amd_pstate=active
+    - cpufreq.default_governor=performance
+    - apparmor=0
+    - iommu.passthrough=1
+    - init_on_alloc=0
+    - init_on_free=0
+    - mitigations=off
+    - security=none
+    - enforcing=0
+    - -selinux
+    - zfs.zfs_arc_max=17179869184 # 16Gi
+    - pcie_aspm=off # NIC TX stalls (r8169/igc) under ASPM
+  systemExtensions:
+    officialExtensions:
+      # A770 (DG2) stays on i915: xe needs force_probe for it and
+      # has no DG2 HuC (no VDEnc CBR/VBR) as of Linux 6.18
+      - siderolabs/i915
+      - siderolabs/zfs
+      - siderolabs/amd-ucode
+      - siderolabs/nfsd
+      - siderolabs/mei
+      - siderolabs/nfsrahead

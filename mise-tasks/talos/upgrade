@@ -12,31 +12,16 @@
 #USAGE flag "-f --force" help="upgrade even when the node already runs the target image"
 set -euo pipefail
 source "${MISE_PROJECT_ROOT}/mise-tasks/lib/cluster.sh"
+# shellcheck source=mise-tasks/lib/talos.sh
+source ../mise-tasks/lib/talos.sh
 select_cluster "$usage_cluster"
-cd "$usage_cluster"
+load_cluster "$usage_cluster"
+require_talosconfig
 
 # tuppr only compares Talos versions, so it cannot roll out a schematic change
 # (kernel args, extensions) at the version the nodes already run. This task
 # covers that case and mirrors the TalosUpgrade policy: drain, wait for CSI
 # detach, upgrade, then wait for Ready, Ceph and CNPG before the next node.
-export TALOSCONFIG="$PWD/clusterconfig/talosconfig"
-
-if [[ ! -f "$TALOSCONFIG" ]]; then
-  echo "ERROR: $TALOSCONFIG missing. Run 'mise run talos:gen $usage_cluster' first."
-  exit 1
-fi
-
-# Render fresh rather than trusting clusterconfig/, which only updates on talos:gen
-rendered="$(mktemp -d)"
-trap 'rm -rf "$rendered"' EXIT
-talstomize build . -o "$rendered" > /dev/null
-
-if [[ -n "${usage_node:-}" ]]; then
-  nodes=("$usage_node")
-else
-  mapfile -t nodes < <(yq -r '.nodes | keys | .[]' talstomize.yaml)
-fi
-
 has_ceph=false
 kubectl get crd cephclusters.ceph.rook.io > /dev/null 2>&1 && has_ceph=true
 
@@ -91,9 +76,9 @@ wait_volumes_detached() {
 wait_ceph
 wait_cnpg
 
-for node in "${nodes[@]}"; do
-  ip="$(yq -r ".nodes.\"$node\".ip | envsubst" talstomize.yaml)"
-  image="$(yq -r 'select(.machine) | .machine.install.image' "$rendered/$node.yaml")"
+for node in ${usage_node:-$(nodes)}; do
+  ip="$(node_ip "$node")"
+  image="$(installer_image "$node")"
   current="$(talosctl -n "$ip" get extensions -o json |
     jq -r 'select(.spec.metadata.name == "schematic") | .spec.metadata.version')"
   version="$(talosctl -n "$ip" get version -o json | jq -r .spec.version)"

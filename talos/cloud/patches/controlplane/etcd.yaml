@@ -1,6 +1,8 @@
 ---
 cluster:
   etcd:
+    extraArgs:
+      listen-metrics-urls: http://0.0.0.0:2381
     advertisedSubnets:
       - "${CLOUD_NODE_PRIVATE_SUBNET}"
     listenSubnets:

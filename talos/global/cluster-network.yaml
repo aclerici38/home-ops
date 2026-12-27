@@ -1,0 +1,5 @@
+---
+# Disabling Flannel for Cilium means deleting it.
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete

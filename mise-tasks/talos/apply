@@ -1,29 +1,31 @@
 #!/usr/bin/env bash
-#MISE description="Apply Talos config to a cluster, or a single node"
+#MISE description="Diff Talos config against a cluster or a single node, then apply it"
+#MISE raw=true
 #MISE dir="talos"
-#MISE confirm="Apply Talos machine config? This can roll nodes."
 #USAGE arg "<cluster>" help="which Talos cluster" {
 #USAGE   choices "home" "cloud"
 #USAGE }
 #USAGE arg "[node]" help="limit to one node (default: all)"
+#USAGE flag "-n --dry-run" help="only show the diff"
+#USAGE flag "-i --insecure" help="first apply, to a node in maintenance mode"
+#USAGE flag "-m --mode <mode>" default="auto" help="talosctl apply mode" {
+#USAGE   choices "auto" "no-reboot" "staged" "try"
+#USAGE }
 set -euo pipefail
-cd "$usage_cluster"
+# shellcheck source=mise-tasks/lib/talos.sh
+source ../mise-tasks/lib/talos.sh
+load_cluster "$usage_cluster"
 
-# talstomize shells out to a bare `talosctl`, so it inherits TALOSCONFIG from the environment
-export TALOSCONFIG="$PWD/clusterconfig/talosconfig"
+args=(--file /dev/stdin --mode "$usage_mode")
+if [[ "${usage_insecure:-false}" == true ]]; then args+=(--insecure); else require_talosconfig; fi
 
-if [[ ! -f "$TALOSCONFIG" ]]; then
-  echo "ERROR: $TALOSCONFIG missing. Run 'mise run talos:gen $usage_cluster' first."
-  exit 1
-fi
-
-# `talstomize diff` compares the rendered config against live cluster state --
-# running machine config, booted Talos version, installed extensions and kernel
-# args -- and exits 1 on any drift. Show it before touching anything.
-if [[ -n "${usage_node:-}" ]]; then
-  talstomize diff -f . --node "$usage_node" || true
-  talstomize apply -f . --node "$usage_node"
-else
-  talstomize diff -f . || true
-  talstomize apply -f .
-fi
+for node in ${usage_node:-$(nodes)}; do
+  config="$(render "$node")"
+  ip="$(node_ip "$node")"
+  echo "==> $node ($ip)"
+  talosctl -n "$ip" apply-config "${args[@]}" --dry-run <<< "$config"
+  [[ "${usage_dry_run:-false}" == true ]] && continue
+  read -rp "Apply to $node? [y/N] " reply
+  [[ "$reply" == [yY] ]] || continue
+  talosctl -n "$ip" apply-config "${args[@]}" <<< "$config"
+done

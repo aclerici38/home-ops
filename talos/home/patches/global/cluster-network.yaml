@@ -1,0 +1,9 @@
+---
+apiVersion: v1alpha1
+kind: KubeNetworkConfig
+podSubnets:
+  - "${CLUSTER_POD_CIDR}"
+  - "${CLUSTER_POD_CIDR_V6}"
+serviceSubnets:
+  - "${CLUSTER_SVC_CIDR}"
+  - "${CLUSTER_SVC_CIDR_V6}"

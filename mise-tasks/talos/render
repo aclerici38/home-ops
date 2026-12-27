@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="Print a node's Talos config, secrets included"
+#MISE dir="talos"
+#USAGE arg "<cluster>" help="which Talos cluster" {
+#USAGE   choices "home" "cloud"
+#USAGE }
+#USAGE arg "<node>" help="node to render"
+set -euo pipefail
+# shellcheck source=mise-tasks/lib/talos.sh
+source ../mise-tasks/lib/talos.sh
+load_cluster "$usage_cluster"
+
+render "$usage_node"

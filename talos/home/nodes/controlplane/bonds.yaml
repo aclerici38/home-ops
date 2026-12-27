@@ -1,27 +1,41 @@
 ---
+machine:
+  install:
+    diskSelector:
+      wwid: eui.00253841414031f0
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: zfs
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: nfsd
+---
+apiVersion: v1alpha1
+kind: SysctlConfig
+params:
+  # pinned ZFS ARC pages fragment memory; keep headroom for high-order allocs
+  vm.min_free_kbytes: "524288"
+---
 apiVersion: v1alpha1
 kind: LinkAliasConfig
 name: bond0-link1
 selector:
-  match: glob("58:47:ca:7c:77:1e", mac(link.permanent_addr))
+  match: glob("1a:4b:24:aa:f3:62", mac(link.permanent_addr))
 ---
 apiVersion: v1alpha1
 kind: LinkAliasConfig
 name: bond0-link2
 selector:
-  match: glob("58:47:ca:7c:77:1d", mac(link.permanent_addr))
+  match: glob("1a:4b:24:aa:f3:63", mac(link.permanent_addr))
 ---
 apiVersion: v1alpha1
 kind: LinkAliasConfig
 name: bond1-link1
 selector:
-  match: glob("58:47:ca:7c:77:1f", mac(link.permanent_addr))
----
-apiVersion: v1alpha1
-kind: LinkAliasConfig
-name: bond1-link2
-selector:
-  match: glob("58:47:ca:7c:77:20", mac(link.permanent_addr))
+
+  match: glob("58:11:22:a2:e1:6b", mac(link.permanent_addr))
 ---
 apiVersion: v1alpha1
 kind: BondConfig
@@ -41,8 +55,8 @@ downdelay: 200
 minLinks:
 mtu: 9000
 addresses:
-  - address: ${CAIN_IP}/24
-  - address: ${CAIN_V6}/64
+  - address: ${BONDS_IP}/24
+  - address: ${BONDS_V6}/64
 routes:
   - gateway: ${NODE_GATEWAY}
 ---
@@ -51,7 +65,6 @@ kind: BondConfig
 name: bond1
 links:
   - bond1-link1
-  # - bond1-link2
 bondMode: active-backup
 miimon: 100
 useCarrier: true

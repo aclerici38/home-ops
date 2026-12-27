@@ -27,16 +27,7 @@ pre-commit:
       run: actionlint {staged_files}
     talos-nodeconfig:
       glob: "talos/**"
-      # talstomize does not validate what it renders, so check the generated
-      # configs here. madbum is an Oracle VM; every other node is metal.
-      run: |-
-        for f in talos/home/clusterconfig/*.yaml talos/cloud/clusterconfig/*.yaml; do
-          [ -e "$f" ] || continue
-          case "$f" in */talosconfig) continue ;; esac
-          mode=metal
-          case "$f" in talos/cloud/*) mode=cloud ;; esac
-          talosctl validate --config "$f" --mode "$mode" || exit 1
-        done
+      run: mise run talos:validate
     shell:
       glob: "mise-tasks/**"
       # Format first so shellcheck lints what will actually be committed.

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#MISE description="Validate every node's Talos config with throwaway secrets"
+#MISE dir="talos"
+set -euo pipefail
+# shellcheck source=mise-tasks/lib/talos.sh
+source ../mise-tasks/lib/talos.sh
+
+TALOS_SECRETS="$(talosctl gen secrets --output-file -)"
+export TALOS_SECRETS
+for cluster in home cloud; do
+  (
+    load_cluster "$cluster"
+    for node in $(nodes); do
+      echo "==> $cluster/$node"
+      render "$node" > /dev/null
+    done
+  )
+done

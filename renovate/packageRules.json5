@@ -80,14 +80,6 @@
       allowedVersions: "/^\\d+\\.\\d+\\.\\d+(?:-(?:beta\\d*|rc\\d*))?$/i",
     },
     {
-      description: "Track talstomize prereleases for now",
-      matchDatasources: ["github-releases"],
-      matchPackageNames: ["mirceanton/talstomize"],
-      versioning: "semver",
-      ignoreUnstable: false,
-      respectLatest: false,
-    },
-    {
       description: "Let a release's assets settle before mise locks them",
       matchManagers: ["mise"],
       minimumReleaseAge: "3 hours",

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+#MISE description="Diff every node's rendered Talos config against a git ref"
+#MISE dir="talos"
+#USAGE arg "[ref]" help="git ref to compare with" default="origin/main"
+set -euo pipefail
+# shellcheck source=mise-tasks/lib/talos.sh
+source ../mise-tasks/lib/talos.sh
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp"/{src,old,new}
+git -C .. archive "$usage_ref" globals.env talos | tar -x -C "$tmp/src"
+
+TALOS_SECRETS="$(talosctl gen secrets --output-file -)"
+export TALOS_SECRETS
+render_all() { # <talos dir> <output dir>
+  local cluster node
+  for cluster in home cloud; do
+    [[ -d "$1/$cluster/nodes" ]] || continue
+    mkdir -p "$2/$cluster"
+    (
+      load_cluster "$1/$cluster"
+      for node in $(nodes); do
+        # Keep going on an invalid config: talos:validate reports it, the diff explains it
+        render "$node" > "$2/$cluster/$node.yaml" 2> /dev/null || echo "WARN: $2/$cluster/$node is invalid" >&2
+      done
+    )
+  done
+}
+render_all "$tmp/src/talos" "$tmp/old"
+render_all "$PWD" "$tmp/new"
+git -C "$tmp" diff --no-index --no-prefix old new || [[ $? -eq 1 ]] # 1 only means they differ
