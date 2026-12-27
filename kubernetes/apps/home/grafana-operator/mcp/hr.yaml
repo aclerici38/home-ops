@@ -44,19 +44,12 @@ spec:
       # 0.0.0.0:8000"; last flag wins.
       - --transport=streamable-http
       - --endpoint-path=/mcp
-      # Host validation covers /healthz and /metrics too, and both arrive on
-      # the pod IP.
+      # Host validation covers /metrics too, and scrapes arrive on the pod IP.
       - "--allowed-hosts=*"
       - --disable-write
       # Anonymous usage stats to stats.grafana.org
       - --usage-stats=disabled
       - --enabled-tools=search,datasource,prometheus,alerting,dashboard,folder,navigation
-
-    readinessProbe: &probes
-      httpGet:
-        path: /healthz
-        port: mcp-http
-    livenessProbe: *probes
 
     metrics:
       enabled: true
