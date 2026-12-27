@@ -77,7 +77,6 @@ spec:
                 secretKeyRef:
                   name: karakeep-oidc-credentials
                   key: client_secret
-              S6_YES_I_WANT_A_WORLD_WRITABLE_RUN_BECAUSE_KUBERNETES: 1
               S6_READ_ONLY_ROOT: 1
             securityContext: &sec
               readOnlyRootFilesystem: true
@@ -318,8 +317,11 @@ spec:
               - path: /meili_data
       tmp:
         type: emptyDir
+      # s6 rejects a /run without the sticky bit, which only tmpfs gets by default
       run:
         type: emptyDir
+        medium: Memory
+        sizeLimit: 64Mi
         advancedMounts:
           karakeep:
             karakeep:

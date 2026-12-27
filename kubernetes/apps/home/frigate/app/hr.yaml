@@ -96,7 +96,6 @@ spec:
             env:
               HF_HOME: /tmp
               # FRIGATE_MEMRAY_MODULES: frigate.detector:openvino
-              S6_YES_I_WANT_A_WORLD_WRITABLE_RUN_BECAUSE_KUBERNETES: 1
               S6_READ_ONLY_ROOT: 1
               # Substituted into mqtt: in config.yaml on the PVC
               FRIGATE_MQTT_HOST:
@@ -128,6 +127,8 @@ spec:
                   - SETGID
                   - FOWNER
                   - DAC_OVERRIDE
+                  # Loggers run as nobody; without it s6 can't stop them and hangs until SIGKILL
+                  - KILL
             resources:
               requests:
                 cpu: 2000m

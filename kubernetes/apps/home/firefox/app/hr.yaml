@@ -59,6 +59,8 @@ spec:
                   - SETGID
                   - FOWNER
                   - DAC_OVERRIDE
+                  # Services run as abc; without it s6 can't stop them and hangs until SIGKILL
+                  - KILL
             resources:
               requests:
                 cpu: 100m

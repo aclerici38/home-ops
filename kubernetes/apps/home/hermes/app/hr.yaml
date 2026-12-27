@@ -71,7 +71,6 @@ spec:
               - "gateway"
               - "run"
             env:
-              S6_YES_I_WANT_A_WORLD_WRITABLE_RUN_BECAUSE_KUBERNETES: 1
               HERMES_MANAGED_DIR: /etc/hermes-managed
               # Loopback only; the gateway's own cron/control plane uses it
               API_SERVER_ENABLED: true
@@ -253,6 +252,7 @@ spec:
         globalMounts:
           - path: /etc/hermes-secrets/llm
             readOnly: true
+      # s6 rejects a /run without the sticky bit, which only tmpfs gets by default
       run:
         type: emptyDir
         medium: Memory
