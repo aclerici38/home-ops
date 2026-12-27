@@ -30,7 +30,7 @@ spec:
         fileStore:
           pvc:
             size: &pvc 10Gi
-            storageClassName: ceph-filesystem
+            storageClassName: openebs-hostpath # streams are already R3
           maxSize: *pvc
         memoryStore:
           enabled: true
