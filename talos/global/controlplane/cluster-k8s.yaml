@@ -9,12 +9,6 @@
 # exactly the old `discovery: {enabled: true, registries: {kubernetes:
 # {disabled: true}, service: {}}}`.
 apiVersion: v1alpha1
-kind: KubeAPIServerConfig
-extraArgs:
-  runtime-config: admissionregistration.k8s.io/v1beta1=true
-  feature-gates: ImageVolume=true
----
-apiVersion: v1alpha1
 kind: KubeControllerManagerConfig
 extraArgs:
   bind-address: 0.0.0.0
