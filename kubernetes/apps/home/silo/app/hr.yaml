@@ -421,7 +421,7 @@ spec:
               - path: /var/run/secrets/postgresql
       # Skipped s6 init links /var/lib/silo -> /config/silo
       data:
-        existingClaim: silo
+        existingClaim: silo-nfs-data
         advancedMounts:
           silo:
             silo:

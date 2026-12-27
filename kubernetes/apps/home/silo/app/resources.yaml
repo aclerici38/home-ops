@@ -27,13 +27,12 @@ spec:
       namespace: external-secrets
     - name: intel-gpu-resource-driver
       namespace: intel-gpu-resource-driver
-    - name: kopiur
-      namespace: kopiur
     - name: pocket-id-operator
       namespace: pocket-id-operator
   values:
     nfs:
       volumes:
+        data: /ssd/silo/silo-data
         media: /media
         trickplay: /ssd/silo/silo-trickplay
       targets:
@@ -70,9 +69,3 @@ spec:
             enabled: false
       callbackPaths:
         - /api/v2/auth/oauth/callback
-    kopiur:
-      cephfs: true
-      capacity: 20Gi
-      # Rebuilt jellyfin-web checkout (node_modules), reinstallable from the admin UI.
-      ignoreRules:
-        - /compat
