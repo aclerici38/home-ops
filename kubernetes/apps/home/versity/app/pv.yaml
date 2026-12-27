@@ -3,6 +3,36 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
+  name: versity-pv
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: "966367641600"
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: versity
+    namespace: versity
+  # Subdirectory, so pods wait for the dataset instead of binding an empty mountpoint
+  local:
+    path: /var/mnt/versity/volume
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - bonds
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: local-zfs
+  volumeMode: Filesystem
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.38.0-standalone-strict/persistentvolume-v1.json
+apiVersion: v1
+kind: PersistentVolume
+metadata:
   name: backups-pv
 spec:
   accessModes:
@@ -14,6 +44,7 @@ spec:
     kind: PersistentVolumeClaim
     name: backups
     namespace: versity
+  # Snapshot source only. Never mount it: openebs would take over the dataset's mountpoint
   csi:
     driver: zfs.csi.openebs.io
     fsType: zfs

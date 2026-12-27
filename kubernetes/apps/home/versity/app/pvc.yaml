@@ -3,6 +3,19 @@
 kind: PersistentVolumeClaim
 apiVersion: v1
 metadata:
+  name: versity
+spec:
+  storageClassName: local-zfs
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: "966367641600"
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.38.0-standalone-strict/persistentvolumeclaim-v1.json
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
   name: backups
 spec:
   storageClassName: zfs-ssd

@@ -14,12 +14,9 @@ spec:
     kind: PersistentVolumeClaim
     name: time-machine
     namespace: samba
-  csi:
-    driver: zfs.csi.openebs.io
-    fsType: zfs
-    volumeAttributes:
-      openebs.io/poolname: tank
-    volumeHandle: time-machine
+  # Subdirectory, so pods wait for the dataset instead of binding an empty mountpoint
+  local:
+    path: /var/mnt/time-machine/volume
   nodeAffinity:
     required:
       nodeSelectorTerms:
@@ -29,5 +26,5 @@ spec:
               values:
                 - bonds
   persistentVolumeReclaimPolicy: Retain
-  storageClassName: zfs-tank
+  storageClassName: local-zfs
   volumeMode: Filesystem

@@ -32,3 +32,11 @@ parameters:
   fstype: "zfs"
   shared: "yes"
 provisioner: zfs.csi.openebs.io
+---
+# Statically provisioned PVs on bonds datasets
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-zfs
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer

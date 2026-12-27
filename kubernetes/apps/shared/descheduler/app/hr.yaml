@@ -71,6 +71,7 @@ spec:
                     # Node-local storage only
                     PodsWithPVC:
                       protectedStorageClasses:
+                        - name: local-zfs
                         - name: openebs-hostpath
                         - name: zfs-ssd
                         - name: zfs-tank

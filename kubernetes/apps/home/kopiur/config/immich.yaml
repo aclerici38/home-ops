@@ -1,0 +1,100 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.38.0-standalone-strict/persistentvolume-v1.json
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: immich-backup
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: "59992103190528"
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: immich
+    namespace: kopiur
+  # Snapshot source only. Never mount it: openebs would take over the dataset's mountpoint
+  csi:
+    driver: zfs.csi.openebs.io
+    fsType: zfs
+    volumeAttributes:
+      openebs.io/poolname: tank
+    volumeHandle: immich
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - bonds
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: zfs-tank
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.38.0-standalone-strict/persistentvolumeclaim-v1.json
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: "59992103190528"
+  storageClassName: zfs-tank
+  volumeName: immich-backup
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotPolicy
+metadata:
+  name: immich
+  labels:
+    dormammu.internal/component: kopiur
+spec:
+  repository:
+    kind: ClusterRepository
+    name: backblaze
+  # Where the existing snapshots were taken; changing it orphans them
+  identity:
+    username: nfs-server-immich
+    hostname: nfs-server
+  sources:
+    - pvc:
+        name: immich
+  copyMethod: Snapshot
+  volumeSnapshotClassName: openebs-zfs
+  mover:
+    cache:
+      mode: Persistent
+      storageClassName: zfs-ssd
+      capacity: 50Gi
+      contentCacheSizeMb: 5000
+      metadataCacheSizeMb: 10000
+  compression:
+    compressor: zstd
+  upload:
+    maxParallelFileReads: 4
+  files:
+    ignoreIdenticalSnapshots: true
+  retention:
+    keepDaily: 14
+    keepWeekly: 8
+    keepMonthly: 12
+    keepAnnual: 3
+---
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotSchedule
+metadata:
+  name: immich
+  labels:
+    dormammu.internal/component: kopiur
+spec:
+  policyRef:
+    name: immich
+  schedule:
+    cron: "0 4 * * *"
+    timezone: America/Los_Angeles
+    jitter: 30m
+    runOnCreate: false

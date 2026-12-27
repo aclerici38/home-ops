@@ -14,7 +14,7 @@ apiVersion: v1alpha1
 kind: EtcFileConfig
 name: nfsmount.conf
 mode: 0o644
-contents: |-
+contents: |
   [ NFSMount_Global_Options ]
   nfsvers=4.2
   proto=tcp
@@ -31,7 +31,7 @@ apiVersion: v1alpha1
 kind: EtcFileConfig
 name: nfs.conf
 mode: 0o644
-contents: |-
+contents: |
   [nfsrahead]
   nfs=15000
   nfs4=16000
