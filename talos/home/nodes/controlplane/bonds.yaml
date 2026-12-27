@@ -105,3 +105,9 @@ kind: VLANConfig
 name: bond1.60
 vlanID: 60
 parent: bond1
+---
+# ~6GiB host peak plus the 2GiB ARC minimum; the rest of ARC is reclaimable
+apiVersion: v1alpha1
+kind: WorkloadResourceConfig
+reserved:
+  memory: 8Gi

@@ -1,0 +1,6 @@
+---
+apiVersion: v1alpha1
+kind: WorkloadResourceConfig
+reserved:
+  # etcd, kubelet, containerd and the kernel use up to ~1.6GiB
+  memory: 2Gi
