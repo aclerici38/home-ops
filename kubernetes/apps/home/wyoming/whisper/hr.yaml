@@ -138,7 +138,7 @@ spec:
           # Model/voice downloads when --voice/--model changes (cached on the PVC);
           - toFQDNs:
               - matchName: huggingface.co
-              - matchPattern: "*.hf.co"
+              - matchPattern: "**.hf.co"
             toPorts:
               - ports:
                   - {port: "443", protocol: TCP}
