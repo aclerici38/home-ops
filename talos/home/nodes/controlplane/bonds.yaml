@@ -129,27 +129,23 @@ entrypoint:
   - -euc
 args:
   - |
-    PATH=/usr/local/sbin:$PATH
-
     # dataset <name> <mountpoint> [property=value...]
     dataset() {
       echo "$@"
       name=$1 mountpoint=$2
       shift 2
-      zfs list "$name" >/dev/null 2>&1 || zfs create -o mountpoint="$mountpoint" "$name"
       # -u: a changed mountpoint waits for a reboot instead of remounting under NFS
       zfs set -u mountpoint="$mountpoint" "$@" "$name"
       [ "$(zfs get -H -o value mounted "$name")" = yes ] || zfs mount "$name"
     }
 
-    zfs set recordsize=1M compression=on atime=off acltype=posix dnodesize=auto redundant_metadata=most ssd
-    zfs set recordsize=1M compression=on atime=off acltype=posix dnodesize=auto redundant_metadata=most tank
+    zfs set recordsize=1M compression=on atime=off acltype=posix dnodesize=auto redundant_metadata=all ssd tank
 
     dataset ssd/backups /var/mnt/versity
-    dataset ssd/ssd-csi-pv /var/mnt/nfs/ssd recordsize=128K compression=lz4
+    dataset ssd/ssd-csi-pv /var/mnt/nfs/ssd recordsize=128K
     dataset tank/immich /var/mnt/nfs/immich
     dataset tank/media /var/mnt/nfs/media
-    dataset tank/tank-csi-pv /var/mnt/nfs/tank compression=lz4 primarycache=metadata
+    dataset tank/tank-csi-pv /var/mnt/nfs/tank primarycache=metadata
     dataset tank/time-machine /var/mnt/time-machine compression=zstd
 security:
   # privileged for /dev/zfs; restricted allows no devices
@@ -165,18 +161,8 @@ mounts:
       source: /dev/zfs
       destination: /dev/zfs
   - hostPath:
-      source: /usr/local/sbin
-      destination: /usr/local/sbin
-      options:
-        - ro
-  - hostPath:
-      source: /usr/local/lib
-      destination: /usr/local/lib
-      options:
-        - ro
-  - hostPath:
-      source: /usr/lib
-      destination: /usr/lib
+      source: /usr
+      destination: /usr
       options:
         - ro
   - hostPath:
@@ -204,7 +190,7 @@ name: exports
 mode: 0o644
 contents: |
   /var/mnt/nfs *(ro,fsid=0,all_squash,anonuid=1000,anongid=1000,insecure,subtree_check)
-  /var/mnt/nfs/immich *(rw,mp,all_squash,anonuid=1000,anongid=1000,insecure,no_subtree_check,async,no_wdelay)
+  /var/mnt/nfs/immich *(rw,mp,all_squash,anonuid=1000,anongid=1000,insecure,no_subtree_check,sync,no_wdelay)
   /var/mnt/nfs/media *(rw,mp,all_squash,anonuid=1000,anongid=1000,insecure,no_subtree_check,async,no_wdelay)
   /var/mnt/nfs/ssd *(rw,mp,all_squash,anonuid=1000,anongid=1000,insecure,no_subtree_check,async,no_wdelay)
   /var/mnt/nfs/tank *(rw,mp,all_squash,anonuid=1000,anongid=1000,insecure,no_subtree_check,async,no_wdelay)

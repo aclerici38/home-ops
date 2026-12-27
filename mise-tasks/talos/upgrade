@@ -72,6 +72,24 @@ wait_volumes_detached() {
   return 1
 }
 
+# Cordoning bonds scales NFS consumers to zero on every node, not just bonds
+wait_nfs_consumers() {
+  [[ "$1" == bonds ]] || return 0
+  local consumers
+  echo "==> waiting for NFS consumers to stop"
+  for _ in {1..90}; do
+    consumers="$(kubectl get pods --all-namespaces -o json |
+      jq -r '.items[] | select(
+        (.status.phase == "Running" or .status.phase == "Pending") and
+        any(.spec.volumes[]?; .persistentVolumeClaim.claimName // "" | test("-nfs-"))
+      ) | "\(.metadata.namespace)/\(.metadata.name)"' | paste -sd, -)"
+    [[ -z "$consumers" ]] && return 0
+    sleep 10
+  done
+  echo "ERROR: NFS consumers still running after 15m: $consumers" >&2
+  return 1
+}
+
 # Don't start knocking nodes over on an already-degraded cluster
 wait_ceph
 wait_cnpg
@@ -91,6 +109,7 @@ for node in ${usage_node:-$(nodes)}; do
   echo "==> $node: $current:$version -> ${image##*/}"
   kubectl drain "$node" --ignore-daemonsets --delete-emptydir-data --timeout=15m
   wait_volumes_detached "$node"
+  wait_nfs_consumers "$node"
 
   talosctl -n "$ip" upgrade --image "$image" --reboot-mode "$usage_reboot_mode" --wait
 
