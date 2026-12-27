@@ -55,6 +55,8 @@ spec:
                   for s in $streams; do
                     # Edits print the full stream info; only errors (stderr) are kept.
                     case "$s" in
+                      # Created without a TTL; NATS rewrites its whole index every ~2 min
+                      KV_eventhistory) nats kv edit eventhistory --replicas 3 --ttl 336h >/dev/null || { echo "failed: $s"; rc=1; } ;;
                       # `nats stream edit` always prompts on KV-backed streams,
                       # and -f does not suppress that prompt, so use `nats kv edit`
                       KV_*) nats kv edit "$${s#KV_}" --replicas 3 >/dev/null || { echo "failed: $s"; rc=1; } ;;
