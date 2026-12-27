@@ -31,8 +31,7 @@ spec:
       namespace: pocket-id-operator
   values:
     kopiur:
-      existingClaim: true
-      cephfs: true
+      capacity: 5Gi
     cnpg:
       # Only the web pod; the collectors never touch postgres
       podLabels:
