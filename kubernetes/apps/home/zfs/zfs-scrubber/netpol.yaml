@@ -13,11 +13,4 @@ spec:
   ingress:
     - {}
   egress:
-    # crane pulls the ZFS extension matching TALOS_VERSION
-    - toFQDNs:
-        - matchName: ghcr.io
-        - matchName: pkg-containers.githubusercontent.com
-        - matchName: tuf-repo-cdn.sigstore.dev
-      toPorts:
-        - ports:
-            - {port: "443", protocol: TCP}
+    - {}

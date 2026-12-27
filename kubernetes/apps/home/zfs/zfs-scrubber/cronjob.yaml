@@ -22,23 +22,36 @@ spec:
             kubernetes.io/hostname: "bonds"
           containers:
             - name: zfs-scrubber
-              image: ghcr.io/heavybullets8/zfs-scrubber:1.1.2@sha256:d142396cbf0926b84a586666b777e357c622c7780bcf1444af4384bf3f14411b
-              env:
-                - name: ACTION
-                  value: "scrub"
-                - name: ZFS_POOL
-                  value: "${POOL}"
-                - name: PUSHOVER_NOTIFICATION
-                  value: "false"
-                - name: TALOS_VERSION
-                  value: "${TALOS_VERSION}"
+              image: mirror.gcr.io/library/busybox:1.38.0-musl@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c
+              command:
+                - /bin/sh
+                - -euxc
+                - |
+                  zpool scrub -w ${POOL}
+                  zpool status -v ${POOL}
+                  # Scrub exits 0 even when it finds errors
+                  zpool status -x ${POOL} | grep "is healthy"
               securityContext:
                 privileged: true
+                readOnlyRootFilesystem: true
               volumeMounts:
                 - name: dev
                   mountPath: /dev/zfs
+                - name: usr
+                  mountPath: /usr
+                  readOnly: true
+                - name: lib
+                  mountPath: /lib
+                  readOnly: true
           restartPolicy: Never
           volumes:
             - name: dev
               hostPath:
                 path: /dev/zfs
+            # The node's own ZFS binaries, so they always match the kernel module
+            - name: usr
+              hostPath:
+                path: /usr
+            - name: lib
+              hostPath:
+                path: /usr/lib
