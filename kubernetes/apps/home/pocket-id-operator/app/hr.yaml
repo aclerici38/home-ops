@@ -106,6 +106,12 @@ spec:
           auditLogStream:
             url:
               value: http://vlsingle-vl.victoria-metrics.svc.cluster.local:9428/insert/jsonline?_stream_fields=source&_time_field=time&_msg_field=eventType
+          geoip:
+            maxmindLicenseKey:
+              valueFrom:
+                secretKeyRef:
+                  name: pocket-id
+                  key: MAXMIND_LICENSE_KEY
           # Default for scim/backchannel/federatedJwks is private,loopback
           outboundAllowedHosts:
             scim:

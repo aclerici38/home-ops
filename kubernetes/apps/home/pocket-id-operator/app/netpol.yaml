@@ -54,12 +54,14 @@ spec:
       toPorts:
         - ports:
             - {port: "9428", protocol: TCP}
-    # Client logos, Claude Code CIMD metadata, usage heartbeat and passkey metadata
+    # Client logos, Claude Code CIMD metadata, usage heartbeat, passkey metadata, GeoLite (redirects to R2)
     - toFQDNs:
         - matchName: cdn.jsdelivr.net
         - matchName: claude.ai
         - matchName: analytics.pocket-id.org
         - matchName: c-mds.fidoalliance.org
+        - matchName: download.maxmind.com
+        - matchName: mm-prod-geoip-databases.a2649acb697e2c09b632799562c076f2.r2.cloudflarestorage.com
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
