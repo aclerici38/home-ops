@@ -1,4 +1,26 @@
 ---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.2.0/pocketidclaimmappingpolicy_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDClaimMappingPolicy
+metadata:
+  name: opencloud
+spec:
+  inheritBuiltIn: true
+  claimMappings:
+    - claimName: "*"
+      sourceType: custom_claim
+      sourceValue: none
+      scopes:
+        - profile
+      idToken: true
+    - claimName: oc_groups
+      sourceType: custom_claim
+      sourceValue: oc_groups
+      scopes:
+        - profile
+      idToken: true
+      userInfo: true
+---
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.2.0/pocketidoidcclient_v1alpha1.json
 apiVersion: pocketid.internal/v1alpha1
 kind: PocketIDOIDCClient
@@ -17,6 +39,8 @@ spec:
     - https://cloud.clerici.tech/oidc-callback.html
     - https://cloud.clerici.tech/oidc-silent-redirect.html
   backchannelLogoutUrl: https://cloud.clerici.tech/backchannel_logout
+  claimMappingPolicyRef:
+    name: opencloud
   allowedUserGroups:
     - name: all
       namespace: pocket-id-operator
@@ -39,6 +63,8 @@ spec:
   logoutCallbackUrls:
     - oc://ios.opencloud.eu
   backchannelLogoutUrl: https://cloud.clerici.tech/backchannel_logout
+  claimMappingPolicyRef:
+    name: opencloud
   allowedUserGroups:
     - name: all
       namespace: pocket-id-operator
@@ -60,6 +86,8 @@ spec:
     - http://127.0.0.1
     - http://localhost
   backchannelLogoutUrl: https://cloud.clerici.tech/backchannel_logout
+  claimMappingPolicyRef:
+    name: opencloud
   allowedUserGroups:
     - name: all
       namespace: pocket-id-operator

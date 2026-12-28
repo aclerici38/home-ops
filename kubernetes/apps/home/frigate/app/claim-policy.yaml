@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.2.0/pocketidclaimmappingpolicy_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDClaimMappingPolicy
+metadata:
+  name: frigate
+spec:
+  inheritBuiltIn: true
+  claimMappings:
+    - claimName: "*"
+      sourceType: custom_claim
+      sourceValue: none
+      scopes:
+        - profile
+      idToken: true
+    - claimName: frigate_role
+      sourceType: custom_claim
+      sourceValue: frigate_role
+      scopes:
+        - profile
+      idToken: true
+      userInfo: true

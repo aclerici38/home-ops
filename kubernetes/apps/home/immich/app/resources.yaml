@@ -73,4 +73,9 @@ spec:
       callbackPaths:
         - /auth/login
         - /user-settings
+      spec:
+        oidcClient:
+          claimMappingPolicyRef:
+            name: immich
+          backchannelLogoutUrl: https://immich.clerici.tech/api/oauth/backchannel-logout
     gpu: {}
