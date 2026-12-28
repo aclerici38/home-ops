@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.38.0-standalone-strict/persistentvolumeclaim-v1.json
+# GeoLite database and default profile pictures; rebuildable, so no backup
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pocket-id-cache
+spec:
+  storageClassName: ceph-filesystem
+  resources:
+    requests:
+      storage: 1Gi
+  accessModes:
+    - ReadWriteMany

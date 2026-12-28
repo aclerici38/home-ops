@@ -140,6 +140,9 @@ spec:
             verificationMode: optional
           persistence:
             enabled: false
+            cache:
+              enabled: true
+              existingClaim: pocket-id-cache
             extraVolumeMounts:
               - name: postgres-cert
                 mountPath: /var/run/secrets/postgresql
