@@ -9,17 +9,15 @@ data:
     operator:
       leaderElection: false
       image:
-        tag: main@sha256:878338a55ebb12a9dc4db6de288fe06d15540dea015fa4624328c5c2bb97e010
+        tag: main@sha256:cff1c96696694ae79e4ae0e0a28809642c11fd95a56142006a987745c6e80503
       args:
         - --zap-log-level=debug
       labels:
         dormammu.internal/apiserver-client: "true"
       podSpec:
         hostUsers: false
-    features:
-      configMapRefs: false
     rbac:
-      create: false
+      configMapRefs: false
     metrics:
       enabled: true
       serviceMonitor:

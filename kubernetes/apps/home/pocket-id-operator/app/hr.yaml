@@ -71,11 +71,10 @@ spec:
       - silo
       - trek
       - tududi
-    features:
-      workloads:
-        namespaces:
-          - pocket-id-operator
-        persistentVolumeClaims: false
+    workloads:
+      namespaces:
+        - pocket-id-operator
+      persistentVolumeClaims: false
     pocket-id-instance:
       instance:
         enabled: true
