@@ -17,6 +17,10 @@ spec:
         - path:
             type: PathPrefix
             value: /select/
+        # Handled by the OIDC filter, which only runs on a matched route
+        - path:
+            type: Exact
+            value: /oauth2/callback
       backendRefs:
         - name: vlsingle-vl
           port: 9428

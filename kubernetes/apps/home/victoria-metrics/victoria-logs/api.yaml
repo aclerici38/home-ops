@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.2.0/pocketidapi_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDAPI
+metadata:
+  name: metrics
+spec:
+  name: Metrics and logs
+  # Immutable once set; also the "aud" the SecurityPolicy checks.
+  resource: https://vm.clerici.tech
+  permissions:
+    - key: read
+      name: Read
+      description: Query metrics, logs and alerts

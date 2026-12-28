@@ -45,13 +45,14 @@ spec:
         - /oauth2/callback
       spec:
         oidcClient:
+          requiresReauthentication: true
           secret:
             keys:
               clientID: client-id
               clientSecret: client-secret
     oidc: {}
     machineTokens:
-      cloud:
+      cloud: &mounted-token
         refreshInterval: 1h
         data:
           token: "{{ .access_token }}"
@@ -60,6 +61,8 @@ spec:
             target:
               template:
                 metadata:
-                  # kubectl re-reads tokenFile from the projected mount; rolling hourly is pointless
+                  # Read from the projected mount on each use; rolling hourly is pointless
                   annotations:
                     reloader.stakater.com/ignore: "true"
+      # vm, logs and alertmanager.clerici.tech
+      metrics: *mounted-token

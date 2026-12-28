@@ -1,0 +1,76 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-metrics-oidc-resources
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: kubernetes/charts/resource-bundle
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: resource-bundle-chart
+        namespace: flux-system
+  install:
+    timeout: 5m
+  upgrade:
+    timeout: 5m
+  dependsOn:
+    - name: envoy-gateway
+      namespace: envoy-gateway
+    - name: pocket-id-operator
+      namespace: pocket-id-operator
+  values:
+    app: victoria-metrics
+    pocketId:
+      name: VictoriaMetrics
+      url: vm.clerici.tech
+      callbackUrls:
+        - https://vm.clerici.tech/oauth2/callback
+        - https://alertmanager.clerici.tech/oauth2/callback
+        - https://logs.clerici.tech/oauth2/callback
+      logoutCallbackUrls:
+        - https://vm.clerici.tech/
+        - https://alertmanager.clerici.tech/
+        - https://logs.clerici.tech/
+      spec:
+        oidcClient:
+          logo:
+            nameOverride: victoriametrics
+          secret:
+            keys:
+              clientID: client-id
+              clientSecret: client-secret
+    oidc:
+      spec:
+        securityPolicy:
+          targetRefs:
+            - group: gateway.networking.k8s.io
+              kind: HTTPRoute
+              name: vmsingle-vm
+            - group: gateway.networking.k8s.io
+              kind: HTTPRoute
+              name: vmalertmanager-vm
+            - group: gateway.networking.k8s.io
+              kind: HTTPRoute
+              name: victoria-logs
+          oidc:
+            # Bearer tokens skip the login and go to the jwt provider
+            passThroughAuthHeader: true
+          jwt:
+            # Only a missing token passes; browsers have a session instead
+            optional: true
+            providers:
+              - name: pocket-id
+                issuer: https://id.clerici.tech
+                audiences:
+                  - https://vm.clerici.tech
+                remoteJWKS:
+                  uri: https://id.clerici.tech/.well-known/jwks.json
+                  backendRefs:
+                    - group: gateway.envoyproxy.io
+                      kind: Backend
+                      name: victoria-metrics-oidc-backend
