@@ -12,6 +12,9 @@ spec:
   # The controller's self-signed cert, over the lab VLAN.
   tls:
     insecureSkipVerify: true
+    # No ML-KEM in its Java TLS
+    ecdhCurves:
+      - X25519
 ---
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/gateway-api/1.7.1/httproute_v1.json
 apiVersion: gateway.networking.k8s.io/v1

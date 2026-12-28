@@ -19,6 +19,9 @@ spec:
               memory: 512Mi
       envoyService:
         externalTrafficPolicy: Local
+  backendTLS:
+    ecdhCurves:
+      - X25519MLKEM768
   shutdown:
     drainTimeout: 60s
     minDrainDuration: 15s
