@@ -255,6 +255,11 @@ spec:
                   optional: true
                   items:
                     - {key: token, path: cloud-token}
+              - secret:
+                  name: paseo-metrics-token
+                  optional: true
+                  items:
+                    - {key: token, path: metrics-token}
         advancedMounts:
           paseo:
             paseo:
