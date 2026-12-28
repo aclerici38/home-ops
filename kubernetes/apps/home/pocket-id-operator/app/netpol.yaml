@@ -18,10 +18,6 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway
             gateway.envoyproxy.io/owning-gateway-name: trusted
-        # machineTokens webhook generators
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: external-secrets
-            app.kubernetes.io/name: external-secrets
         - matchLabels:
             app.kubernetes.io/name: pocket-id-operator
       toPorts:
@@ -39,14 +35,25 @@ spec:
       toPorts:
         - ports:
             - {port: "1414", protocol: UDP}
-    # external Gateway
+    # Back-channel logout; Sonarr is on the trusted Gateway
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway
             gateway.envoyproxy.io/owning-gateway-name: external
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway
+            gateway.envoyproxy.io/owning-gateway-name: trusted
       toPorts:
         - ports:
             - {port: "10443", protocol: TCP}
+    # auditLogStream
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: victoria-metrics
+            app.kubernetes.io/name: vlsingle
+      toPorts:
+        - ports:
+            - {port: "9428", protocol: TCP}
     # Client logos, Claude Code CIMD metadata, usage heartbeat and passkey metadata
     - toFQDNs:
         - matchName: cdn.jsdelivr.net

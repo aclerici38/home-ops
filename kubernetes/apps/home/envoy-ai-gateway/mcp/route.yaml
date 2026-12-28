@@ -61,7 +61,7 @@ spec:
       # backendRefs keeps this lookup inside the cluster.
       jwks:
         remoteJWKS:
-          uri: http://id.clerici.tech/.well-known/jwks.json
+          uri: https://id.clerici.tech/.well-known/jwks.json
           backendRefs:
             - group: gateway.envoyproxy.io
               kind: Backend

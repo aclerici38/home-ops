@@ -88,6 +88,9 @@ spec:
                 name: pocket-id-postgres
                 key: uri
           appUrl: https://id.clerici.tech
+          tls:
+            secretRef:
+              name: pocket-id-tls
           cimdUrlAllowlist:
             - https://claude.ai/oauth/claude-code-client-metadata
           # Workload + pod; egress via the smtp-relay-clients CCNP
@@ -100,6 +103,9 @@ spec:
           builtInAPI:
             cimdPermissions: []
           auditLogRetentionDays: 365
+          auditLogStream:
+            url:
+              value: http://vlsingle-vl.victoria-metrics.svc.cluster.local:9428/insert/jsonline?_stream_fields=source&_time_field=time&_msg_field=eventType
           # Default for scim/backchannel/federatedJwks is private,loopback
           outboundAllowedHosts:
             scim:
@@ -110,6 +116,10 @@ spec:
               - "none"
             backchannelLogout:
               - "cloud.clerici.tech"
+              - "immich.clerici.tech"
+              - "sonarr.clerici.tech"
+              - "sonarr-raphael.clerici.tech"
+              - "trek.clerici.tech"
           fileBackend: database
           ui:
             sessionDuration: 1440

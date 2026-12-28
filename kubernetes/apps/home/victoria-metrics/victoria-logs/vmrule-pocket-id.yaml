@@ -1,0 +1,56 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/victoria-metrics-operator/0.69.0/vmrule_v1beta1.json
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: pocket-id
+  labels:
+    dormammu.internal/vlogs: "true"
+spec:
+  groups:
+    - name: pocket-id
+      type: vlogs
+      rules:
+        - alert: PocketIDSensitiveChange
+          expr: >-
+            _time:15m {source="pocket-id"}
+            _msg:in(PASSKEY_ADDED, PASSKEY_REMOVED, LOGIN_CODE_CREATED, TOKEN_SIGN_IN, REMOTE_SIGN_IN,
+            API_KEY_CREATED, ADMIN_GRANTED, GROUP_MEMBER_ADDED, EMAIL_CHANGED, ACCOUNT_CREATED, ACCOUNT_ENABLED)
+            | stats by (_msg, attributes.actorName) count() n
+          labels: {severity: warning}
+          annotations:
+            description: 'Pocket ID {{ index $labels "_msg" }} by {{ index $labels "attributes.actorName" }}'
+        # The operators own every client, so a person changing one is drift
+        - alert: PocketIDClientChangedByUser
+          expr: >-
+            _time:15m {source="pocket-id"} attributes.actorType:=user
+            _msg:in(CLIENT_CREATED, CLIENT_UPDATED, CLIENT_DELETED, CLIENT_SECRET_CREATED,
+            CLIENT_GROUP_ADDED, CLIENT_GROUP_REMOVED)
+            | stats by (_msg, attributes.actorName) count() n
+          labels: {severity: warning}
+          annotations:
+            description: 'Pocket ID {{ index $labels "_msg" }} by {{ index $labels "attributes.actorName" }}'
+        - alert: PocketIDTokenFailures
+          expr: >-
+            _time:15m kubernetes.pod_namespace:=pocket-id-operator "Failed to create access request"
+            | stats count() n | filter n:>20
+          labels: {severity: warning}
+          annotations:
+            description: Pocket ID rejected {{ $value }} token requests in 15m
+        - alert: PocketIDSignInFailures
+          expr: >-
+            _time:15m kubernetes.pod_namespace:=pocket-id-operator
+            route:="/api/webauthn/login/finish" status:>=400
+            | stats count() n | filter n:>=5
+          labels: {severity: warning}
+          annotations:
+            description: "{{ $value }} passkey sign-ins failed in 15m"
+        # The audit alerts above go quiet with it
+        - alert: PocketIDAuditStreamFailing
+          expr: >-
+            _time:15m kubernetes.pod_namespace:=pocket-id-operator component:=auditlogstream level:in(WARN, ERROR)
+            | stats count() n | filter n:>0
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            description: Pocket ID's audit events aren't reaching VictoriaLogs

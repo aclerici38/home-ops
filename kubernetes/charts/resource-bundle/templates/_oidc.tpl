@@ -63,10 +63,8 @@ endpoints:
   - fqdn:
       hostname: {{ $host | quote }}
       port: {{ $port }}
-{{- /* Originate TLS to a remote pocket-id (id.clerici.tech:443). */}}
-{{- if dig "backendTLS" (eq (toString $port) "443") $o }}
+{{- /* pocket-id terminates TLS itself, with a cert for the issuer host only. */}}
 tls:
-  sni: {{ $host | quote }}
+  sni: id.clerici.tech
   wellKnownCACertificates: System
-{{- end }}
 {{- end -}}

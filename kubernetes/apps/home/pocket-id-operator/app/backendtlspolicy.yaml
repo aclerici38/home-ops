@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/gateway-api/1.7.1/backendtlspolicy_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: pocket-id
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: pocket-id
+      sectionName: http
+  validation:
+    wellKnownCACertificates: System
+    hostname: id.clerici.tech

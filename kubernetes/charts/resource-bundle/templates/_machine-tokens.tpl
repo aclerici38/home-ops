@@ -9,7 +9,8 @@
      -oidc-credentials Secret the operator writes lines up with the webhook. */}}
 
 {{- define "resources.machineToken.webhookSpec" -}}
-url: http://pocket-id.pocket-id-operator.svc.cluster.local:1411/api/oidc/token
+{{- /* Not the in-cluster Service: its name isn't on pocket-id's certificate. */}}
+url: https://id.clerici.tech/api/oidc/token
 method: POST
 headers:
   Content-Type: application/x-www-form-urlencoded
