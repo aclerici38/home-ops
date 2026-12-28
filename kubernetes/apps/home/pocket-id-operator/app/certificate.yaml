@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cert-manager/1.22.0/certificate_v1.json
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: pocket-id-tls
+spec:
+  secretName: pocket-id-tls
+  # Pocket ID reloads the mounted files itself
+  secretTemplate:
+    annotations:
+      reloader.stakater.com/ignore: "true"
+  issuerRef:
+    name: letsencrypt-shortlived
+    kind: ClusterIssuer
+  dnsNames:
+    - id.clerici.tech
+  renewBefore: 72h
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+  usages:
+    - digital signature
