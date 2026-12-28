@@ -1,0 +1,91 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/victoria-metrics-operator/0.69.0/vmalert_v1beta1.json
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAlert
+metadata:
+  name: vl
+spec:
+  disableAutomountServiceAccountToken: true
+  enableServiceLinks: false
+  datasource:
+    url: http://vlsingle-vl.victoria-metrics.svc.cluster.local.:9428
+  notifiers:
+    - url: http://vmalertmanager-vm-0.vmalertmanager-vm.victoria-metrics.svc.cluster.local.:9093
+  evaluationInterval: 1m
+  ruleNamespaceSelector: {}
+  ruleSelector:
+    matchLabels:
+      dormammu.internal/vlogs: "true"
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/victoria-metrics-operator/0.69.0/vmrule_v1beta1.json
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: thread
+  labels:
+    dormammu.internal/vlogs: "true"
+spec:
+  groups:
+    - name: thread
+      type: vlogs
+      rules:
+        - alert: MatterDeviceOffline
+          expr: >-
+            _time:7d kubernetes.pod_namespace:=matter-server ClientNode ~"is (offline|online)$"
+            | extract "@1:<node> is <state>"
+            | sort by (_time desc) partition by (node) limit 1
+            | filter state:=offline | stats by (node) count() n
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            description: Matter node 0x{{ $labels.node }} is offline
+        - alert: MatterDeviceUnstable
+          expr: >-
+            _time:1h kubernetes.pod_namespace:=matter-server ClientSubscription
+            ("timed out after" or "peer did not acknowledge our status response")
+            | extract_regexp "to peer @1:(?P<node>[0-9a-f]+)"
+            | stats by (node) count() n | filter n:>=4
+          labels: {severity: warning}
+          annotations:
+            description: Matter node 0x{{ $labels.node }} lost its connection {{ $value }} times in 1h
+        - alert: MatterCommandFailed
+          expr: >-
+            _time:15m kubernetes.pod_namespace:=matter-server
+            "WebSocket error response (device_command)" | stats count() n | filter n:>0
+          labels: {severity: warning}
+          annotations:
+            description: "{{ $value }} Matter commands failed in 15m"
+        - alert: MatterServerSilent
+          expr: _time:15m kubernetes.pod_namespace:=matter-server | stats count() n | filter n:=0
+          labels: {severity: critical}
+          annotations:
+            description: No matter-server logs for 15m
+        - alert: ThreadMeshSplit
+          expr: _time:5m kubernetes.pod_namespace:=otbr "Different partition" | stats count() n | filter n:>0
+          for: 10m
+          labels: {severity: critical}
+          annotations:
+            description: The Thread mesh is split
+        # Each border router should hear the other two over the LAN.
+        - alert: ThreadBorderRouterLinkDown
+          expr: >-
+            _time:10m kubernetes.pod_namespace:=otbr "radio:trel"
+            | extract_regexp "from:(?P<peer>[0-9a-f]{16})," | filter peer:*
+            | stats count_uniq(kubernetes.pod_name, peer) n | filter n:<6
+          for: 10m
+          labels: {severity: critical}
+          annotations:
+            description: "{{ $value }} of 6 border router links are up"
+        - alert: ThreadRadioResetting
+          expr: >-
+            _time:6h kubernetes.pod_namespace:=otbr "RCP failure detected"
+            | stats by (kubernetes.pod_name) count() n | filter n:>=2
+          labels: {severity: warning}
+          annotations:
+            description: '{{ index $labels "kubernetes.pod_name" }} radio reset {{ $value }} times in 6h'

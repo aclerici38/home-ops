@@ -13,6 +13,9 @@ spec:
         - matchLabels:
             app.kubernetes.io/name: vlagent
         - matchLabels:
+            app.kubernetes.io/name: vmalert
+            app.kubernetes.io/instance: vl
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway
             gateway.envoyproxy.io/owning-gateway-name: trusted
         - matchLabels:
@@ -75,6 +78,24 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: vlagent
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: vlsingle
+      toPorts:
+        - ports:
+            - {port: "9428", protocol: TCP}
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cilium/1.20.6/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vmalert-vl
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: vmalert
+      app.kubernetes.io/instance: vl
   egress:
     - toEndpoints:
         - matchLabels:

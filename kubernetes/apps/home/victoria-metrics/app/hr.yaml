@@ -122,6 +122,14 @@ spec:
               resources:
                 requests:
                   storage: 5Gi
+    vmalert:
+      spec:
+        # Without the empty selector only this namespace's rules load.
+        ruleNamespaceSelector: {}
+        # LogsQL rules belong to the vl VMAlert
+        ruleSelector:
+          matchExpressions:
+            - {key: dormammu.internal/vlogs, operator: DoesNotExist}
     alertmanager:
       route:
         enabled: true
