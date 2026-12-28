@@ -23,8 +23,36 @@ spec:
       namespace: pgmqtt
     - name: kopiur
       namespace: kopiur
+    - name: envoy-gateway
+      namespace: envoy-gateway
+    - name: pocket-id-operator
+      namespace: pocket-id-operator
   values:
     mqtt: {}
     kopiur:
       capacity: 5Gi
     externalSecret: {}
+    pocketId:
+      url: z2m.clerici.tech
+      callbackUrls:
+        - https://z2m.clerici.tech/oauth2/callback
+        - https://z2m-house.clerici.tech/oauth2/callback
+      logoutCallbackUrls:
+        - https://z2m.clerici.tech/
+        - https://z2m-house.clerici.tech/
+      spec:
+        oidcClient:
+          secret:
+            keys:
+              clientID: client-id
+              clientSecret: client-secret
+    oidc:
+      spec:
+        securityPolicy:
+          targetRefs:
+            - group: gateway.networking.k8s.io
+              kind: HTTPRoute
+              name: zigbee2mqtt-cottage
+            - group: gateway.networking.k8s.io
+              kind: HTTPRoute
+              name: zigbee2mqtt-house

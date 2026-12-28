@@ -23,6 +23,24 @@ spec:
       namespace: external-secrets
     - name: kopiur
       namespace: kopiur
+    - name: envoy-gateway
+      namespace: envoy-gateway
+    - name: pocket-id-operator
+      namespace: pocket-id-operator
   values:
     externalSecret: {}
     kopiur: {}
+    pocketId:
+      name: Pet Tagger
+      url: pets.clerici.tech
+      callbackPaths:
+        - /oauth2/callback
+      spec:
+        oidcClient:
+          logo:
+            autoGenerate: false
+          secret:
+            keys:
+              clientID: client-id
+              clientSecret: client-secret
+    oidc: {}

@@ -25,6 +25,10 @@ spec:
       namespace: external-secrets
     - name: kopiur
       namespace: kopiur
+    - name: envoy-gateway
+      namespace: envoy-gateway
+    - name: pocket-id-operator
+      namespace: pocket-id-operator
   values:
     externalSecret: {}
     mqtt:
@@ -36,3 +40,18 @@ spec:
           username: njspc
     kopiur:
       existingClaim: true
+    pocketId:
+      group: fam
+      name: Pool
+      url: pool.clerici.tech
+      callbackPaths:
+        - /oauth2/callback
+      spec:
+        oidcClient:
+          logo:
+            autoGenerate: false
+          secret:
+            keys:
+              clientID: client-id
+              clientSecret: client-secret
+    oidc: {}

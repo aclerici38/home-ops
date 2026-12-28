@@ -21,9 +21,23 @@ spec:
   dependsOn:
     - name: kopiur
       namespace: kopiur
+    - name: envoy-gateway
+      namespace: envoy-gateway
+    - name: pocket-id-operator
+      namespace: pocket-id-operator
   values:
     nfs:
       volumes:
         media: /media
     kopiur:
       existingClaim: true
+    pocketId:
+      callbackPaths:
+        - /oauth2/callback
+      spec:
+        oidcClient:
+          secret:
+            keys:
+              clientID: client-id
+              clientSecret: client-secret
+    oidc: {}
