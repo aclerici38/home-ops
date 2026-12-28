@@ -28,7 +28,13 @@ spec:
     - name: pocket-id-operator
       namespace: pocket-id-operator
   values:
-    externalSecret: {}
+    externalSecret:
+      spec:
+        data:
+          - secretKey: MAXMIND_LICENSE_KEY
+            remoteRef:
+              key: maxmind-license-key
+              property: LICENSE_KEY
     kopiur:
       capacity: 1Gi
       storageClass: miroir
