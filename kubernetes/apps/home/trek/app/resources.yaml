@@ -33,5 +33,8 @@ spec:
       group: fam
       callbackPaths:
         - /api/auth/oidc/callback
+      spec:
+        oidcClient:
+          backchannelLogoutUrl: https://trek.clerici.tech/api/auth/oidc/backchannel-logout
     kopiur:
       existingClaim: true

@@ -37,10 +37,6 @@ spec:
     pocketId:
       url: todo.clerici.tech
       group: fam
-      spec:
-        oidcClient:
-          # openid-client is driven without a code_challenge (modules/oidc/service.js).
-          pkceEnabled: false
       callbackPaths:
         - /api/oidc/callback/pocket-id
     kopiur:

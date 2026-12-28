@@ -36,4 +36,7 @@ spec:
         - /signin-oidc
       logoutCallbackPaths:
         - /signout-callback-oidc
+      spec:
+        oidcClient:
+          backchannelLogoutUrl: https://sonarr.clerici.tech/logout/backchannel
     externalSecret: {}

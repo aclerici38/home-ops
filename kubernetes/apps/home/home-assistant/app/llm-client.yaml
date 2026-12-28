@@ -10,7 +10,12 @@ spec:
   clientID: home-assistant-llm
   logo:
     autoGenerate: false
+  # Pasted into the llama_cpp config entry by hand, so it has to be long-lived
   accessTokenDurationMinutes: 525600
+  clientSecretRotation:
+    enabled: true
+    interval: 168h
+  clientSecretOverlap: 24h
   secret:
     additionalLabels:
       # ESO refuses to read a Secret for a Webhook generator without it.

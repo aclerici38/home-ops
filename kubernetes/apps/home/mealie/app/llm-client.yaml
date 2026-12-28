@@ -12,6 +12,10 @@ spec:
     nameOverride: mealie
   # 30 days
   accessTokenDurationMinutes: 43200
+  clientSecretRotation:
+    enabled: true
+    interval: 168h
+  clientSecretOverlap: 24h
   secret:
     additionalLabels:
       # ESO refuses to read a Secret for a Webhook generator without it.
