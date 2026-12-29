@@ -28,14 +28,6 @@ spec:
         apiKey:
           secretRef:
             name: raphael-mcp-token
-    - name: grafana
-      group: gateway.envoyproxy.io
-      kind: Backend
-      path: /mcp
-      securityPolicy:
-        apiKey:
-          secretRef:
-            name: grafana-mcp-token
     - name: flux
       group: gateway.envoyproxy.io
       kind: Backend
@@ -55,7 +47,6 @@ spec:
         scopesSupported:
           - home-assistant
           - raphael
-          - grafana
           - flux
           - flux:write
       # backendRefs keeps this lookup inside the cluster.
@@ -88,12 +79,6 @@ spec:
               scopes:
                 - "raphael"
           cel: request.mcp.backend == "raphael"
-        - action: Allow
-          source:
-            jwt:
-              scopes:
-                - "grafana"
-          cel: request.mcp.backend == "grafana"
         # apply/patch/delete/install take arbitrary manifests, so no scope
         # grants them and they never reach tools/list.
         - action: Allow
