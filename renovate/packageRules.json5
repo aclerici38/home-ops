@@ -85,6 +85,13 @@
       minimumReleaseAge: "3 hours",
     },
     {
+      // The mise manager drops the channel, and Anaconda 404s without one.
+      description: "Look up mise conda tools on conda-forge",
+      matchManagers: ["mise"],
+      matchDatasources: ["conda"],
+      registryUrls: ["https://api.anaconda.org/package/conda-forge/"],
+    },
+    {
       description: "Separate PRs for raphael, so the RV box updates independently of the clusters",
       matchFileNames: ["**/raphael/**"],
       // Keep specific groups in sync
