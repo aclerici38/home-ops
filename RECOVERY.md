@@ -54,7 +54,7 @@ mise run ssh:admin 192.168.71.193
 mise run ssh:admin 10.0.20.1
 ```
 
-On raphael, use `sudo k3s kubectl`, or fetch its admin login with `mise run kube:raphael`.
+On raphael, use `sudo k3s kubectl`. `mise run kube:raphael` needs a Pocket ID SSH login.
 
 ## During a secrets rotation
 
