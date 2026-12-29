@@ -47,9 +47,10 @@ Don't run a plain `talos:apply` between `trust` and `finish`: it uses the old bu
 alone, so Secrets written since the swap become unreadable.
 
 1. `talos:rotate <cluster> new` stores the new bundle as `talos-<cluster name>-next`.
-2. `talos:rotate <cluster> trust`, then wait for every API server to restart. Without it,
-   they can't reach etcd after the swap until the node reboots.
-3. `talos:rotate <cluster> swap`.
-4. Reboot the nodes, one at a time, so pods get tokens signed with the new key.
+2. `talos:rotate <cluster> trust`. Skipping it cuts the API servers off from etcd.
+3. Restart every pod, one node at a time, by draining or rebooting: many only load the
+   cluster CA when they start.
+4. `talos:rotate <cluster> swap`, then wait 90 minutes, so pods get tokens signed with the
+   new key.
 5. `talos:rotate <cluster> finish` re-encrypts Secrets, promotes the new bundle and
    drops the old keys.

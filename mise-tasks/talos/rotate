@@ -27,6 +27,26 @@ new_bundle() {
     yq '.certs.k8sserviceaccount.key = (strenv(SERVICE_ACCOUNT_KEY) | @base64)'
 }
 
+ips() { # <node patch...>
+  local node
+  for node in $(basename -s .yaml "$@"); do node_ip "$node"; done | paste -sd,
+}
+
+# Talos restarts etcd and the API server when their CAs change, but doesn't coordinate that
+# between nodes
+apply_nodes() { # <node...>
+  local node control_planes
+  control_planes="$(ips nodes/controlplane/*.yaml)"
+  for node in "$@"; do
+    mise run talos:apply "$usage_cluster" "$node"
+    [[ "$(nodes | wc -l)" -gt 1 ]] || continue
+    echo "==> waiting for the cluster to be healthy"
+    sleep 60
+    talosctl --nodes "${control_planes%%,*}" health \
+      --control-plane-nodes "$control_planes" --worker-nodes "$(ips nodes/worker/*.yaml)"
+  done
+}
+
 # Applies a config that issues with one bundle and also accepts the other's keys
 apply_both() { # <issuing title> <accepted title>
   local accepted
@@ -48,7 +68,8 @@ apply_both() { # <issuing title> <accepted title>
   TALOS_CAS="$(yq '.certs.os.crt | @base64d' <<< "$TALOS_SECRETS"$'\n---\n'"$accepted" | grep -v '^---$')"
   TALOS_CAS="$TALOS_CAS" yq --inplace '.contexts[].ca = (strenv(TALOS_CAS) | @base64)' "$TALOSCONFIG"
 
-  TALOS_ROTATING=true mise run talos:apply "$usage_cluster" ${usage_node:+"$usage_node"}
+  # shellcheck disable=SC2086 # one argument per node
+  TALOS_ROTATING=true apply_nodes ${usage_node:-$(nodes)}
 }
 
 # API servers add the CAs they trust to this list every minute, but never remove any
@@ -75,6 +96,10 @@ case "$usage_step" in
   swap) apply_both "$next" "$current" ;;
   finish)
     select_cluster "$usage_cluster"
+    if [[ "$KUBE_CONTEXT" == admin@* ]]; then
+      echo "==> renewing the admin kubeconfig, the old CA issued the current one"
+      talosctl --nodes "$(ips nodes/controlplane/*.yaml | cut -d, -f1)" kubeconfig --force
+    fi
     echo "==> re-encrypting Secrets with the new key"
     kubectl get secrets --all-namespaces --output json | kubectl replace --filename - > /dev/null
     # Already promoted when finish is run again. A plain assignment, so an op error stops here:
@@ -86,7 +111,9 @@ case "$usage_step" in
     fi
     echo "==> dropping the old keys"
     mise run talos:gen "$usage_cluster"
-    mise run talos:apply "$usage_cluster"
+    # Workers first: a control plane without the old CA refuses their kubelets' certificates
+    # shellcheck disable=SC2046 # one argument per node
+    apply_nodes $(basename -s .yaml nodes/worker/*.yaml nodes/controlplane/*.yaml)
     forget_old_cas
     ;;
 esac
