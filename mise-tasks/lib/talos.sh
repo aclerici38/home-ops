@@ -44,7 +44,7 @@ gen_config() {
     echo "ERROR: talosctl 1.$client is older than Talos $TALOS_VERSION; bump it in .mise.toml" >&2
     return 1
   }
-  secrets="${TALOS_SECRETS:-$(sops decrypt talsecret.sops.yaml)}"
+  secrets="${TALOS_SECRETS:-$(op document get "talos-$CLUSTER_NAME" --vault Private)}"
   talosctl gen config "$CLUSTER_NAME" "$CLUSTER_ENDPOINT_URL" \
     --with-secrets /dev/stdin --talos-version "$TALOS_VERSION" "$@" <<< "$secrets"
 }

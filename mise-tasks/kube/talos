@@ -5,7 +5,7 @@
 #USAGE   choices "home" "cloud"
 #USAGE }
 set -euo pipefail
-# For a fresh machine: needs only age.key. talos:gen turns the cluster's secrets
+# For a fresh machine: needs only 1Password. talos:gen turns the cluster's secrets
 # bundle into a talosconfig, which then fetches an admin kubeconfig.
 cluster="$usage_cluster"
 talosconfig="$PWD/$cluster/clusterconfig/talosconfig"

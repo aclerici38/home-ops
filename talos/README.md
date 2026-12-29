@@ -1,13 +1,12 @@
 # Talos
 
 Machine configs are never committed: `talosctl gen config` regenerates each one
-from the secrets bundle and
+from the secrets bundle (`talos-<cluster name>` in the 1Password Private vault) and
 [patches](https://docs.siderolabs.com/talos/latest/configure-your-talos-cluster/system-configuration/patching).
 
 | Path                                 | Contents                                             |
 | ------------------------------------ | ---------------------------------------------------- |
 | `<cluster>/.env`                     | Versions, platform and SANs, on top of `globals.env` |
-| `<cluster>/talsecret.sops.yaml`      | `talosctl gen secrets` bundle                        |
 | `<cluster>/schematics/<node>.yaml`   | Image Factory schematic: extensions and kernel args  |
 | `<cluster>/nodes/<role>/<node>.yaml` | Node patch; the path sets its hostname and role      |
 
