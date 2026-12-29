@@ -65,11 +65,6 @@ spec:
               leaseDuration: 60s
               renewDeadline: 40s
               retryPeriod: 15s
-            rateLimitDeployment:
-              container:
-                env:
-                  - name: LOG_FORMAT
-                    value: json
         extensionApis:
           # Gates the Backend CRD the OIDC SecurityPolicies resolve pocket-id
           # through. EnvoyPatchPolicy stays off: it injects arbitrary xDS.

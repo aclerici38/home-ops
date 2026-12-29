@@ -47,6 +47,8 @@ data:
               container:
                 # Upserted onto the env Envoy Gateway generates
                 env:
+                  - name: LOG_FORMAT
+                    value: json
                   - name: REDIS_TLS_CACERT
                     value: /redis-certs/ca.crt
                   # Without this MONTH is a fixed 30-day window counted from the
