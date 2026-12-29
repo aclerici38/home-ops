@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json?values=app-template/5.5.1
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json?values=app-template/5.5.2
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -45,7 +45,7 @@ spec:
           bazarr:
             image:
               repository: ghcr.io/home-operations/bazarr-plus
-              tag: 2.8.2@sha256:71b6782c4c61bab4bde166d14ad2c8abefdb80f818f124a4de862ea0d67e9fa1
+              tag: 2.8.2@sha256:8a22704fae34ffdff9a03465ed7c1b0e24ac747c6e2ec93f5bdf1e94383ccc64
             env:
               # Bazarr+ 421s Host headers outside *.local, single-label names and IPs
               BAZARR_ALLOWED_HOSTS: bazarr.clerici.tech,bazarr.media.svc
