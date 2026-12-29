@@ -1,0 +1,39 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cert-manager/1.22.0/issuer_v1.json
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: onepassword-connect-selfsigned
+spec:
+  selfSigned: {}
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cert-manager/1.22.0/certificate_v1.json
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: onepassword-connect-ca
+spec:
+  isCA: true
+  commonName: 1Password Connect CA
+  usages:
+    - cert sign
+    - crl sign
+  duration: 87600h # 10y
+  privateKey:
+    algorithm: MLDSA
+    size: 87
+    # Same key across renewals, so existing certs keep verifying
+    rotationPolicy: Never
+  issuerRef:
+    kind: Issuer
+    name: onepassword-connect-selfsigned
+  secretName: onepassword-connect-ca
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cert-manager/1.22.0/clusterissuer_v1.json
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: onepassword-connect
+spec:
+  ca:
+    secretName: onepassword-connect-ca

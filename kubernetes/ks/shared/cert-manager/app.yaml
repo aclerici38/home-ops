@@ -7,6 +7,8 @@ metadata:
   namespace: flux-system
 spec:
   targetNamespace: cert-manager
+  # First bootstrap can outlast the timeout waiting on external-secrets
+  retryInterval: 1m
   sourceRef:
     kind: GitRepository
     name: flux-system

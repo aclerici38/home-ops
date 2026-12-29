@@ -66,7 +66,9 @@ spec:
               repository: mirror.gcr.io/1password/connect-api
               tag: 1.8.5@sha256:9b653c5e6dc66e7cf61f247a27044b8bb2abecc7a55911eb32916d4fbfb3be12
             env:
-              OP_HTTP_PORT: &apiPort 80
+              OP_HTTPS_PORT: &apiPort 8443
+              OP_TLS_CERT_FILE: /tls/tls.crt
+              OP_TLS_KEY_FILE: /tls/tls.key
               OP_BUS_PORT: 11220
               OP_BUS_PEERS: localhost:11221
             probes: &probes
@@ -77,6 +79,7 @@ spec:
                   httpGet:
                     path: /heartbeat
                     port: *apiPort
+                    scheme: HTTPS
                   initialDelaySeconds: 15
                   periodSeconds: 30
                   failureThreshold: 3
@@ -87,6 +90,7 @@ spec:
                   httpGet:
                     path: /health
                     port: *apiPort
+                    scheme: HTTPS
                   initialDelaySeconds: 15
           sync:
             image:
@@ -101,8 +105,9 @@ spec:
       onepassword-connect:
         controller: onepassword-connect
         ports:
-          http:
-            port: *apiPort
+          https:
+            port: 443
+            targetPort: *apiPort
     networkpolicies:
       onepassword-connect:
         type: cilium
@@ -116,7 +121,7 @@ spec:
                   app.kubernetes.io/name: external-secrets
             toPorts:
               - ports:
-                  - {port: "80", protocol: TCP}
+                  - {port: "8443", protocol: TCP}
         # api <-> sync bus is over localhost
         egress:
           - toFQDNs:
@@ -131,3 +136,11 @@ spec:
         type: emptyDir
         globalMounts:
           - path: *configDir
+      tls:
+        type: secret
+        name: onepassword-connect-tls
+        advancedMounts:
+          onepassword-connect:
+            api:
+              - path: /tls
+                readOnly: true

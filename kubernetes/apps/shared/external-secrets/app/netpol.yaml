@@ -32,7 +32,7 @@ spec:
             app.kubernetes.io/instance: onepassword-connect
       toPorts:
         - ports:
-            - {port: "80", protocol: TCP}
+            - {port: "8443", protocol: TCP}
     # Webhook generators (home): machine tokens from id.clerici.tech
     - toEndpoints:
         - matchLabels:

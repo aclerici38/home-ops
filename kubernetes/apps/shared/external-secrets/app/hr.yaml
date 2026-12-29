@@ -36,6 +36,21 @@ spec:
     grafanaDashboard:
       enabled: true
     replicaCount: 2
+    # The onepassword provider has no CA option; this adds to the system roots
+    extraEnv:
+      - name: SSL_CERT_DIR
+        value: &caDir /etc/onepassword-connect
+    extraVolumes:
+      - name: onepassword-connect-ca
+        secret:
+          secretName: onepassword-connect-ca-bundle
+          items:
+            - key: ca.crt
+              path: ca.crt
+    extraVolumeMounts:
+      - name: onepassword-connect-ca
+        mountPath: *caDir
+        readOnly: true
     leaderElect: true
     # Lease renewals are most of etcd's writes; renew every 15s instead of 2s
     leaderElectionLeaseDuration: 60s

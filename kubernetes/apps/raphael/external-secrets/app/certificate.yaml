@@ -1,0 +1,20 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cert-manager/1.22.0/certificate_v1.json
+apiVersion: cert-manager.io/v1
+# Only here for its ca.crt, which the controller trusts for onepassword-connect
+kind: Certificate
+metadata:
+  name: onepassword-connect-ca-bundle
+spec:
+  secretName: onepassword-connect-ca-bundle
+  issuerRef:
+    name: onepassword-connect
+    kind: ClusterIssuer
+  commonName: external-secrets
+  usages:
+    - client auth
+  duration: 8760h # 1y
+  privateKey:
+    algorithm: MLDSA
+    size: 87
+    rotationPolicy: Always

@@ -27,6 +27,21 @@ spec:
   values:
     installCRDs: true
     replicaCount: 1
+    # The onepassword provider has no CA option; this adds to the system roots
+    extraEnv:
+      - name: SSL_CERT_DIR
+        value: &caDir /etc/onepassword-connect
+    extraVolumes:
+      - name: onepassword-connect-ca
+        secret:
+          secretName: onepassword-connect-ca-bundle
+          items:
+            - key: ca.crt
+              path: ca.crt
+    extraVolumeMounts:
+      - name: onepassword-connect-ca
+        mountPath: *caDir
+        readOnly: true
     hostUsers: false
     image:
       repository: ghcr.io/external-secrets/external-secrets

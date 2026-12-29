@@ -1,0 +1,30 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cert-manager/1.22.0/certificate_v1.json
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: onepassword-connect-tls
+spec:
+  secretName: onepassword-connect-tls
+  issuerRef:
+    name: onepassword-connect
+    kind: ClusterIssuer
+  dnsNames:
+    - onepassword-connect.onepassword-connect.svc.cluster.local
+  usages:
+    - digital signature
+    - server auth
+  duration: 160h
+  renewBefore: 72h
+  # Connect only reads the cert at startup; reloader restarts it
+  renewal:
+    policy: RenewBefore
+    windows:
+      - cron: "30 4 * * *"
+        timezone: America/Los_Angeles
+        windowDuration: 1h
+  privateKey:
+    # Connect 1.8.5 exits on an MLDSA key
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always

@@ -22,7 +22,9 @@ spec:
   values:
     crds:
       enabled: true
-    featureGates: ACMEUseARI=true
+    featureGates: ACMEUseARI=true,MLDSAPrivateKeys=true
+    webhook:
+      featureGates: MLDSAPrivateKeys=true
     # Single node
     replicaCount: 1
     strategy:
