@@ -42,7 +42,7 @@ chain input {
   iifname $lab ip saddr @bgp_peers4 tcp dport 8043 counter accept
   iifname @trusted_ifaces ip saddr @admin4 tcp dport 8043 counter accept
 
-  iifname { "wan", $house } udp dport $wg_port counter accept
+  # Peers dial vps.clerici.tech:51823; towonel's agent on the lab VLAN forwards it here.
   iifname $lab ct status dnat udp dport $wg_port counter accept
 
   # Shipped by Vector (logging.nix). WAN drops are internet noise, broadcasts are discovery chatter.

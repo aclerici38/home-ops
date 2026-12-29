@@ -184,8 +184,9 @@ pkgs.testers.runNixOSTest {
     with subtest("WireGuard admin and mostly reply-only sites"):
         # A temporary VM peer owns every test source so the firewall decides access.
         server_key = router.succeed("wg show wg0 public-key").strip()
-        client.succeed("ip -n wan link add vpn type wireguard")
-        client.succeed(f"wg genkey | ip netns exec wan wg set vpn private-key /dev/stdin peer {server_key} endpoint 203.0.113.1:${toString site.wireguard.port} allowed-ips 10.0.0.0/8")
+        # Its UDP socket stays in lab, where towonel's agent forwards from.
+        client.succeed("ip -n lab link add vpn type wireguard; ip -n lab link set vpn netns wan")
+        client.succeed(f"wg genkey | ip netns exec wan wg set vpn private-key /dev/stdin peer {server_key} endpoint 10.0.30.1:51823 allowed-ips 10.0.0.0/8")
         test_key = client.succeed("ip netns exec wan wg show vpn public-key").strip()
         sites = ["192.168.8.9", "192.168.71.9"]
         sources = ["10.38.0.2", "10.38.0.3", "10.38.0.4"] + sites
@@ -217,5 +218,18 @@ pkgs.testers.runNixOSTest {
         # All at once: each blocked port costs the full 1s timeout.
         ports = "22 53 179 443 4000 4243 8043 8044 9100 9123 9153 9342 9374 9586 29811 29814"
         client.fail(f"ip netns exec wan sh -c 'for p in {ports}; do nc -zw1 203.0.113.1 $p && echo $p & done; wait' | grep .")
+        # A dropped UDP probe looks the same as an ignored one, so record what gets past the firewall.
+        router.succeed("nft 'add table inet probe; add set inet probe passed { type inet_proto . inet_service; flags dynamic; size 1024; }; add chain inet probe input { type filter hook input priority filter + 10; }; add rule inet probe input iifname wan ct state new meta l4proto { tcp, udp } add @passed { meta l4proto . th dport }'")
+        udp_ports = set(router.succeed("ss -Hlun | awk '{print $4}' | grep -o '[0-9]*$'").split())
+        assert {"53", "123", "${toString site.wireguard.port}"} <= udp_ports, udp_ports
+        # Omada's discovery port and towonel's redirect have no listener here.
+        udp_ports |= {"29810", "51823"}
+        client.succeed(f"ip netns exec wan bash -c 'for p in {' '.join(udp_ports)}; do echo >/dev/udp/203.0.113.1/$p; done'")
+        # DHCP replies are the only UDP allowed in. Sent last, so the rest has been handled once it shows up.
+        client.execute("echo | ip netns exec wan nc -u -p 67 -w1 203.0.113.1 68")
+        list_passed = "nft list set inet probe passed | grep -oE '(tcp|udp) \\. [0-9]+'"
+        router.wait_until_succeeds(f"{list_passed} | grep -x 'udp . 68'", timeout=30)
+        passed = router.succeed(list_passed).splitlines()
+        assert passed == ["udp . 68"], f"reachable from WAN: {passed}"
   '';
 }
