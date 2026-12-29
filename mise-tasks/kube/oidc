@@ -1,8 +1,25 @@
 #!/usr/bin/env bash
-#MISE description="Add the cloud context to ~/.kube/config: Pocket ID login via kubelogin against kube.cloud.clerici.tech"
+#MISE description="Add a Pocket ID login context (home, cloud or raphael) to ~/.kube/config via kubelogin"
+#USAGE arg "<cluster>" help="which cluster" {
+#USAGE   choices "home" "cloud" "raphael"
+#USAGE }
 set -euo pipefail
+cluster="$usage_cluster"
 
-kubectl config set-cluster cloud-oidc --server https://kube.cloud.clerici.tech > /dev/null
+if [[ "$cluster" == raphael ]]; then
+  # No gateway route: reuses the endpoint and CA that kube:raphael fetched
+  kube_cluster=raphael
+  grep -qx "$kube_cluster" <<< "$(kubectl config get-clusters)" || {
+    echo "ERROR: cluster '$kube_cluster' not in ~/.kube/config; run 'mise run kube:raphael' first" >&2
+    exit 1
+  }
+else
+  kube_cluster="$cluster-oidc"
+  server=https://kube.clerici.tech
+  if [[ "$cluster" == cloud ]]; then server=https://kube.cloud.clerici.tech; fi
+  kubectl config set-cluster "$kube_cluster" --server "$server" > /dev/null
+fi
+
 kubectl config set-credentials pocket-id \
   --exec-api-version client.authentication.k8s.io/v1 \
   --exec-command kubelogin \
@@ -11,5 +28,5 @@ kubectl config set-credentials pocket-id \
   --exec-arg --oidc-client-id=kubectl \
   --exec-arg --oidc-extra-scope=groups \
   --exec-interactive-mode IfAvailable > /dev/null
-kubectl config set-context cloud --cluster cloud-oidc --user pocket-id > /dev/null
-echo "==> added context 'cloud'; first use opens a Pocket ID login"
+kubectl config set-context "$cluster" --cluster "$kube_cluster" --user pocket-id > /dev/null
+echo "==> added context '$cluster'; first use opens a Pocket ID login"

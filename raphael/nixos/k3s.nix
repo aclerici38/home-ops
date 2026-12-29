@@ -16,6 +16,32 @@ let
 
   # Address kubectl reaches the API server at from off-box
   apiHost = "192.168.71.193";
+
+  # Pocket ID logins (kubelogin). k3s stops passing --anonymous-auth=false once
+  # this file exists, so it is repeated here.
+  authenticationConfig = (pkgs.formats.json { }).generate "authentication-config.json" {
+    apiVersion = "apiserver.config.k8s.io/v1";
+    kind = "AuthenticationConfiguration";
+    anonymous.enabled = false;
+    jwt = [
+      {
+        issuer = {
+          url = "https://id.clerici.tech";
+          audiences = [ "kubectl" ];
+        };
+        claimMappings = {
+          username = {
+            claim = "sub";
+            prefix = "pocket-id:";
+          };
+          groups = {
+            claim = "groups";
+            prefix = "pocket-id:";
+          };
+        };
+      }
+    ];
+  };
 in
 {
   services.k3s = {
@@ -42,6 +68,7 @@ in
       "--kube-controller-manager-arg=node-monitor-period=20s"
       "--kube-controller-manager-arg=node-monitor-grace-period=1m"
       "--kube-apiserver-arg=event-ttl=30m"
+      "--kube-apiserver-arg=authentication-config=${authenticationConfig}"
     ];
   };
 
@@ -68,11 +95,11 @@ in
       umask 077
       ${pkgs.yq-go}/bin/yq '
         .clusters[0].name = "raphael" |
-        .users[0].name = "raphael" |
-        .contexts[0].name = "raphael" |
+        .users[0].name = "admin@raphael" |
+        .contexts[0].name = "admin@raphael" |
         .contexts[0].context.cluster = "raphael" |
-        .contexts[0].context.user = "raphael" |
-        .current-context = "raphael" |
+        .contexts[0].context.user = "admin@raphael" |
+        .current-context = "admin@raphael" |
         .clusters[0].cluster.server = "https://${apiHost}:6443"
       ' "$src" > "$dst"
     '';

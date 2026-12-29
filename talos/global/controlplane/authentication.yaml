@@ -14,7 +14,7 @@ configuration:
     - issuer:
         url: https://id.clerici.tech
         audiences:
-          - https://vps.clerici.tech:6443
+          - ${CLUSTER_ENDPOINT_URL}
           - kubectl
         audienceMatchPolicy: MatchAny
       claimMappings:

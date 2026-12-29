@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Bootstrap the raphael k3s cluster (namespaces + 1Password secret + Flux)"
-#USAGE arg "[context]" help="kube context" default="raphael"
+#USAGE arg "[context]" help="kube context" default="admin@raphael"
 set -euo pipefail
 # k3s ships flannel + CoreDNS already, so unlike the Talos clusters this only
 # seeds the 1Password secret and installs Flux; Flux does the rest.

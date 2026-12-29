@@ -3,7 +3,7 @@
 #USAGE arg "[remote]" help="ssh target" default="anthony@192.168.71.193"
 set -euo pipefail
 remote="$usage_remote"
-# k3s.nix emits /etc/rancher/k3s/raphael.yaml (context "raphael", server at the
+# k3s.nix emits /etc/rancher/k3s/raphael.yaml (context "admin@raphael", server at the
 # real API address). It's 0600 root, so stage a readable copy via sudo (prompts
 # once), then pull it over a clean scp channel (no TTY newline mangling).
 staged=/tmp/raphael-kubeconfig.yaml
@@ -19,11 +19,11 @@ if [[ -f "$HOME/.kube/config" ]]; then
   cp "$HOME/.kube/config" "$HOME/.kube/config.bak"
   KUBECONFIG="$HOME/.kube/config:$local" kubectl config view --flatten > "$HOME/.kube/config.merged"
   mv "$HOME/.kube/config.merged" "$HOME/.kube/config"
-  echo "==> merged 'raphael' context (backup: ~/.kube/config.bak)"
+  echo "==> merged 'admin@raphael' context (backup: ~/.kube/config.bak)"
 else
   cp "$local" "$HOME/.kube/config"
   echo "==> wrote ~/.kube/config"
 fi
 chmod 600 "$HOME/.kube/config"
-kubectl config use-context raphael > /dev/null
+kubectl config use-context admin@raphael > /dev/null
 echo "==> current context: $(kubectl config current-context)"
