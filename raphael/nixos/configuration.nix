@@ -24,6 +24,9 @@
   networking.hostName = "raphael";
   time.timeZone = "America/Los_Angeles";
   networking.useDHCP = true;
+  # vps.clerici.tech. k3s and opkssh fetch Pocket ID's keys, and home's split DNS
+  # returns a VIP that raphael can't reach.
+  networking.hosts."192.9.147.24" = [ "id.clerici.tech" ];
 
   users.users.anthony = {
     isNormalUser = true;
