@@ -219,3 +219,39 @@ spec:
                   - groups:read
                   - clients:read
                   - clients:write
+        - name: kubectl
+          spec:
+            name: kubectl
+            clientID: kubectl
+            deviceCodeEnabled: false
+            logo:
+              nameOverride: kubernetes
+            isPublic: true
+            pkceEnabled: true
+            skipConsent: true
+            requiresReauthentication: true
+            # kubelogin's default ports
+            callbackUrls:
+              - http://localhost:8000
+              - http://localhost:18000
+            allowedUserGroups:
+              - name: admin
+        # SSH to the NixOS hosts. They receive the ID token, so never share this client.
+        - name: opkssh
+          spec:
+            name: SSH
+            clientID: opkssh
+            deviceCodeEnabled: false
+            logo:
+              autoGenerate: false
+            isPublic: true
+            pkceEnabled: true
+            skipConsent: true
+            requiresReauthentication: true
+            # opkssh's fixed ports
+            callbackUrls:
+              - http://localhost:3000/login-callback
+              - http://localhost:10001/login-callback
+              - http://localhost:11110/login-callback
+            allowedUserGroups:
+              - name: admin
