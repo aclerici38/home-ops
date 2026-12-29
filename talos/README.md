@@ -36,6 +36,8 @@ only after every node runs the new version: older ones can't read newer formats.
 | `talos:upgrade <cluster> [node]` | Roll out a Talos version or schematic change   |
 | `talos:rotate <cluster> <step>`  | Replace every key in the secrets bundle        |
 
+Admin logins for emergencies are in [RECOVERY.md](../RECOVERY.md).
+
 To add a node, create its node patch and schematic, set `<NODE>_IP` in the env,
 then run `talos:apply <cluster> <node> --insecure`.
 

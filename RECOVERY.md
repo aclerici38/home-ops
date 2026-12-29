@@ -1,0 +1,67 @@
+# Recovery access
+
+Daily logins go through Pocket ID. Use these when it, or something it depends on, is down.
+They need this repo, `mise install`, and either 1Password or files already on the machine.
+
+## home
+
+From a trusted VLAN or an admin WireGuard peer. WireGuard goes through the cloud server, so
+it is down whenever that is. The admin login lasts 8 hours; run this again for a new one.
+
+```fish
+mise run kube:talos home
+kubectl --context admin@dormammu get nodes
+```
+
+For `talosctl`:
+
+```fish
+set -x TALOSCONFIG $PWD/talos/home/clusterconfig/talosconfig
+talosctl -n 10.0.30.25 services
+```
+
+Without 1Password, an existing talosconfig (valid for a year) can still fetch an admin
+login. If bonds is down, use cain (`10.0.30.18`) or posey (`10.0.30.28`):
+
+```fish
+talosctl -n 10.0.30.25 kubeconfig --force
+```
+
+## cloud
+
+The Talos API is public, so `talosctl` works from anywhere:
+
+```fish
+mise run talos:gen cloud
+set -x TALOSCONFIG $PWD/talos/cloud/clusterconfig/talosconfig
+talosctl -n 192.9.147.24 dmesg
+```
+
+The Kubernetes API (6443) is closed. For `kubectl`, forward it with a session from the
+Oracle console: Bastion, port forwarding, target `10.40.40.41` port 6443, local port 6443.
+
+```fish
+mise run kube:talos cloud
+kubectl --context admin@cloud --server https://127.0.0.1:6443 get nodes
+```
+
+## raphael and the router
+
+Both accept the static SSH key:
+
+```fish
+ssh anthony@192.168.71.193
+ssh anthony@10.0.20.1
+```
+
+On raphael, use `sudo k3s kubectl`, or fetch its admin login with `mise run kube:raphael`.
+
+## During a secrets rotation
+
+Between `talos:rotate <cluster> trust` and `finish`, don't run `talos:gen` or `kube:talos`
+as above: they read the old bundle. Use the existing talosconfig. If it is lost and every
+node has been swapped, read the new bundle instead:
+
+```fish
+env TALOS_SECRETS=(op document get talos-dormammu-next --vault Private | string collect) mise run kube:talos home
+```
