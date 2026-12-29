@@ -29,7 +29,7 @@ new_bundle() {
 
 ips() { # <node patch...>
   local node
-  for node in $(basename -s .yaml "$@"); do node_ip "$node"; done | paste -sd,
+  for node in $(basename -s .yaml "$@"); do node_ip "$node"; done | paste -sd, -
 }
 
 # Talos restarts etcd and the API server when their CAs change, but doesn't coordinate that
