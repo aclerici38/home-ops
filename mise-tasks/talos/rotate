@@ -141,5 +141,9 @@ case "$usage_step" in
     # shellcheck disable=SC2046 # one argument per node
     apply_nodes $(basename -s .yaml nodes/worker/*.yaml nodes/controlplane/*.yaml)
     forget_old_cas
+    echo "==> deleting the old bootstrap token, which never expires"
+    token="$(bundle "$current" | yq --exit-status '.secrets.bootstraptoken | split(".") | .[0]')"
+    kubectl delete secrets --namespace kube-system \
+      --field-selector "type=bootstrap.kubernetes.io/token,metadata.name!=bootstrap-token-$token"
     ;;
 esac
