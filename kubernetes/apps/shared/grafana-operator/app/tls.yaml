@@ -1,0 +1,82 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cert-manager/1.22.0/issuer_v1.json
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: grafana-selfsigned
+spec:
+  selfSigned: {}
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cert-manager/1.22.0/certificate_v1.json
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: grafana-ca
+spec:
+  isCA: true
+  commonName: Grafana CA
+  usages:
+    - cert sign
+    - crl sign
+  duration: 87600h # 10y
+  privateKey:
+    algorithm: MLDSA
+    size: 87
+    # Same key across renewals, so existing certs keep verifying
+    rotationPolicy: Never
+  issuerRef:
+    name: grafana-selfsigned
+  secretName: grafana-ca
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cert-manager/1.22.0/issuer_v1.json
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: grafana
+spec:
+  ca:
+    secretName: grafana-ca
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cert-manager/1.22.0/certificate_v1.json
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: grafana-tls
+spec:
+  secretName: grafana-tls
+  # Grafana reloads the mounted files itself
+  secretTemplate:
+    annotations:
+      reloader.stakater.com/ignore: "true"
+  issuerRef:
+    name: grafana
+  dnsNames:
+    # grafana-operator uses the short name
+    - grafana-service.grafana-operator.svc
+    - grafana-service.grafana-operator.svc.cluster.local
+  usages:
+    - digital signature
+    - server auth
+  duration: 160h
+  renewBefore: 72h
+  privateKey:
+    algorithm: MLDSA
+    size: 87
+    rotationPolicy: Always
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/gateway-api/1.7.1/backendtlspolicy_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: grafana
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: grafana-service
+  validation:
+    caCertificateRefs:
+      - group: ""
+        kind: Secret
+        name: grafana-tls
+    hostname: grafana-service.grafana-operator.svc.cluster.local

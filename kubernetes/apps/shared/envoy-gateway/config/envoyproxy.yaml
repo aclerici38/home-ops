@@ -31,6 +31,17 @@ spec:
   backendTLS:
     ecdhCurves:
       - X25519MLKEM768
+    # Envoy's defaults plus mldsa87, which it doesn't offer on its own
+    signatureAlgorithms:
+      - mldsa87
+      - ecdsa_secp256r1_sha256
+      - rsa_pss_rsae_sha256
+      - rsa_pkcs1_sha256
+      - ecdsa_secp384r1_sha384
+      - rsa_pss_rsae_sha384
+      - rsa_pkcs1_sha384
+      - rsa_pss_rsae_sha512
+      - rsa_pkcs1_sha512
   shutdown:
     drainTimeout: 60s
     minDrainDuration: 15s

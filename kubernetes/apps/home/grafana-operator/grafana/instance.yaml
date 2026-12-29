@@ -42,8 +42,17 @@ spec:
       angular_support_enabled: "true"
       disable_gravatar: "true"
     server:
+      protocol: https
+      cert_file: /tls/tls.crt
+      cert_key: /tls/tls.key
+      certs_watch_interval: 1m
+      min_tls_version: TLS1.3
       enable_gzip: "true"
       root_url: https://grafana.${CLUSTER_NAME}.clerici.tech
+  client:
+    tls:
+      certSecretRef:
+        name: grafana-tls
   httpRoute:
     spec:
       hostnames:
@@ -59,6 +68,14 @@ spec:
         spec:
           containers:
             - name: grafana
+              readinessProbe:
+                httpGet:
+                  port: 3000
+                  scheme: HTTPS
+              volumeMounts:
+                - name: tls
+                  mountPath: /tls
+                  readOnly: true
               env:
                 - name: GF_SECURITY_ADMIN_PASSWORD
                   valueFrom:
@@ -106,6 +123,9 @@ spec:
             fsGroup: 1000
             fsGroupChangePolicy: OnRootMismatch
           volumes:
+            - name: tls
+              secret:
+                secretName: grafana-tls
             - name: grafana-data
               persistentVolumeClaim:
                 claimName: grafana-pvc
