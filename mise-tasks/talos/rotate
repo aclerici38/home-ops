@@ -43,7 +43,24 @@ apply_both() { # <issuing title> <accepted title>
   ACCEPTED_SERVICE_ACCOUNT_KEY="$(from_accepted '.certs.k8sserviceaccount.key | @base64d' | openssl pkey -pubout)"
   export TALOS_SECRETS ISSUING_SECRETBOX_KEY "${!ACCEPTED_@}"
 
+  # Trust both CAs: until every node is swapped, some still present the old one
+  mise run talos:gen "$usage_cluster"
+  TALOS_CAS="$(yq '.certs.os.crt | @base64d' <<< "$TALOS_SECRETS"$'\n---\n'"$accepted" | grep -v '^---$')"
+  TALOS_CAS="$TALOS_CAS" yq --inplace '.contexts[].ca = (strenv(TALOS_CAS) | @base64)' "$TALOSCONFIG"
+
   TALOS_ROTATING=true mise run talos:apply "$usage_cluster" ${usage_node:+"$usage_node"}
+}
+
+# API servers add the CAs they trust to this list every minute, but never remove any
+forget_old_cas() {
+  local list=(--namespace kube-system configmap/extension-apiserver-authentication)
+  echo "==> removing the old CAs from ${list[2]}"
+  until kubectl delete --ignore-not-found "${list[@]}" && sleep 70 &&
+    kubectl get --output json "${list[@]}" |
+    jq --exit-status '[.data[] | [scan("BEGIN CERTIFICATE")] | length | select(. > 0)] == [1, 1]' > /dev/null; do
+    echo "    an API server is restarting or still has the old config, retrying"
+    sleep 5
+  done
 }
 
 case "$usage_step" in
@@ -60,9 +77,16 @@ case "$usage_step" in
     select_cluster "$usage_cluster"
     echo "==> re-encrypting Secrets with the new key"
     kubectl get secrets --all-namespaces --output json | kubectl replace --filename - > /dev/null
-    op item edit "$current" --title "$current-old" --vault Private > /dev/null
-    op item edit "$next" --title "$current" --vault Private > /dev/null
+    # Already promoted when finish is run again. A plain assignment, so an op error stops here:
+    # skipping the promotion by mistake would apply the old bundle
+    items="$(op item list --vault Private --format json | jq --raw-output '.[].title')"
+    if grep -qx "$next" <<< "$items"; then
+      op item edit "$current" --title "$current-old" --vault Private > /dev/null
+      op item edit "$next" --title "$current" --vault Private > /dev/null
+    fi
+    echo "==> dropping the old keys"
     mise run talos:gen "$usage_cluster"
-    echo "==> drop the old keys with 'mise run talos:apply $usage_cluster'"
+    mise run talos:apply "$usage_cluster"
+    forget_old_cas
     ;;
 esac
