@@ -31,8 +31,11 @@ spec:
   values:
     controllers:
       smtp-relay:
-        replicas: 2
+        type: daemonset
         strategy: RollingUpdate
+        rollingUpdate:
+          maxSurge: 1
+          maxUnavailable: 0
         pod:
           hostUsers: false
           securityContext:
@@ -71,6 +74,8 @@ spec:
     service:
       smtp-relay:
         controller: smtp-relay
+        # SMTP is plaintext, so never leave the node
+        internalTrafficPolicy: Local
         ports:
           http:
             port: *metricsPort
