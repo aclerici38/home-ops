@@ -55,8 +55,8 @@ jobs:
             echo "router-deploy is already at or past $SHA"
             exit 0
           fi
-          if git diff --quiet --no-renames "$deployed" "$SHA" -- router/; then
-            echo "No router/ changes since $deployed"
+          if git diff --quiet --no-renames "$deployed" "$SHA" -- router/ nix-config/opkssh.nix; then
+            echo "No router changes since $deployed"
             exit 0
           fi
           gh api -X PATCH "repos/{owner}/{repo}/git/refs/heads/router-deploy" \

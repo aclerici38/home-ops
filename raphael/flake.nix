@@ -42,6 +42,7 @@
           ./nixos/secrets.nix
           ./nixos/k3s.nix
           ./nixos/zigbee.nix
+          ../nix-config/opkssh.nix
         ];
       };
     };

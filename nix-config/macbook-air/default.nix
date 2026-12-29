@@ -5,6 +5,7 @@
     inputs.nixos-hardware.nixosModules.apple-macbook-air-6
     inputs.disko.nixosModules.disko
     inputs.comin.nixosModules.comin
+    ../opkssh.nix
     ./comin.nix
     ./configuration.nix
     ./desktop.nix

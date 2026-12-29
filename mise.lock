@@ -436,6 +436,29 @@ checksum_source = "mise-versions"
 url = "https://github.com/openai/codex/releases/download/rust-v0.180.0/codex-package-aarch64-apple-darwin.tar.zst"
 url_api = "https://api.github.com/repos/openai/codex/releases/assets/925086487"
 
+[[tools."github:openpubkey/opkssh"]]
+version = "0.21.0"
+backend = "github:openpubkey/opkssh"
+specifiers = ["v0.21.0"]
+
+[tools."github:openpubkey/opkssh"."platforms.linux-arm64"]
+checksum = "sha256:c5ade7dee63a68c258dd4af1da57f6ce6969262d66f2186e5b95fbedd29ba21a"
+checksum_source = "mise-versions"
+url = "https://github.com/openpubkey/opkssh/releases/download/v0.21.0/opkssh-linux-arm64"
+url_api = "https://api.github.com/repos/openpubkey/opkssh/releases/assets/925468188"
+
+[tools."github:openpubkey/opkssh"."platforms.linux-x64"]
+checksum = "sha256:bd85939607e5ce5be1fa9cd9e59d63ac3e4d86a6a8238beb4778d2e04f9e4d3e"
+checksum_source = "mise-versions"
+url = "https://github.com/openpubkey/opkssh/releases/download/v0.21.0/opkssh-linux-amd64"
+url_api = "https://api.github.com/repos/openpubkey/opkssh/releases/assets/925468187"
+
+[tools."github:openpubkey/opkssh"."platforms.macos-arm64"]
+checksum = "sha256:4f893e1af7a51b5a0b44dc1dbfffa8eb7d3ebd127f185ad1a706a651abe14825"
+checksum_source = "mise-versions"
+url = "https://github.com/openpubkey/opkssh/releases/download/v0.21.0/opkssh-osx-arm64"
+url_api = "https://api.github.com/repos/openpubkey/opkssh/releases/assets/925468336"
+
 [[tools.go]]
 version = "1.27.5"
 backend = "core:go"

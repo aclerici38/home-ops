@@ -52,6 +52,17 @@
       versioningTemplate: "semver",
     },
     {
+      description: ["Track the opkssh binary for the NixOS hosts"],
+      customType: "regex",
+      managerFilePatterns: ["/(^|/)nix-config/opkssh\\.nix$/"],
+      matchStrings: [
+        'version = "(?<currentValue>v[^"]+)";\\s+sha256 = "(?<currentDigest>[a-f0-9]{64})";',
+      ],
+      depNameTemplate: "openpubkey/opkssh",
+      datasourceTemplate: "github-release-attachments",
+      versioningTemplate: "semver",
+    },
+    {
       // Renovate can hash the asset directly when SHA256SUMS.txt exceeds its size limit.
       description: ["Track the router's Starosdev scrutiny collector binary"],
       customType: "regex",

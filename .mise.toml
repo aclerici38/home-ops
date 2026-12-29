@@ -25,6 +25,8 @@ _.file = [
 EDITOR = "nvim"
 TALOSCONFIG = "{{ env.HOME }}/home-ops/talos/home/clusterconfig/talosconfig"
 ATUIN_SYNC_ADDRESS = "https://atuin.clerici.tech"
+OPKSSH_DEFAULT = "pocket-id"
+OPKSSH_PROVIDERS = "pocket-id,https://id.clerici.tech,opkssh,,openid email profile groups"
 FLATE_KUBE_VERSION = "{{ env.KUBE_VERSION }}"
 FLATE_API_VERSIONS = "cert-manager.io/v1,monitoring.coreos.com/v1,monitoring.coreos.com/v1alpha1,operator.victoriametrics.com/v1beta1,gateway.networking.k8s.io/v1,gateway.networking.k8s.io/v1beta1,grafana.integreatly.org/v1beta1,external-secrets.io/v1,volsync.backube/v1alpha1,snapshot.storage.k8s.io/v1,gateway.networking.k8s.io/v1/HTTPRoute,cilium.io/v2/CiliumNetworkPolicy,monitoring.coreos.com/v1/ServiceMonitor,grafana.integreatly.org/v1beta1/GrafanaDashboard,admissionregistration.k8s.io/v1/ValidatingAdmissionPolicy,admissionregistration.k8s.io/v1/ValidatingAdmissionPolicyBinding,apiregistration.k8s.io/v1"
 FLATE_ALLOW_MISSING_KINDS = "Secret"
@@ -82,6 +84,7 @@ zizmor = "1.33.1"
 # Verify kubectl-cnpg with the SLSA signer used by CloudNativePG's release workflow.
 "github:cloudnative-pg/cloudnative-pg" = { version = "v1.31.0", slsa_signer_identity = "https://github.com/slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@refs/tags/v2.1.0", slsa_signer_issuer = "https://token.actions.githubusercontent.com" }
 "github:home-operations/yayamlls" = "0.3.3"
+"github:openpubkey/opkssh" = "v0.21.0"
 "github:home-operations/flate" = "v0.8.3"
 "aqua:nklmilojevic/sofka" = "v0.44.1"
 bun = "1.5.0"

@@ -17,6 +17,7 @@ in
     ./monitoring.nix
     ./logging.nix
     ./comin.nix
+    ../nix-config/opkssh.nix
   ];
 
   # Token provisioned by hand. Fetched files persist, so an offline boot uses the last ones.

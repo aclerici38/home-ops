@@ -70,7 +70,7 @@ jobs:
             exit 0
           fi
           if git diff --quiet --no-renames "$deployed" "$SHA" -- \
-            raphael/ kubernetes/{apps,ks,flux}/raphael/ kubernetes/charts/; then
+            raphael/ nix-config/opkssh.nix kubernetes/{apps,ks,flux}/raphael/ kubernetes/charts/; then
             echo "No raphael changes since $deployed"
             exit 0
           fi
