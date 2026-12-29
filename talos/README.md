@@ -28,7 +28,8 @@ only after every node runs the new version: older ones can't read newer formats.
 
 | Task                             | Does                                           |
 | -------------------------------- | ---------------------------------------------- |
-| `talos:gen <cluster>`            | Write the cluster's talosconfig                |
+| `talos:login <cluster>`          | Log in with Pocket ID for 12 hours             |
+| `talos:gen <cluster>`            | Write an admin talosconfig from 1Password      |
 | `talos:render <cluster> <node>`  | Print a node's config, secrets included        |
 | `talos:validate`                 | Validate every node with throwaway secrets     |
 | `talos:diff [ref]`               | Diff every rendered config against a git ref   |
@@ -36,6 +37,7 @@ only after every node runs the new version: older ones can't read newer formats.
 | `talos:upgrade <cluster> [node]` | Roll out a Talos version or schematic change   |
 | `talos:rotate <cluster> <step>`  | Replace every key in the secrets bundle        |
 
+`talos:login` and `talos:gen` write the same file, so the other tasks work with either.
 Admin logins for emergencies are in [RECOVERY.md](../RECOVERY.md).
 
 To add a node, create its node patch and schematic, set `<NODE>_IP` in the env,
@@ -46,7 +48,8 @@ then run `talos:apply <cluster> <node> --insecure`.
 `trust` and `swap` add the patches in `rotate/`, so nodes accept the old and the
 new keys. To back out before `finish`, run `trust`: it issues with the old keys again.
 Don't run a plain `talos:apply` between `trust` and `finish`: it uses the old bundle
-alone, so Secrets written since the swap become unreadable.
+alone, so Secrets written since the swap become unreadable. Don't run `talos:login`
+either: it trusts only one of the two CAs.
 
 1. `talos:rotate <cluster> new` stores the new bundle as `talos-<cluster name>-next`.
 2. `talos:rotate <cluster> trust`. Skipping it cuts the API servers off from etcd.

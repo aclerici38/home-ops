@@ -1,0 +1,9 @@
+---
+# Talos writes the credential to a Secret of the same name. Certificates can't exceed its roles.
+apiVersion: talos.dev/v1alpha1
+kind: ServiceAccount
+metadata:
+  name: talosctl-oidc
+spec:
+  roles:
+    - os:admin

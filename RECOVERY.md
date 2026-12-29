@@ -20,8 +20,9 @@ set -x TALOSCONFIG $PWD/talos/home/clusterconfig/talosconfig
 talosctl -n 10.0.30.25 services
 ```
 
-Without 1Password, an existing talosconfig (valid for a year) can still fetch an admin
-login. If bonds is down, use cain (`10.0.30.18`) or posey (`10.0.30.28`):
+`mise run talos:login home` replaces that file with a 12-hour Pocket ID login. Until it
+expires, it can also fetch an admin login without 1Password. If bonds is down, use cain
+(`10.0.30.18`) or posey (`10.0.30.28`):
 
 ```fish
 talosctl -n 10.0.30.25 kubeconfig --force
@@ -58,7 +59,7 @@ On raphael, use `sudo k3s kubectl`. `mise run kube:raphael` needs a Pocket ID SS
 
 ## During a secrets rotation
 
-Between `talos:rotate <cluster> trust` and `finish`, don't run `talos:gen` or `kube:talos`
+Between `talos:rotate <cluster> trust` and `finish`, don't run `talos:gen`, `talos:login` or `kube:talos`
 as above: they read the old bundle. Use the existing talosconfig. If it is lost and every
 node has been swapped, read the new bundle instead:
 
