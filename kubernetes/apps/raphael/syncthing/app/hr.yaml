@@ -70,6 +70,14 @@ spec:
         ports:
           http:
             port: *port
+      # Home dials this over WireGuard
+      sync:
+        controller: syncthing
+        type: LoadBalancer
+        ports:
+          sync-tcp:
+            port: 22000
+            protocol: TCP
     route:
       syncthing:
         hostnames:
@@ -77,6 +85,10 @@ spec:
         parentRefs:
           - name: internal
             namespace: envoy-gateway
+        rules:
+          - backendRefs:
+              - identifier: syncthing
+                port: *port
     persistence:
       config:
         existingClaim: syncthing

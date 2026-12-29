@@ -27,19 +27,9 @@ spec:
     - kind: ConfigMap
       name: towonel-agent-values
       valuesKey: values.yaml
-  # home-only: syncthing's sync protocol, so the RV can reach it from off-LAN.
-  # Not HTTPS, so it cannot ride the shared `services` hostname routes. Both
-  # transports are exposed and syncthing picks whichever connects.
   values:
     agent:
-      tcpServices:
-        - name: syncthing
-          origin: &origin syncthing-sync.syncthing.svc.cluster.local:22000
-          listen_port: &syncPort 22000
       udpServices:
-        - name: syncthing-quic
-          origin: *origin
-          listen_port: *syncPort
         - name: home-wireguard
           origin: 10.0.30.1:51823
           listen_port: 51823

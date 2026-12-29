@@ -80,8 +80,8 @@ spec:
         externalTrafficPolicy: Local
         annotations:
           lbipam.cilium.io/ips: "${SYNCTHING_LB_IP}"
-          external-dns.kubernetes.io/hostname: sync.clerici.tech
-          external-dns.kubernetes.io/target: vps.clerici.tech
+          # Internal only: raphael dials it directly when it's here
+          coredns.io/hostname: sync.clerici.tech
         ports:
           sync-tcp:
             port: &syncPort 22000
@@ -101,16 +101,6 @@ spec:
             toPorts:
               - ports:
                   - {port: "8384", protocol: TCP}
-          # Peers dial in via sync.clerici.tech -> VPS -> towonel agent
-          - fromEndpoints:
-              - matchLabels:
-                  k8s:io.kubernetes.pod.namespace: towonel
-                  app.kubernetes.io/instance: towonel-agent
-                  app.kubernetes.io/name: towonel-agent
-            toPorts:
-              - ports:
-                  - {port: "22000", protocol: TCP}
-                  - {port: "22000", protocol: UDP}
           # LAN peers via the sync LoadBalancer (externalTrafficPolicy Local keeps the client IP)
           - fromCIDRSet:
               - cidrGroupRef: private-networks
@@ -118,10 +108,14 @@ spec:
               - ports:
                   - {port: "22000", protocol: TCP}
                   - {port: "22000", protocol: UDP}
-        # Discovery, relays, NAT and local announce are off in config.xml and every
-        # device address is dynamic, so it never dials out
+        # Discovery, relays, NAT and local announce are off in config.xml, so it
+        # only dials raphael, through the router's WireGuard tunnel
         egress:
-          - {}
+          - toCIDR:
+              - 192.168.71.193/32
+            toPorts:
+              - ports:
+                  - {port: "22000", protocol: TCP}
     route:
       syncthing:
         hostnames:

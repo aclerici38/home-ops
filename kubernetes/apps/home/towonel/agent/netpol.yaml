@@ -10,15 +10,6 @@ spec:
       app.kubernetes.io/instance: towonel-agent
       app.kubernetes.io/name: towonel-agent
   egress:
-    # tcpServices/udpServices: syncthing
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: syncthing
-            app.kubernetes.io/instance: syncthing
-      toPorts:
-        - ports:
-            - {port: "22000", protocol: TCP}
-            - {port: "22000", protocol: UDP}
     # udpServices: home-wireguard on the router (51823 is redirected to 51820)
     - toCIDR:
         - 10.0.30.1/32
