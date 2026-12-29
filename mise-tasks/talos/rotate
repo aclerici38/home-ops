@@ -32,16 +32,42 @@ ips() { # <node patch...>
   for node in $(basename -s .yaml "$@"); do node_ip "$node"; done | paste -sd, -
 }
 
+config_version() { # <ip>
+  talosctl --nodes "$1" get machineconfigs v1alpha1 --output json | jq --exit-status .metadata.version
+}
+
+# Prints when the node's API server started. Fails while it isn't ready, or while etcd still
+# runs with other CAs than the API server
+api_server_start() { # <ip>
+  local start api_cas etcd_cas
+  start="$(talosctl --nodes "$1" get staticpodstatuses --output json |
+    jq --exit-status --raw-output 'select(.metadata.id | contains("kube-apiserver")).spec |
+      select(any(.conditions[]; .type == "Ready" and .status == "True")) |
+      .containerStatuses[0].state.running.startedAt')" || return
+  api_cas="$(talosctl --nodes "$1" get secretstatuses static-pods --output json | jq .spec.etcdCAFingerprint)" || return
+  etcd_cas="$(talosctl --nodes "$1" get etcdservicespecs etcd --output json | jq .spec.caFingerprint)" || return
+  [[ "$api_cas" == "$etcd_cas" ]] && echo "$start"
+}
+
 # Talos restarts etcd and the API server when their CAs change, but doesn't coordinate that
 # between nodes
 apply_nodes() { # <node...>
-  local node control_planes
+  local node ip config old_config start old_start control_planes
   control_planes="$(ips nodes/controlplane/*.yaml)"
   for node in "$@"; do
+    ip="$(node_ip "$node")"
+    old_config="$(config_version "$ip")"
+    [[ ! -e "nodes/controlplane/$node.yaml" ]] || old_start="$(api_server_start "$ip")"
+
     mise run talos:apply "$usage_cluster" "$node"
+    until config="$(config_version "$ip")"; do sleep 2; done
+    [[ "$config" != "$old_config" ]] || continue
+
+    if [[ -e "nodes/controlplane/$node.yaml" ]]; then
+      echo "==> waiting for etcd and the API server to restart"
+      until start="$(api_server_start "$ip" 2> /dev/null)" && [[ "$start" != "$old_start" ]]; do sleep 2; done
+    fi
     [[ "$(nodes | wc -l)" -gt 1 ]] || continue
-    echo "==> waiting for the cluster to be healthy"
-    sleep 60
     talosctl --nodes "${control_planes%%,*}" health \
       --control-plane-nodes "$control_planes" --worker-nodes "$(ips nodes/worker/*.yaml)"
   done
@@ -72,14 +98,14 @@ apply_both() { # <issuing title> <accepted title>
   TALOS_ROTATING=true apply_nodes ${usage_node:-$(nodes)}
 }
 
-# API servers add the CAs they trust to this list every minute, but never remove any
+# API servers add the CAs they trust to this list, but never remove any
 forget_old_cas() {
   local list=(--namespace kube-system configmap/extension-apiserver-authentication)
   echo "==> removing the old CAs from ${list[2]}"
-  until kubectl delete --ignore-not-found "${list[@]}" && sleep 70 &&
+  until kubectl delete --ignore-not-found "${list[@]}" && kubectl wait --for=create --timeout=2m "${list[@]}" &&
     kubectl get --output json "${list[@]}" |
     jq --exit-status '[.data[] | [scan("BEGIN CERTIFICATE")] | length | select(. > 0)] == [1, 1]' > /dev/null; do
-    echo "    an API server is restarting or still has the old config, retrying"
+    echo "    an API server still has the old config, retrying"
     sleep 5
   done
 }
