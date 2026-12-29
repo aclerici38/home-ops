@@ -85,6 +85,12 @@ spec:
           - name: trusted
             namespace: envoy-gateway
             sectionName: https
+        # Envoy already checked the token; don't pass it on in plaintext
+        filters: &dropToken
+          - type: RequestHeaderModifier
+            requestHeaderModifier:
+              remove:
+                - Authorization
       spec:
         # nfs_available must still resolve while bonds drains.
         affinity: &notBonds
@@ -136,6 +142,7 @@ spec:
         hostnames:
           - alertmanager.clerici.tech
         parentRefs: *trusted
+        filters: *dropToken
       spec:
         externalURL: https://alertmanager.clerici.tech
         storage: *ceph5Gi
