@@ -38,6 +38,7 @@
     PasswordAuthentication = false;
     PermitRootLogin = "no";
     AllowUsers = [ "anthony" ];
+    KexAlgorithms = [ "mlkem768x25519-sha256" ];
   };
   services.sshguard.enable = true;
 
