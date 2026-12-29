@@ -47,11 +47,11 @@ kubectl --context admin@cloud --server https://127.0.0.1:6443 get nodes
 
 ## raphael and the router
 
-Both accept the static SSH key:
+Both accept the admin SSH key in 1Password (`homelab-admin-ssh`):
 
 ```fish
-ssh anthony@192.168.71.193
-ssh anthony@10.0.20.1
+mise run ssh:admin 192.168.71.193
+mise run ssh:admin 10.0.20.1
 ```
 
 On raphael, use `sudo k3s kubectl`, or fetch its admin login with `mise run kube:raphael`.

@@ -25,9 +25,6 @@
     # Console and sudo password, provisioned at install like the opnix token.
     hashedPasswordFile = "/var/lib/router/console-password.hash";
     extraGroups = [ "wheel" ];
-    openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKqgluvCmCmTP872eVF1gSq4nUozATZPwjVT4BlnuVtM anthony"
-    ];
   };
   services.openssh = {
     enable = true;

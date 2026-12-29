@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#MISE description="SSH to a NixOS host with the admin key from 1Password, for when Pocket ID is down"
+#MISE raw=true
+#USAGE arg "<host>" help="address, e.g. 10.0.20.1"
+set -euo pipefail
+# A throwaway agent, since 1Password's can't hold ML-DSA keys
+# shellcheck disable=SC2016 # expanded inside the agent
+exec ssh-agent bash -euo pipefail -c '
+  op document get homelab-admin-ssh --vault Private | ssh-add -q -
+  exec ssh -o IdentityAgent="$SSH_AUTH_SOCK" "anthony@$1"
+' _ "$usage_host"
