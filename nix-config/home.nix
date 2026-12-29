@@ -50,6 +50,16 @@ in
   };
   home.file.".ssh/github.pub".text = "${githubKey}\n";
 
+  # Installed by Homebrew on the Macs and desktop.nix on NixOS. The ssh wrapper
+  # installs Ghostty's terminfo on each remote host, or falls back to
+  # TERM=xterm-256color where it can't.
+  programs.ghostty = {
+    enable = true;
+    package = null;
+    systemd.enable = false; # needs a package
+    settings.shell-integration-features = "ssh-env,ssh-terminfo";
+  };
+
   # The op-ssh-sign signer is set per platform.
   programs.git = {
     enable = true;
