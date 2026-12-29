@@ -16,7 +16,6 @@ pre-commit:
     yaml:
       glob: "kubernetes/**/*.{yaml,yml}"
       exclude:
-        - "**/*.sops.yaml"
         - "kubernetes/charts/*/templates/**"
       # Auto-fix formatting first (trailing whitespace, EOF newline, indent),
       # then lint so anything yamlfmt can't fix blocks here instead of in CI.

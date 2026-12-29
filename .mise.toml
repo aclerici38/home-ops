@@ -14,13 +14,11 @@ minimum_release_age = "3h"
 # to $HOME). globals.env is therefore listed under both; mise skips the one that
 # does not exist without complaining.
 [env]
-# SOPS_AGE_KEY_FILE must precede _.file: mise resolves [env] in order, and the
-# encrypted secrets.env.json cannot be decrypted before the key is known.
+# Only raphael still uses SOPS
 SOPS_AGE_KEY_FILE = "{{ env.HOME }}/home-ops/age.key"
 _.file = [
   "{{ config_root }}/globals.env",
   "{{ env.HOME }}/home-ops/globals.env",
-  "{{ env.HOME }}/home-ops/secrets.env.json",
 ]
 EDITOR = "nvim"
 TALOSCONFIG = "{{ env.HOME }}/home-ops/talos/home/clusterconfig/talosconfig"
