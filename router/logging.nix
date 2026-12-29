@@ -82,7 +82,7 @@ in
     # localhost is DNS
     IPAddressAllow = [
       "localhost"
-      site.cluster.logs
+      site.cluster.vlagent
     ];
     MemoryMax = "256M";
   };

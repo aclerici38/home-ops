@@ -39,13 +39,13 @@ spec:
         - 10.0.60.132/32
       toPorts:
         - ports:
-            - {port: "5515", protocol: UDP}
+            - {port: "5515", protocol: ANY}
     # Yealink base station
     - fromCIDR:
         - 10.0.60.76/32
       toPorts:
         - ports:
-            - {port: "5516", protocol: UDP}
+            - {port: "5516", protocol: ANY}
 ---
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cilium/1.20.6/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2

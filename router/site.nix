@@ -162,8 +162,10 @@ in
     ];
     # k8s-gateway LB (K8S_GATEWAY_LB_IP), authoritative for clerici.tech.
     dns = "10.38.55.26";
+    # Syslog (VICTORIA_LOGS_LB_IP)
+    logs = "10.38.55.33";
     # vlagent.clerici.tech (VLAGENT_LB_IP)
-    logs = "10.38.55.34";
+    vlagent = "10.38.55.34";
     # SYNCTHING_LB_IP
     syncthing = "10.38.55.31";
     # ENVOY_{INTERNAL,EXTERNAL}_LB_IP in globals.env

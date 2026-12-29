@@ -28,6 +28,18 @@ spec:
       type: LoadBalancer
       externalTrafficPolicy: Local
   syslogSpec:
+    # Same devices as the UDP ports below, over TLS
+    tcpListeners:
+      - listenPort: 5515
+        streamFields: '["service","remote_ip"]'
+        tlsConfig: &tls
+          certFile: /etc/vm/secrets/victoria-logs-tls/tls.crt
+          keyFile: /etc/vm/secrets/victoria-logs-tls/tls.key
+          # Default is 1.3, which the devices may not support
+          minVersion: TLS12
+      - listenPort: 5516
+        streamFields: '["service","remote_ip"]'
+        tlsConfig: *tls
     udpListeners:
       - listenPort: 5514
         # The controller's timestamp has a space, so its hostname is the time of day.
@@ -53,7 +65,10 @@ spec:
     # Queue bursts of parallel Blocky UI queries to limit peak memory use.
     search.maxConcurrentRequests: "4"
     # Omada stamps local time without a zone.
-    # Per-listener flags are positional: omada (5514), grandstream (5515), yealink (5516).
+    # Per-listener flags are positional: omada (5514, UDP only), grandstream (5515), yealink (5516).
+    syslog.useLocalTimestamp.tcp: "true,true"
+    syslog.useRemoteIP.tcp: "true,true"
+    syslog.extraFields.tcp: '{"service":"grandstream"},{"service":"yealink"}'
     syslog.useLocalTimestamp.udp: "true,true,true"
     syslog.useRemoteIP.udp: "true,true,true"
     syslog.extraFields.udp: '{"service":"omada"},{"service":"grandstream"},{"service":"yealink"}'
