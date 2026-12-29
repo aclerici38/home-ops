@@ -1,0 +1,39 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/cert-manager/1.22.0/certificate_v1.json
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: victoria-logs-tls
+spec:
+  secretName: victoria-logs-tls
+  # Both reload the mounted files themselves
+  secretTemplate:
+    annotations:
+      reloader.stakater.com/ignore: "true"
+  issuerRef:
+    name: letsencrypt-shortlived
+    kind: ClusterIssuer
+  dnsNames:
+    - vlsingle.clerici.tech
+    - vlagent.clerici.tech
+  renewBefore: 72h
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+  usages:
+    - digital signature
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/gateway-api/1.7.1/backendtlspolicy_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: victoria-logs
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: vlsingle-vl
+  validation:
+    wellKnownCACertificates: System
+    hostname: vlsingle.clerici.tech

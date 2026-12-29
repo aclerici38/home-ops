@@ -17,12 +17,13 @@ spec:
     resources:
       requests:
         storage: 10Gi
-  # Router and Omada ingest. Local keeps source IPs for the netpol.
+  # Syslog ingest. Local keeps source IPs for the netpol.
   serviceSpec:
     useAsDefault: false
     metadata:
       annotations:
         lbipam.cilium.io/ips: ${VICTORIA_LOGS_LB_IP}
+        coredns.io/hostname: vlsingle.clerici.tech
     spec:
       type: LoadBalancer
       externalTrafficPolicy: Local
@@ -37,7 +38,14 @@ spec:
       # Yealink base station
       - listenPort: 5516
         streamFields: '["service","remote_ip"]'
+  # With TLS on, the operator drops its default probes unless one is set.
+  readinessProbe: {}
+  secrets:
+    - victoria-logs-tls
   extraArgs:
+    tls: "true"
+    tlsCertFile: /etc/vm/secrets/victoria-logs-tls/tls.crt
+    tlsKeyFile: /etc/vm/secrets/victoria-logs-tls/tls.key
     # Default 5s; fewer small part flushes means less Ceph write amplification.
     inmemoryDataFlushInterval: 1m
     # Default is 2x node cores (40 on cain); four agents replaying backfill OOMed it.

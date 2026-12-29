@@ -50,10 +50,10 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: victoria-metrics
-            app.kubernetes.io/name: vlsingle
+            app.kubernetes.io/name: vlagent
       toPorts:
         - ports:
-            - {port: "9428", protocol: TCP}
+            - {port: "9429", protocol: TCP}
     # Client logos, Claude Code CIMD metadata, usage heartbeat, passkey metadata, GeoLite (redirects to R2)
     - toFQDNs:
         - matchName: cdn.jsdelivr.net

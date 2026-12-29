@@ -11,10 +11,28 @@ spec:
     labels:
       dormammu.internal/apiserver-client: "true"
   remoteWrite:
-    - url: http://vlsingle-vl.victoria-metrics.svc.cluster.local:9428/insert/native
+    - url: https://vlsingle.clerici.tech:9428/insert/native
   # The buffer is a hostPath; unbounded by default.
   remoteWriteSettings:
     maxDiskUsagePerURL: 1GiB
+  # Write-only ingest for the router, Talos and Pocket ID. Local keeps source IPs for the netpol.
+  serviceSpec:
+    useAsDefault: false
+    metadata:
+      annotations:
+        lbipam.cilium.io/ips: ${VLAGENT_LB_IP}
+        coredns.io/hostname: vlagent.clerici.tech
+    spec:
+      type: LoadBalancer
+      externalTrafficPolicy: Local
+  # With TLS on, the operator drops its default probes unless one is set.
+  readinessProbe: {}
+  secrets:
+    - victoria-logs-tls
+  extraArgs:
+    tls: "true"
+    tlsCertFile: /etc/vm/secrets/victoria-logs-tls/tls.crt
+    tlsKeyFile: /etc/vm/secrets/victoria-logs-tls/tls.key
   k8sCollector:
     enabled: true
     # Opt-in per namespace, checked before any log file is opened.

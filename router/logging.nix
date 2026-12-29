@@ -56,15 +56,14 @@ in
         '';
       };
 
-      # Header, not query arg: the cluster netpol matches the bare path.
       sinks.victoria_logs = {
         type = "http";
         inputs = [ "shape" ];
-        uri = "http://${site.cluster.logs}:9428/insert/jsonline";
+        uri = "https://vlagent.clerici.tech:9429/insert/jsonline";
         request.headers.VL-Stream-Fields = "host,service";
         encoding.codec = "json";
         framing.method = "newline_delimited";
-        # The journal is the buffer: checkpoints only advance once VictoriaLogs has the batch.
+        # The journal is the buffer: checkpoints only advance once vlagent has the batch.
         acknowledgements.enabled = true;
       };
     };
@@ -80,7 +79,11 @@ in
     ];
     SystemCallErrorNumber = "EPERM";
     IPAddressDeny = "any";
-    IPAddressAllow = site.cluster.logs;
+    # localhost is DNS
+    IPAddressAllow = [
+      "localhost"
+      site.cluster.logs
+    ];
     MemoryMax = "256M";
   };
 }
