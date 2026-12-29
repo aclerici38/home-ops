@@ -196,6 +196,11 @@ data:
       rules:
         KubeHpaMaxedOut:
           enabled: false # replaced by cluster-rules for scale-to-zero HPAs
+    coreDns:
+      vmScrape:
+        spec:
+          endpoints:
+            - port: http-metrics # the default sends vmagent's token over HTTP
     kubeEtcd:
       service:
         selector:
