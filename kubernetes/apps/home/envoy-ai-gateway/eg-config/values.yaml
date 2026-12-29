@@ -30,6 +30,9 @@ data:
             type: Redis
             redis:
               url: envoy-ratelimit-dragonfly-db.envoy-gateway.svc.cluster.local:6379
+              tls:
+                certificateRef:
+                  name: envoy-ratelimit-dragonfly-cert
         provider:
           type: Kubernetes
           kubernetes:
@@ -44,6 +47,8 @@ data:
               container:
                 # Upserted onto the env Envoy Gateway generates
                 env:
+                  - name: REDIS_TLS_CACERT
+                    value: /redis-certs/ca.crt
                   # Without this MONTH is a fixed 30-day window counted from the
                   # Unix epoch, so the budget resets on a date that drifts
                   # backwards through the month instead of on the 1st.

@@ -61,8 +61,15 @@ spec:
             image:
               repository: ghcr.io/immich-app/immich-server
               tag: v4.0.1@sha256:f77527b0defb6cb2a031913d654664096258383d80888cae77c15661b9593907
+            # Immich only takes TLS options as base64 JSON
+            args:
+              - |
+                export REDIS_URL=ioredis://$(node -p '
+                  cert = key = fs.readFileSync("/var/run/secrets/dragonfly/tls-combined.pem", "utf8");
+                  btoa(JSON.stringify({host: "immich-dragonfly-db", tls: {cert, key, ecdhCurve: "SecP384r1MLKEM1024"}}))')
+                exec start.sh
             env:
-              REDIS_HOSTNAME: immich-dragonfly-db
+              NODE_EXTRA_CA_CERTS: /var/run/secrets/dragonfly/ca.crt
               IMMICH_TELEMETRY_INCLUDE: all
               IMMICH_IGNORE_MOUNT_CHECK_ERRORS: true
               IMMICH_TRUSTED_PROXIES: ${CLUSTER_POD_CIDR}
@@ -257,6 +264,14 @@ spec:
           server:
             immich-server:
               - path: /var/run/secrets/postgresql
+      dragonfly-cert:
+        type: secret
+        name: immich-dragonfly-cert
+        defaultMode: 0440
+        advancedMounts:
+          server:
+            immich-server:
+              - path: /var/run/secrets/dragonfly
       data:
         existingClaim: immich-nfs-data
         advancedMounts:

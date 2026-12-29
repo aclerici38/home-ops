@@ -65,7 +65,6 @@ spec:
           },
         ],
         platformCommit: 'enabled',
-        redisUrl: 'redis://renovate-operator-dragonfly-db:6379',
       };
   extraEnv:
     - name: LOG_LEVEL
@@ -80,6 +79,31 @@ spec:
         secretKeyRef:
           name: renovate-operator
           key: DOCKERHUB_TOKEN
+    - name: RENOVATE_REDIS_URL
+      valueFrom:
+        secretKeyRef:
+          name: renovate-operator-dragonfly-db-auth
+          key: url
+    - name: NODE_EXTRA_CA_CERTS
+      value: /etc/dragonfly/ca.crt
+    # Not OPENSSL_CONF: the image's older OpenSSL tools don't know ML-KEM
+    - name: NODE_OPTIONS
+      value: --openssl-shared-config --openssl-config=/etc/dragonfly/client.cnf
+  extraVolumes:
+    - name: dragonfly
+      projected:
+        sources:
+          - secret:
+              name: renovate-operator-dragonfly-db-tls
+              items:
+                - {key: ca.crt, path: ca.crt}
+          - configMap:
+              name: renovate-operator-dragonfly-db-openssl
+              items:
+                - {key: client.cnf, path: client.cnf}
+  extraVolumeMounts:
+    - name: dragonfly
+      mountPath: /etc/dragonfly
   image: ghcr.io/renovatebot/renovate:45.56.2@sha256:60480bd7ef0919c07d031180ff98427daf108d2596f5fa15c91bd3bdc44e6f97
   parallelism: 1
   # TODO: On Talos 1.15, test a tmpfs-backed local PV for the repository extraction cache across Jobs.

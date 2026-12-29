@@ -59,7 +59,11 @@ spec:
             env:
               RAILS_ENV: production
               SELF_HOSTED: true
-              REDIS_URL: redis://dawarich-dragonfly-db:6379
+              REDIS_URL:
+                secretKeyRef:
+                  name: dawarich-dragonfly-db-auth
+                  key: url
+              OPENSSL_CONF: /etc/dragonfly/client.cnf
               TIME_ZONE: ${TZ}
               APPLICATION_HOSTS: dawarich.clerici.tech
               DISTANCE_UNIT: mi
@@ -186,6 +190,18 @@ spec:
         defaultMode: 0440
         globalMounts:
           - path: /var/run/secrets/postgresql
+      dragonfly-ca:
+        type: secret
+        name: dawarich-dragonfly-db-tls
+        globalMounts:
+          # OpenSSL looks CAs up by subject hash
+          - path: /etc/ssl/certs/5b37dc3a.0
+            subPath: ca.crt
+      dragonfly-openssl:
+        type: configMap
+        name: dawarich-dragonfly-db-openssl
+        globalMounts:
+          - path: /etc/dragonfly
       data:
         existingClaim: dawarich
         globalMounts:

@@ -50,9 +50,14 @@ spec:
               ensure: present
               version: 1.0.0
     dragonfly:
+      auth: password
       extraArgs:
         # Meilisearch search sessions: script trims keys it can't declare
         - --default_lua_flags=allow-undeclared-keys
+      spec:
+        ca:
+          # TODO: drop once silo builds with a Go that fixes golang/go#84037; delete the CA Secret, then renew the certs
+          privateKey: {algorithm: ECDSA, size: 384}
     externalSecret: {}
     gpu: {}
     pocketId:

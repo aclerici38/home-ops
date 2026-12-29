@@ -95,15 +95,7 @@ commonName: {{ $i.role }}
 usages:
   - client auth
   - digital signature
-duration: 160h
-renewBefore: 72h
-renewal:
-  # Unset policy is rejected by the controller, not defaulted
-  policy: RenewBefore
-  windows:
-    - cron: "30 4 * * *"
-      timezone: America/Los_Angeles
-      windowDuration: 1h
+{{ include "resources.certRenewal" . }}
 privateKey:
   algorithm: ECDSA
   size: 384

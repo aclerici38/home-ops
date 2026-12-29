@@ -12,3 +12,16 @@
 {{- define "resources.mergeSpec" -}}
 {{- toYaml (mergeOverwrite (fromYaml (index . 0)) (deepCopy (index . 1))) -}}
 {{- end -}}
+
+{{/* Short-lived certs, renewed at night because reloader restarts the clients. */}}
+{{- define "resources.certRenewal" -}}
+duration: 160h
+renewBefore: 72h
+renewal:
+  # Unset policy is rejected by the controller, not defaulted
+  policy: RenewBefore
+  windows:
+    - cron: "30 4 * * *"
+      timezone: America/Los_Angeles
+      windowDuration: 1h
+{{- end -}}

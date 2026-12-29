@@ -50,7 +50,9 @@ spec:
               SEARXNG_BASE_URL: &url https://search.clerici.tech
               SEARXNG_URL: *url
               SEARXNG_PORT: &port 8080
-              SEARXNG_VALKEY_URL: redis://searxng-dragonfly-db:6379
+              SEARXNG_VALKEY_URL: >-
+                valkeys://searxng-dragonfly-db:6379?ssl_check_hostname=true&ssl_ca_certs=/var/run/secrets/dragonfly/ca.crt&ssl_certfile=/var/run/secrets/dragonfly/tls.crt&ssl_keyfile=/var/run/secrets/dragonfly/tls.key
+              OPENSSL_CONF: /etc/dragonfly/client.cnf
               UWSGI_THREADS:
                 valueFrom:
                   resourceFieldRef:
@@ -137,6 +139,17 @@ spec:
             subPath: settings.yml
           - path: /etc/searxng/limiter.toml
             subPath: limiter.toml
+      dragonfly-cert:
+        type: secret
+        name: searxng-dragonfly-cert
+        defaultMode: 0440
+        globalMounts:
+          - path: /var/run/secrets/dragonfly
+      dragonfly-openssl:
+        type: configMap
+        name: searxng-dragonfly-db-openssl
+        globalMounts:
+          - path: /etc/dragonfly
       tmp:
         type: emptyDir
     configMaps:

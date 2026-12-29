@@ -1,20 +1,109 @@
 {{- if hasKey .Values "dragonfly" }}
 {{- $app := include "resources.app" . -}}
+{{- $db := printf "%s-dragonfly-db" $app -}}
 {{- $spec := dig "spec" dict .Values.dragonfly -}}
 ---
 apiVersion: dragonflydb.io/v1alpha1
 kind: Dragonfly
 metadata:
-  name: {{ $app }}-dragonfly-db
+  name: {{ $db }}
 spec:
   {{- include "resources.mergeSpec" (list (include "resources.dragonfly.spec" .) (dig "dragonfly" dict $spec)) | nindent 2 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $db }}-openssl
+data:
+  server.cnf: |
+    {{- include "resources.dragonfly.opensslConf" . | nindent 4 }}
+    MinProtocol = TLSv1.3
+    Ciphersuites = TLS_AES_256_GCM_SHA384
+    Groups = SecP384r1MLKEM1024
+  # For OpenSSL clients, which don't offer ML-KEM-1024 by default
+  client.cnf: |
+    {{- include "resources.dragonfly.opensslConf" . | nindent 4 }}
+    Groups = SecP384r1MLKEM1024:DEFAULT
+{{- /* A CA per instance: Dragonfly accepts any client cert its CA signed. */}}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ $db }}-ca-selfsigned
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $db }}-ca
+spec:
+  {{- include "resources.mergeSpec" (list (include "resources.dragonfly.caSpec" .) (dig "ca" dict $spec)) | nindent 2 }}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ $db }}-ca
+spec:
+  ca:
+    secretName: {{ $db }}-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $db }}-tls
+spec:
+  secretName: {{ $db }}-tls
+  secretTemplate:
+    annotations:
+      # Password apps mount it for ca.crt alone, which doesn't change
+      reloader.stakater.com/ignore: "true"
+  dnsNames:
+    - {{ $db }}
+    - {{ $db }}.{{ include "resources.ns" . }}.svc.cluster.local
+  usages: [digital signature, server auth]
+  {{- include "resources.dragonfly.leafSpec" . | nindent 2 }}
+{{- if eq (include "resources.dragonfly.auth" .) "mtls" }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $app }}-dragonfly-cert
+spec:
+  secretName: {{ $app }}-dragonfly-cert
+  additionalOutputFormats: [{type: CombinedPEM}]
+  commonName: {{ $app }}
+  usages: [digital signature, client auth]
+  {{- include "resources.dragonfly.leafSpec" . | nindent 2 }}
+{{- else }}
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: {{ $db }}
+spec:
+  length: 64
+  digits: 10
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ $db }}-auth
+  labels:
+    dormammu.internal/component: dragonfly
+spec:
+  {{- include "resources.mergeSpec" (list (include "resources.dragonfly.passwordSecretSpec" .) (dig "passwordSecret" dict $spec)) | nindent 2 }}
+{{- end }}
 {{- /* Cilium clusters only. The operator stopped managing a NetworkPolicy in v1.7.0. */}}
 {{- if .Capabilities.APIVersions.Has "cilium.io/v2/CiliumNetworkPolicy" }}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: {{ $app }}-dragonfly-db
+  name: {{ $db }}
   labels:
     dormammu.internal/component: dragonfly
 spec:

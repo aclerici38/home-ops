@@ -105,7 +105,10 @@ spec:
                 secretKeyRef:
                   name: silo
                   key: SILO_NODE_KEY
-              REDIS_URL: redis://silo-dragonfly-db:6379
+              REDIS_URL:
+                secretKeyRef:
+                  name: silo-dragonfly-db-auth
+                  key: url
               DATABASE_URL:
                 valueFrom:
                   configMapKeyRef:
@@ -419,6 +422,15 @@ spec:
           silo:
             silo:
               - path: /var/run/secrets/postgresql
+      dragonfly-ca:
+        type: secret
+        name: silo-dragonfly-db-tls
+        advancedMounts:
+          silo:
+            silo:
+              # Go trusts every file in this directory
+              - path: /etc/ssl/certs/dragonfly.crt
+                subPath: ca.crt
       # Skipped s6 init links /var/lib/silo -> /config/silo
       data:
         existingClaim: silo-nfs-data
