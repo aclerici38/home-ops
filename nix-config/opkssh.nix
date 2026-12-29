@@ -1,6 +1,6 @@
 # SSH logins with Pocket ID (`opkssh login`), imported by every NixOS host. The
 # static key must keep working: Pocket ID runs behind the router.
-{ lib, pkgs, ... }:
+{ pkgs, ... }:
 let
   issuer = "https://id.clerici.tech";
 in
@@ -15,13 +15,8 @@ in
         url = "https://github.com/openpubkey/opkssh/releases/download/${version}/opkssh-linux-amd64";
         inherit sha256;
       };
-      nativeBuildInputs = [ pkgs.makeWrapper ];
       dontUnpack = true;
-      # It calls `stat`, which isn't in the PATH sshd gives it
-      installPhase = ''
-        install -Dm755 $src $out/bin/opkssh
-        wrapProgram $out/bin/opkssh --prefix PATH : ${lib.makeBinPath [ pkgs.coreutils ]}
-      '';
+      installPhase = "install -Dm755 $src $out/bin/opkssh";
       meta.mainProgram = "opkssh";
     };
     providers.pocket-id = {
@@ -37,7 +32,4 @@ in
       }
     ];
   };
-  # The module still uses opksshuser, which newer versions refuse
-  environment.etc."opk/providers".user = lib.mkForce "root";
-  environment.etc."opk/auth_id".user = lib.mkForce "root";
 }
