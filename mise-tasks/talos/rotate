@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+#MISE description="Replace every key in a Talos cluster's secrets bundle (steps: talos/README.md)"
+#MISE raw=true
+#MISE dir="talos"
+#USAGE arg "<cluster>" help="which Talos cluster" {
+#USAGE   choices "home" "cloud"
+#USAGE }
+#USAGE arg "<step>" help="new: create the bundle, trust: accept its keys, swap: issue with them, finish: make it the only one" {
+#USAGE   choices "new" "trust" "swap" "finish"
+#USAGE }
+#USAGE arg "[node]" help="limit trust or swap to one node (default: all)"
+set -euo pipefail
+source "${MISE_PROJECT_ROOT}/mise-tasks/lib/cluster.sh"
+# shellcheck source=mise-tasks/lib/talos.sh
+source ../mise-tasks/lib/talos.sh
+load_cluster "$usage_cluster"
+
+current="talos-$CLUSTER_NAME"
+next="$current-next"
+
+new_bundle() {
+  # Kubernetes only reads seed-only ML-DSA keys
+  SERVICE_ACCOUNT_KEY="$(openssl genpkey -algorithm ML-DSA-87 -provparam ml-dsa.output_formats=seed-only)"
+  export SERVICE_ACCOUNT_KEY
+  # FIPS mode makes --with-pqc pick ML-DSA-87 over ML-DSA-65
+  GODEBUG=fips140=on talosctl gen secrets --with-pqc --talos-version "$TALOS_VERSION" --output-file - |
+    yq '.certs.k8sserviceaccount.key = (strenv(SERVICE_ACCOUNT_KEY) | @base64)'
+}
+
+# Applies a config that issues with one bundle and also accepts the other's keys
+apply_both() { # <issuing title> <accepted title>
+  local accepted
+  TALOS_SECRETS="$(bundle "$1")"
+  accepted="$(bundle "$2")"
+  from_accepted() { yq --exit-status "$1" <<< "$accepted"; }
+
+  ISSUING_SECRETBOX_KEY="$(yq --exit-status .secrets.secretboxencryptionsecret <<< "$TALOS_SECRETS")"
+  ACCEPTED_SECRETBOX_KEY="$(from_accepted .secrets.secretboxencryptionsecret)"
+  ACCEPTED_TALOS_CA="$(from_accepted .certs.os.crt)"
+  ACCEPTED_K8S_CA="$(from_accepted '.certs.k8s.crt | @base64d')"
+  ACCEPTED_AGGREGATOR_CA="$(from_accepted '.certs.k8saggregator.crt | @base64d')"
+  ACCEPTED_ETCD_CA="$(from_accepted '.certs.etcd.crt | @base64d')"
+  ACCEPTED_SERVICE_ACCOUNT_KEY="$(from_accepted '.certs.k8sserviceaccount.key | @base64d' | openssl pkey -pubout)"
+  export TALOS_SECRETS ISSUING_SECRETBOX_KEY "${!ACCEPTED_@}"
+
+  TALOS_ROTATING=true mise run talos:apply "$usage_cluster" ${usage_node:+"$usage_node"}
+}
+
+case "$usage_step" in
+  new)
+    if op item get "$next" --vault Private > /dev/null 2>&1; then
+      echo "ERROR: $next already exists" >&2
+      exit 1
+    fi
+    new_bundle | op document create - --title "$next" --file-name "$next.yaml" --vault Private
+    ;;
+  trust) apply_both "$current" "$next" ;;
+  swap) apply_both "$next" "$current" ;;
+  finish)
+    select_cluster "$usage_cluster"
+    echo "==> re-encrypting Secrets with the new key"
+    kubectl get secrets --all-namespaces --output json | kubectl replace --filename - > /dev/null
+    op item edit "$current" --title "$current-old" --vault Private > /dev/null
+    op item edit "$next" --title "$current" --vault Private > /dev/null
+    mise run talos:gen "$usage_cluster"
+    echo "==> drop the old keys with 'mise run talos:apply $usage_cluster'"
+    ;;
+esac

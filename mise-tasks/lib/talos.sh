@@ -36,6 +36,11 @@ installer_image() {
   echo "factory.talos.dev/$TALOS_PLATFORM-installer/$id:$TALOS_VERSION"
 }
 
+# Prints a secrets bundle from 1Password
+bundle() { # <title>
+  op document get "$1" --vault Private
+}
+
 gen_config() {
   local secrets client
   # Asked for a newer minor than its own, talosctl silently generates the older config
@@ -44,7 +49,7 @@ gen_config() {
     echo "ERROR: talosctl 1.$client is older than Talos $TALOS_VERSION; bump it in .mise.toml" >&2
     return 1
   }
-  secrets="${TALOS_SECRETS:-$(op document get "talos-$CLUSTER_NAME" --vault Private)}"
+  secrets="${TALOS_SECRETS:-$(bundle "talos-$CLUSTER_NAME")}"
   talosctl gen config "$CLUSTER_NAME" "$CLUSTER_ENDPOINT_URL" \
     --with-secrets /dev/stdin --talos-version "$TALOS_VERSION" "$@" <<< "$secrets"
 }
@@ -64,7 +69,10 @@ render() {
 
   patches+=("$flag" "{apiVersion: v1alpha1, kind: HostnameConfig, auto: 'off', hostname: $node}")
   patches+=("$flag" "{apiVersion: v1alpha1, kind: UnattendedInstallConfig, installer: {image: '$image'}}")
-  for file in ../global/*.yaml patches/global/*.yaml ../global/"$role"/*.yaml patches/"$role"/*.yaml "${files[0]}"; do
+  files=(../global/*.yaml patches/global/*.yaml ../global/"$role"/*.yaml patches/"$role"/*.yaml "${files[0]}")
+  # Set by talos:rotate, along with the values these need
+  if [[ "${TALOS_ROTATING:-false}" == true ]]; then files+=("../rotate/$role.yaml"); fi
+  for file in "${files[@]}"; do
     # yq rather than envsubst, which would also eat the key in `$patch: delete`
     patches+=("$flag" "$(yq '(.. | select(tag == "!!str" and test("\$\{"))) |= envsubst(nu)' "$file")")
   done

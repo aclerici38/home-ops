@@ -1,0 +1,46 @@
+---
+machine:
+  acceptedCAs:
+    - crt: ${ACCEPTED_TALOS_CA}
+---
+apiVersion: v1alpha1
+kind: KubeAPIServerCAConfig
+acceptedCAs:
+  - ${ACCEPTED_K8S_CA}
+---
+apiVersion: v1alpha1
+kind: KubeAggregatorCAConfig
+acceptedCAs:
+  - ${ACCEPTED_AGGREGATOR_CA}
+---
+apiVersion: v1alpha1
+kind: EtcdCAConfig
+acceptedCAs:
+  - ${ACCEPTED_ETCD_CA}
+---
+apiVersion: v1alpha1
+kind: KubeServiceAccountConfig
+accepted:
+  publicKeys:
+    - ${ACCEPTED_SERVICE_ACCOUNT_KEY}
+---
+# Merging would add a second rule for secrets, and only the first one counts
+apiVersion: v1alpha1
+kind: KubeEtcdEncryptionConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: KubeEtcdEncryptionConfig
+config:
+  resources:
+    - resources: [secrets]
+      # The first encrypts, both decrypt. talosctl names every key key2.
+      providers:
+        - secretbox:
+            keys:
+              - name: key2
+                secret: ${ISSUING_SECRETBOX_KEY}
+        - secretbox:
+            keys:
+              - name: key2
+                secret: ${ACCEPTED_SECRETBOX_KEY}

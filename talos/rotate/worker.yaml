@@ -1,0 +1,9 @@
+---
+machine:
+  acceptedCAs:
+    - crt: ${ACCEPTED_TALOS_CA}
+---
+apiVersion: v1alpha1
+kind: KubeAPIServerCAConfig
+acceptedCAs:
+  - ${ACCEPTED_K8S_CA}

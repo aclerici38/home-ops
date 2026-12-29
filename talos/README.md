@@ -34,6 +34,21 @@ only after every node runs the new version: older ones can't read newer formats.
 | `talos:diff [ref]`               | Diff every rendered config against a git ref   |
 | `talos:apply <cluster> [node]`   | Diff against the live node, prompt, then apply |
 | `talos:upgrade <cluster> [node]` | Roll out a Talos version or schematic change   |
+| `talos:rotate <cluster> <step>`  | Replace every key in the secrets bundle        |
 
 To add a node, create its node patch and schematic, set `<NODE>_IP` in the env,
 then run `talos:apply <cluster> <node> --insecure`.
+
+## Rotating the secrets bundle
+
+`trust` and `swap` add the patches in `rotate/`, so nodes accept the old and the
+new keys. To back out before `finish`, run `trust`: it issues with the old keys again.
+Don't run a plain `talos:apply` between `trust` and `finish`: it uses the old bundle
+alone, so Secrets written since the swap become unreadable.
+
+1. `talos:rotate <cluster> new` stores the new bundle as `talos-<cluster name>-next`.
+2. Multi-node clusters only: `talos:rotate <cluster> trust`.
+3. `talos:rotate <cluster> swap`.
+4. Reboot the nodes, one at a time, so pods get tokens signed with the new key.
+5. `talos:rotate <cluster> finish` re-encrypts Secrets and promotes the new bundle.
+6. `talos:apply <cluster>` drops the old keys.
