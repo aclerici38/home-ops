@@ -117,8 +117,11 @@ spec:
               - "fruit:delete_empty_adfiles = yes"
               - "fruit:time machine = yes"
               - "spotlight = no"
-              - "server min protocol = SMB2"
+              # AES-256 needs 3.1.1
+              - "server min protocol = SMB3_11"
               - "server max protocol = SMB3"
+              - "server smb encrypt = required"
+              - "server smb3 encryption algorithms = AES-256-GCM"
               # Allow use of LB IP
               - "host msdfs = no"
 
