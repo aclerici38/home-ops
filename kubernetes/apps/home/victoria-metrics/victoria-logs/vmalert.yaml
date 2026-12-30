@@ -35,10 +35,12 @@ spec:
     - name: thread
       type: vlogs
       rules:
+        # A removed device never logs "online", so its removal line clears it.
         - alert: MatterDeviceOffline
           expr: >-
-            _time:7d kubernetes.pod_namespace:=matter-server ClientNode ~"is (offline|online)$"
-            | extract "@1:<node> is <state>"
+            _time:7d kubernetes.pod_namespace:=matter-server
+            ~"(ClientNode .* is (offline|online)|Peer Removing @1:[0-9a-f]+)$"
+            | extract_regexp "@1:(?P<node>[0-9a-f]+)( is (?P<state>offline|online))?$"
             | sort by (_time desc) partition by (node) limit 1
             | filter state:=offline | stats by (node) count() n
           for: 10m
