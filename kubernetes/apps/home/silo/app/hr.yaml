@@ -65,9 +65,8 @@ spec:
         containers:
           silo:
             image: &image
-              # Test build of 0.24.0 from home-operations/containers#2346
-              repository: docker.io/ant385525/silo-server
-              tag: gputest@sha256:e06aae0c6cb1733d09fbf7543c1193708dca51cc35c4c713bb44087c7a88d3bb
+              repository: ghcr.io/home-operations/silo-server
+              tag: 0.24.0@sha256:090be81420a0de789a850516dc02b82a8158f859ec8ddfd4778f782ca81ff67a
             env:
               PORT: &port 8080
               # Jellyfin/Emby compatibility listener
