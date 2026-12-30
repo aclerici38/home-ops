@@ -65,11 +65,9 @@ spec:
         containers:
           silo:
             image: &image
-              repository: ghcr.io/silo-server/silo-server
-              tag: 0.24.0@sha256:e71b812e97f5cea227841afe4398e812b8e3a330486ce44e4ce0efcd67fc82d8
-            # Skip s6 /init
-            command: &command
-              - silo
+              # Test build of 0.24.0 from home-operations/containers#2346
+              repository: docker.io/ant385525/silo-server
+              tag: gputest@sha256:e06aae0c6cb1733d09fbf7543c1193708dca51cc35c4c713bb44087c7a88d3bb
             env:
               PORT: &port 8080
               # Jellyfin/Emby compatibility listener
@@ -165,7 +163,6 @@ spec:
         containers:
           transcode:
             image: *image
-            command: *command
             env:
               MODE: transcode
               PORT: *port
@@ -431,22 +428,22 @@ spec:
               # Go trusts every file in this directory
               - path: /etc/ssl/certs/dragonfly.crt
                 subPath: ca.crt
-      # Skipped s6 init links /var/lib/silo -> /config/silo
+      # Image links /var/lib/silo -> /config
       data:
         existingClaim: silo-nfs-data
         advancedMounts:
           silo:
             silo:
-              - path: /config/silo/artwork
+              - path: /config/artwork
                 subPath: artwork
-              - path: /config/silo/compat
+              - path: /config/compat
                 subPath: compat
       trickplay:
         existingClaim: silo-nfs-trickplay
         advancedMounts:
           silo:
             silo:
-              - path: /config/silo/artwork/trickplay
+              - path: /config/artwork/trickplay
       media:
         existingClaim: silo-nfs-media
         advancedMounts:
