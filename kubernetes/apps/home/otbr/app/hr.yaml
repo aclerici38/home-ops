@@ -166,6 +166,26 @@ spec:
             env:
               <<: *env
               NETWORK_DEVICE: socat:7638
+      yaard:
+        pod:
+          annotations:
+            k8s.v1.cni.cncf.io/networks: |
+              [
+                {
+                  "name":"iot",
+                  "namespace": "multus",
+                  "interface": "backbone",
+                  "ips": ["10.0.80.24/24"],
+                  "mac": "64:16:7F:D4:3A:5E"
+                }
+              ]
+        initContainers: *initContainers
+        containers:
+          otbr:
+            <<: *container
+            env:
+              <<: *env
+              NETWORK_DEVICE: yaard-slzb-06.iot.internal:6638
     defaultPodOptions:
       # Opts into the descheduler multus profile
       labels:
@@ -203,6 +223,11 @@ spec:
             port: *port
       office:
         controller: office
+        ports:
+          http:
+            port: *port
+      yaard:
+        controller: yaard
         ports:
           http:
             port: *port
@@ -247,6 +272,18 @@ spec:
               - matchLabels:
                   app.kubernetes.io/instance: socat
             toPorts: *rcp
+      yaard:
+        type: cilium
+        controller: yaard
+        ingress:
+          - fromEndpoints: *hass
+            toPorts: *rest
+        egress:
+          - toFQDNs:
+              - matchName: yaard-slzb-06.iot.internal
+            toPorts:
+              - ports:
+                  - {port: "6638", protocol: TCP}
     persistence:
       data:
         existingClaim: otbr
@@ -263,6 +300,10 @@ spec:
             otbr:
               - path: /data
                 subPath: office
+          yaard:
+            otbr:
+              - path: /data
+                subPath: yaard
       tmpfs:
         type: emptyDir
         globalMounts:
