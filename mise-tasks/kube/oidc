@@ -27,6 +27,7 @@ kubectl config set-credentials pocket-id \
   --exec-arg --oidc-issuer-url=https://id.clerici.tech \
   --exec-arg --oidc-client-id=kubectl \
   --exec-arg --oidc-extra-scope=groups \
+  --exec-arg --oidc-extra-scope=offline_access \
   --exec-interactive-mode IfAvailable > /dev/null
 kubectl config set-context "$cluster" --cluster "$kube_cluster" --user pocket-id > /dev/null
 echo "==> added context '$cluster'; first use opens a Pocket ID login"
