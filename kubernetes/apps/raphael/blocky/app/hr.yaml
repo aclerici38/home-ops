@@ -72,6 +72,11 @@ spec:
             port: 53
             targetPort: *port
             protocol: UDP
+      api:
+        controller: blocky
+        ports:
+          http:
+            port: 4000
     persistence:
       config:
         type: configMap

@@ -1,0 +1,56 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/gateway-api/1.7.1/httproute_v1.json
+# For home's blocky-ui. Blocky's API has no auth of its own.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: blocky-api
+spec:
+  hostnames:
+    - blocky-api.raphael.living
+  parentRefs:
+    - name: internal
+      namespace: envoy-gateway
+      sectionName: https
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api
+      backendRefs:
+        - name: blocky-api
+          port: 4000
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/envoy-gateway/1.10.1/securitypolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: blocky-api
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: blocky-api
+  apiKeyAuth:
+    credentialRefs:
+      - name: blocky-api-key
+    extractFrom:
+      - headers:
+          - x-api-key
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/external-secrets/3.0.0/externalsecret_v1.json
+# Every entry in this Secret is a valid key
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: blocky-api-key
+spec:
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword-connect
+  data:
+    - secretKey: home
+      remoteRef:
+        key: raphael-blocky-ui
+        property: api-key

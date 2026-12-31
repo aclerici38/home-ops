@@ -2,6 +2,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/0xERR0R/blocky/refs/tags/v0.39.0/docs/config.schema.json
 ports:
   dns: 1053
+  http: 4000
 log:
   level: error
 # Defaults to logging every query to stdout
@@ -24,6 +25,9 @@ caching:
   maxTime: 24h
   cacheTimeNegative: 1m
   prefetching: true
+
+statistics:
+  enable: true
 
 customDNS:
   mapping:
