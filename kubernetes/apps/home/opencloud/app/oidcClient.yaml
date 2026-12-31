@@ -18,7 +18,7 @@ spec:
     - https://cloud.clerici.tech/oidc-silent-redirect.html
   backchannelLogoutUrl: https://cloud.clerici.tech/backchannel_logout
   allowedUserGroups:
-    - name: all
+    - name: fam
       namespace: pocket-id-operator
 ---
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.3.0/pocketidoidcclient_v1alpha1.json
@@ -40,7 +40,7 @@ spec:
     - oc://ios.opencloud.eu
   backchannelLogoutUrl: https://cloud.clerici.tech/backchannel_logout
   allowedUserGroups:
-    - name: all
+    - name: fam
       namespace: pocket-id-operator
 ---
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.3.0/pocketidoidcclient_v1alpha1.json
@@ -61,5 +61,5 @@ spec:
     - http://localhost
   backchannelLogoutUrl: https://cloud.clerici.tech/backchannel_logout
   allowedUserGroups:
-    - name: all
+    - name: fam
       namespace: pocket-id-operator

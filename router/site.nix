@@ -113,7 +113,7 @@ let
     vlan
     // {
       inherit name;
-      iface = if vlan.id == 0 then "trunk" else "v${id}";
+      iface = if vlan.id == 0 then "lan" else "v${id}";
       domain = "${name}.internal";
       v4 = rec {
         prefix = "10.0.${id}";

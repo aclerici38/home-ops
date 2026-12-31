@@ -1,6 +1,14 @@
 # Blocky serves clients. Dnsmasq does DHCP and home names, and answers only blocky.
-{ lib, pkgs-unstable, ... }:
+{ lib, pkgs, ... }:
 let
+  # Upstream's static release binary. Renovate bumps both values.
+  version = "v0.39.0";
+  sha256 = "0d749543d2f62945042122216f567f89b81edeb67859181c0567d87205e84d31";
+  blocky = pkgs.fetchurl {
+    url = "https://github.com/0xERR0R/blocky/releases/download/${version}/blocky_${version}_Linux_x86_64.tar.gz";
+    inherit sha256;
+  };
+
   site = import ./site.nix;
   inherit (site) cluster wireguard;
   vlans = lib.attrValues site.vlans;
@@ -61,7 +69,10 @@ in
 
   services.blocky = {
     enable = true;
-    package = pkgs-unstable.blocky;
+    package = pkgs.runCommand "blocky-${version}" { meta.mainProgram = "blocky"; } ''
+      mkdir -p $out/bin
+      tar -xzf ${blocky} -C $out/bin blocky
+    '';
     settings = {
       ports = {
         dns = [
@@ -133,6 +144,10 @@ in
         )
       );
 
+      # Subdomains go over WireGuard. Rewrites skip the base domain, which stays on towonel.
+      customDNS.rewrite."raphael.living" = "raphael";
+      customDNS.mapping.raphael = "192.168.71.193";
+
       # Firefox canary: NOERROR without A/AAAA keeps Firefox's default DoH off.
       customDNS.zone = ''
         $ORIGIN use-application-dns.net.
@@ -143,14 +158,10 @@ in
       conditional = {
         fallbackUpstream = false;
         mapping = {
-          # Private reverse zones stay local rather than going to Quad9.
+          # Device names. Blocky answers the other private reverse zones itself.
           internal = dnsmasq;
           "10.in-addr.arpa" = dnsmasq;
           "168.192.in-addr.arpa" = dnsmasq;
-          # Cluster pods and services; their v6 ranges sit inside the /48 below.
-          "16.172.in-addr.arpa" = dnsmasq;
-          "17.172.in-addr.arpa" = dnsmasq;
-          "8.4.7.1.d.f.3.d.6.f.d.f.ip6.arpa" = dnsmasq; # fdf6:d3fd:1748::/48
 
           "clerici.tech" = cluster.dns;
         };
@@ -170,9 +181,9 @@ in
         # Default 6h delays allowlist changes.
         blockTTL = "1m";
         denylists = {
-          security = [ "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.txt" ];
-          ads = [ "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/multi.txt" ];
-          ads-strict = [ "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.plus.txt" ];
+          security = [ "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/tif.txt" ];
+          ads = [ "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/multi.txt" ];
+          ads-strict = [ "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/pro.plus.txt" ];
         };
         allowlists.ads = [
           ''
@@ -195,7 +206,11 @@ in
   };
 
   # The query log (~30k lines/h) stays in RAM until Vector ships it (logging.nix).
-  systemd.services.blocky.serviceConfig.LogNamespace = "blocky";
+  systemd.services.blocky = {
+    # One-step restart, so DNS isn't down while the new system activates.
+    stopIfChanged = false;
+    serviceConfig.LogNamespace = "blocky";
+  };
   environment.etc."systemd/journald@blocky.conf".text = ''
     [Journal]
     Storage=volatile
@@ -204,37 +219,40 @@ in
 
   # The stock unit only sets PrivateTmp, ProtectSystem and ProtectHome.
   # Starts as root, then drops to the dnsmasq user keeping the NET_* caps.
-  systemd.services.dnsmasq.serviceConfig = {
-    CapabilityBoundingSet = [
-      "CAP_CHOWN"
-      "CAP_NET_ADMIN"
-      "CAP_NET_BIND_SERVICE"
-      "CAP_NET_RAW"
-      "CAP_SETGID"
-      "CAP_SETUID"
-    ];
-    DevicePolicy = "closed";
-    LockPersonality = true;
-    MemoryDenyWriteExecute = true;
-    NoNewPrivileges = true;
-    ProtectClock = true;
-    ProtectControlGroups = true;
-    ProtectHostname = true;
-    ProtectKernelLogs = true;
-    ProtectKernelModules = true;
-    ProtectKernelTunables = true;
-    RestrictAddressFamilies = [
-      "AF_UNIX"
-      "AF_INET"
-      "AF_INET6"
-      "AF_NETLINK"
-    ];
-    RestrictNamespaces = true;
-    RestrictRealtime = true;
-    RestrictSUIDSGID = true;
-    SystemCallArchitectures = "native";
-    SystemCallFilter = [ "@system-service" ];
-    SystemCallErrorNumber = "EPERM";
+  systemd.services.dnsmasq = {
+    stopIfChanged = false;
+    serviceConfig = {
+      CapabilityBoundingSet = [
+        "CAP_CHOWN"
+        "CAP_NET_ADMIN"
+        "CAP_NET_BIND_SERVICE"
+        "CAP_NET_RAW"
+        "CAP_SETGID"
+        "CAP_SETUID"
+      ];
+      DevicePolicy = "closed";
+      LockPersonality = true;
+      MemoryDenyWriteExecute = true;
+      NoNewPrivileges = true;
+      ProtectClock = true;
+      ProtectControlGroups = true;
+      ProtectHostname = true;
+      ProtectKernelLogs = true;
+      ProtectKernelModules = true;
+      ProtectKernelTunables = true;
+      RestrictAddressFamilies = [
+        "AF_UNIX"
+        "AF_INET"
+        "AF_INET6"
+        "AF_NETLINK"
+      ];
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      RestrictSUIDSGID = true;
+      SystemCallArchitectures = "native";
+      SystemCallFilter = [ "@system-service" ];
+      SystemCallErrorNumber = "EPERM";
+    };
   };
 
   services.dnsmasq = {

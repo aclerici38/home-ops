@@ -16,6 +16,7 @@ in
     ./omada.nix
     ./monitoring.nix
     ./logging.nix
+    ./serial.nix
     ./comin.nix
     ../nix-config/opkssh.nix
   ];

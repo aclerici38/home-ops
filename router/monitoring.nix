@@ -195,11 +195,25 @@ in
         CapabilityBoundingSet = lib.mkForce [ "" ];
         # The probes go out the WAN, so only these addresses get through.
         RestrictNetworkInterfaces = [
+          "lo" # smokeping-watchdog
           "wan"
           lab.iface
         ];
         IPAddressDeny = "any";
         IPAddressAllow = [ lab.v4.subnet ] ++ lib.concatMap (t: t.hosts) smokepingTargets.targets;
+      };
+      # WAN outages kill pingers too. Live ones send every second.
+      smokeping-watchdog = {
+        startAt = "*:0/5";
+        path = [ pkgs.curl ];
+        script = ''
+          sent() { curl -s http://${lab.v4.router}:9374/metrics | grep ^smokeping_requests_total | sort; }
+          before=$(sent)
+          sleep 5
+          if sent | comm -12 - <(echo "$before") | grep -q .; then
+            systemctl try-restart prometheus-smokeping-exporter
+          fi
+        '';
       };
     };
 }

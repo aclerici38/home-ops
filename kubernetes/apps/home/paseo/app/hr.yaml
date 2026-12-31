@@ -50,7 +50,7 @@ spec:
           tools:
             image: &image
               repository: ghcr.io/getpaseo/paseo
-              tag: 0.23.0@sha256:2e0109d7737182de0448798dadf241c03bbb78714a5dc90baf5d942a71bbc067
+              tag: 0.23.2@sha256:dc42c5f0c0ef0dc8a17a5d36ed781344b5a90f49e5c9c03321ce147fceec8c87
             # mise config from the configmap (reloader rolls on change); sidecar locks from main
             command:
               - sh
@@ -194,6 +194,18 @@ spec:
           - toEntities:
               - world
     configMaps:
+      claude:
+        forceRename: paseo-claude
+        data:
+          managed-settings.json: |-
+            {
+              "managedMcpServers": {
+                "opencloud": {
+                  "type": "http",
+                  "url": "https://opencloud-mcp.clerici.tech/mcp"
+                }
+              }
+            }
       kubeconfig:
         forceRename: paseo-kubeconfig
         data:
@@ -239,10 +251,18 @@ spec:
                 readOnly: true
       mise:
         type: image
-        image: ghcr.io/jdx/mise:2026.12.21@sha256:8eef8038d0896623077a810dd6bfd9cf8056a7534f672d5569565f6ab3d3d9da
+        image: ghcr.io/jdx/mise:2026.12.22@sha256:e1f5580ab239e3eee23fddfcc3c0695c59e9de6a54607d73f9389d13fa73d455
         globalMounts:
           - path: /opt/mise/bin
             subPath: usr/local/bin
+      claude:
+        type: configMap
+        name: paseo-claude
+        advancedMounts:
+          paseo:
+            paseo:
+              - path: /etc/claude-code
+                readOnly: true
       kube:
         type: custom
         volumeSpec:

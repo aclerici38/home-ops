@@ -37,7 +37,7 @@ in
             lvl = parse_regex(msg, r'^\S+\s+(?P<l>ERROR|WARN)\s') ?? {}
             if lvl.l == "ERROR" { priority = 3 } else if lvl.l == "WARN" { priority = 4 }
           }
-          keep = ["blocky", "kernel", "chronyd", "comin", "dnsmasq", "frr", "nftables", "sshd", "systemd-networkd", "vector"]
+          keep = ["blocky", "kernel", "chronyd", "comin", "dnsmasq", "frr", "nftables", "socat-printer", "socat-thread", "sshd", "systemd-networkd", "vector"]
           if priority > 3 && !includes(keep, service) { abort }
 
           entry = {}

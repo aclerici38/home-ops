@@ -2,6 +2,7 @@
 let
   site = import ./site.nix;
   inherit (site) cluster;
+  inherit (site.vlans) lan;
   vlans = lib.attrValues site.vlans;
   tagged = lib.filter (v: v.id != 0) vlans;
 
@@ -73,9 +74,29 @@ in
       ManageForeignNextHops = false;
     };
 
-    netdevs = lib.listToAttrs (map vlanNetdev tagged);
+    netdevs = lib.listToAttrs (map vlanNetdev tagged) // {
+      # Not VLAN-aware: every trunk port carries every VLAN.
+      "10-lan" = {
+        netdevConfig = {
+          Kind = "bridge";
+          Name = lan.iface;
+          # The trunk port's, so the gateway's MAC and link-local address stay put.
+          MACAddress = "60:be:b4:1f:c3:9f";
+        };
+        bridgeConfig = {
+          STP = false;
+          # Would mix up the VLANs' multicast groups.
+          MulticastSnooping = false;
+        };
+      };
+    };
 
     networks = lib.listToAttrs (map vlanNetwork vlans) // {
+      "20-trunks" = {
+        matchConfig.Name = "trunk*";
+        linkConfig.MTUBytes = toString lan.mtu;
+        networkConfig.Bridge = lan.iface;
+      };
       "20-wan" = {
         matchConfig.Name = "wan";
         networkConfig = {
@@ -83,6 +104,7 @@ in
           IPv6AcceptRA = true;
         };
         dhcpV4Config.UseDNS = false;
+        dhcpV4Config.UseHostname = false;
         dhcpV6Config = {
           UseDNS = false;
           WithoutRA = "solicit";

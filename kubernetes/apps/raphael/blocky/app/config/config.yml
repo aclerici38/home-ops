@@ -1,0 +1,70 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/0xERR0R/blocky/refs/tags/v0.39.0/docs/config.schema.json
+ports:
+  dns: 1053
+  http: 4000
+log:
+  level: error
+# /logs is in memory
+queryLog:
+  type: csv
+  target: /logs
+  logRetentionDays: 1
+# The router puts each device's address in the ECS option. It isn't sent upstream.
+ecs:
+  useAsClient: true
+clientLookup:
+  upstream: 192.168.71.1
+connectIPVersion: v4
+
+# IPs, so nothing has to be resolved first
+bootstrapDns: &upstreams
+  - https://1.1.1.1/dns-query
+  - https://9.9.9.10/dns-query
+upstreams:
+  init:
+    strategy: fast
+  groups:
+    default: *upstreams
+
+caching:
+  minTime: 15m
+  maxTime: 24h
+  cacheTimeNegative: 1m
+  prefetching: true
+
+statistics:
+  enable: true
+
+# No IPv6 here
+filtering:
+  queryTypes:
+    - AAAA
+
+customDNS:
+  mapping:
+    raphael.living: 192.168.71.193 # and every subdomain
+  # Keeps Firefox's default DoH off
+  zone: |
+    $ORIGIN use-application-dns.net.
+    @ 3600 TXT "blocky"
+
+blocking:
+  blockTTL: 1m
+  denylists:
+    # Blocky doesn't block subdomains with the adblock/ versions
+    ads:
+      - https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/multi.txt
+      - https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/tif.mini.txt
+  clientGroupsBlock:
+    default:
+      - ads
+  loading:
+    strategy: fast
+    # attempts * cooldown = refreshPeriod, so it never stops retrying
+    refreshPeriod: 4h
+    downloads:
+      timeout: 5m
+      attempts: 240
+      cooldown: 1m
+      cachePath: /cache

@@ -1,7 +1,11 @@
+{ lib, ... }:
 let
+  # Physical ports 1-4. The trunk ports are bridged as `lan` (network.nix), so a cable works in any of them.
   ports = {
-    wan.PermanentMACAddress = "60:be:b4:1f:c3:9d";
-    trunk.PermanentMACAddress = "60:be:b4:1f:c3:9f";
+    wan = "60:be:b4:1f:c3:9c";
+    trunk2 = "60:be:b4:1f:c3:9d";
+    trunk3 = "60:be:b4:1f:c3:9e";
+    trunk = "60:be:b4:1f:c3:9f";
   };
 in
 {
@@ -19,25 +23,18 @@ in
   # watchdog0 is intel_oc_wdt. Reboots the box if systemd hangs.
   systemd.settings.Manager.RuntimeWatchdogSec = "30s";
 
-  systemd.network.links = {
-    "10-wan" = {
-      matchConfig = ports.wan;
+  systemd.network.links = lib.mapAttrs' (
+    name: mac:
+    lib.nameValuePair "10-${name}" {
+      matchConfig.PermanentMACAddress = mac;
       linkConfig = {
-        Name = "wan";
+        Name = name;
         # igc defaults to 256; the wan queue overflowed (rx_fifo_errors) under bursts.
         RxBufferSize = 1024;
         TxBufferSize = 1024;
       };
-    };
-    "10-trunk" = {
-      matchConfig = ports.trunk;
-      linkConfig = {
-        Name = "trunk";
-        RxBufferSize = 1024;
-        TxBufferSize = 1024;
-      };
-    };
-  };
+    }
+  ) ports;
 
   disko.devices.disk.router = {
     type = "disk";

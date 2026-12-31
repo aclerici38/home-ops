@@ -35,6 +35,10 @@ pkgs.testers.runNixOSTest {
           vlan = 2;
           assignIP = false;
         };
+        trunk2 = {
+          vlan = 3;
+          assignIP = false;
+        };
       };
       # The stock unit also waits on dev-ttyS0.device, which never activates here.
       # The script retries ttyS0 itself.
@@ -65,6 +69,10 @@ pkgs.testers.runNixOSTest {
       };
       inside = {
         vlan = 2;
+        assignIP = false;
+      };
+      annex = {
+        vlan = 3;
         assignIP = false;
       };
     };
@@ -118,7 +126,7 @@ pkgs.testers.runNixOSTest {
         client.succeed("ip netns exec wan nc -dulk 123 >/tmp/ntp 2>&1 &")
         client.wait_until_succeeds("echo guest | ip netns exec guest nc -uw1 203.0.113.2 123; grep guest /tmp/ntp")
         # 48-byte NTPv4 client request. The VM has no upstream clock.
-        router.succeed("ip -6 addr add 2001:db8:1::1/64 dev trunk nodad")
+        router.succeed("ip -6 addr add 2001:db8:1::1/64 dev lan nodad")
         client.succeed("ip -6 addr add 2001:db8:1::2/64 dev inside nodad; ip -6 route add 2001:db8:2::2 via 2001:db8:1::1")
         for target in ["203.0.113.2", "2001:db8:2::2"]:
             client.succeed(f"printf '#%047d' 0 | nc -uw2 {target} 123 | wc -c | grep -x 48")
@@ -151,6 +159,13 @@ pkgs.testers.runNixOSTest {
         for ns in ["house", "guest"]:
             client.succeed(f"ip netns exec {ns} nc -zw2 ${site.cluster.syncthing} 22000")
         client.fail("ip netns exec iot nc -zw1 ${site.cluster.syncthing} 22000")
+
+    with subtest("the trunk ports switch VLANs between each other"):
+        router.succeed("cat /sys/class/net/{lan,trunk,trunk2,v30}/mtu | sort -u | grep -x 9000")
+        client.succeed("ip netns add annex; ip link set annex netns annex; ip -n annex link set annex up")
+        client.succeed("ip -n annex link add link annex name a20 type vlan id 20; ip -n annex link set a20 up; ip -n annex addr add 10.0.20.10/24 dev a20")
+        client.wait_until_succeeds("ip netns exec annex ping -c1 -W2 10.0.20.1")
+        client.succeed("ip netns exec annex ping -c1 -W2 10.0.20.9")
 
     with subtest("Kubernetes and Talos require trust"):
         for port in [6443, 50000, 50001]:
@@ -231,5 +246,9 @@ pkgs.testers.runNixOSTest {
         router.wait_until_succeeds(f"{list_passed} | grep -x 'udp . 68'", timeout=30)
         passed = router.succeed(list_passed).splitlines()
         assert passed == ["udp . 68"], f"reachable from WAN: {passed}"
+
+    with subtest("dead smokeping pingers are restarted"):
+        router.succeed("ip route add default via 203.0.113.2 dev wan; ip -6 route add default dev wan")
+        router.wait_until_succeeds("systemctl start smokeping-watchdog; curl -s http://10.0.30.1:9374/metrics | grep 'requests_total.*1.1.1.1' | grep -v ' 0$'", timeout=120)
   '';
 }

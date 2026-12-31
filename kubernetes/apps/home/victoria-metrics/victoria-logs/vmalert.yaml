@@ -35,10 +35,12 @@ spec:
     - name: thread
       type: vlogs
       rules:
+        # A removed device never logs "online", so its removal line clears it.
         - alert: MatterDeviceOffline
           expr: >-
-            _time:7d kubernetes.pod_namespace:=matter-server ClientNode ~"is (offline|online)$"
-            | extract "@1:<node> is <state>"
+            _time:7d kubernetes.pod_namespace:=matter-server
+            ~"(ClientNode .* is (offline|online)|Peer Removing @1:[0-9a-f]+)$"
+            | extract_regexp "@1:(?P<node>[0-9a-f]+)( is (?P<state>offline|online))?$"
             | sort by (_time desc) partition by (node) limit 1
             | filter state:=offline | stats by (node) count() n
           for: 10m
@@ -72,16 +74,16 @@ spec:
           labels: {severity: critical}
           annotations:
             description: The Thread mesh is split
-        # Each border router should hear the other two over the LAN.
+        # Each border router should hear the other three over the LAN.
         - alert: ThreadBorderRouterLinkDown
           expr: >-
             _time:10m kubernetes.pod_namespace:=otbr "radio:trel"
             | extract_regexp "from:(?P<peer>[0-9a-f]{16})," | filter peer:*
-            | stats count_uniq(kubernetes.pod_name, peer) n | filter n:<6
+            | stats count_uniq(kubernetes.pod_name, peer) n | filter n:<12
           for: 10m
           labels: {severity: critical}
           annotations:
-            description: "{{ $value }} of 6 border router links are up"
+            description: "{{ $value }} of 12 border router links are up"
         - alert: ThreadRadioResetting
           expr: >-
             _time:6h kubernetes.pod_namespace:=otbr "RCP failure detected"
