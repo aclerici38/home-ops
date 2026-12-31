@@ -92,6 +92,12 @@ spec:
             toPorts:
               - ports:
                   - {port: "4000", protocol: TCP}
+          # raphael, through the router's WireGuard tunnel
+          - toCIDR:
+              - 192.168.71.193/32
+            toPorts:
+              - ports:
+                  - {port: "443", protocol: TCP}
           # Query log, shipped by the router's Vector
           - toEndpoints:
               - matchLabels:
@@ -111,6 +117,11 @@ spec:
                 url: http://${NODE_GATEWAY}:4000
                 logs:
                   source: victoria-logs
+              raphael:
+                name: Raphael
+                url: https://blocky-api.raphael.living
+                headers:
+                  X-API-Key: file:/secrets/api-key
             logSources:
               victoria-logs:
                 type: console
@@ -123,3 +134,8 @@ spec:
         globalMounts:
           - path: /config/blocky-ui.yaml
             subPath: blocky-ui.yaml
+      raphael-api-key:
+        type: secret
+        name: raphael-blocky-api-key
+        globalMounts:
+          - path: /secrets
