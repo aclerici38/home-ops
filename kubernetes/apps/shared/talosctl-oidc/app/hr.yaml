@@ -1,0 +1,154 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json?values=app-template/5.5.2
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: talosctl-oidc
+spec:
+  interval: 1h
+  maxHistory: 1
+  chart:
+    kind: OCIRepository
+    spec:
+      interval: 5m
+      ref:
+        tag: 5.5.2
+        digest: sha256:81aab42275a1cbb1f627d1eda582c76a9f156437868876db83bef20b6d857c70
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: ^https://token\.actions\.githubusercontent\.com$
+            subject: ^https://github\.com/bjw-s-labs/helm-charts.*$
+  install:
+    timeout: 2m
+    remediation:
+      retries: 1
+  upgrade:
+    timeout: 2m
+    remediation:
+      retries: 1
+  values:
+    controllers:
+      talosctl-oidc:
+        strategy: RollingUpdate
+        pod:
+          hostUsers: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile: {type: RuntimeDefault}
+        containers:
+          talosctl-oidc:
+            image:
+              repository: ghcr.io/qjoly/talosctl-oidc-server
+              tag: 0.2.0@sha256:c610148f1d93f1f014dbfbb2e8b0c0a5fc5025ba2c392aa0870c9a9280206f4d
+            env:
+              TALOSCTL_OIDC_CONFIG: /config/config.yaml
+            probes:
+              liveness: &probe
+                enabled: true
+                type: HTTPS
+                path: /healthz
+              readiness: *probe
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    service:
+      talosctl-oidc:
+        controller: talosctl-oidc
+        ports:
+          http:
+            port: 8443
+            protocol: HTTPS
+    route:
+      talosctl-oidc:
+        hostnames:
+          - talos.${EXTERNAL_DOMAIN}
+        parentRefs:
+          - name: ${TRUSTED_GATEWAY:=trusted}
+            namespace: envoy-gateway
+            sectionName: https
+        # Not the admin page, cloud's gateway is public
+        rules:
+          - matches:
+              - method: POST
+                path:
+                  type: Exact
+                  value: /exchange
+            backendRefs:
+              - identifier: talosctl-oidc
+                port: 8443
+    networkpolicies:
+      talosctl-oidc:
+        type: cilium
+        controller: talosctl-oidc
+        ingress:
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: envoy-gateway
+                  gateway.envoyproxy.io/owning-gateway-name: ${TRUSTED_GATEWAY:=trusted}
+            toPorts:
+              - ports:
+                  - {port: "8443", protocol: TCP}
+        egress:
+          # apid via the talos.default Service
+          - toEntities:
+              - host
+              - remote-node
+            toPorts:
+              - ports:
+                  - {port: "50000", protocol: TCP}
+    configMaps:
+      config:
+        data:
+          # https://github.com/qjoly/talosctl-oidc/blob/main/example_config.yaml
+          config.yaml: |-
+            issuer_url: https://id.clerici.tech
+            client_id: talosctl-${CLUSTER_NAME}
+            talos_config: /var/run/secrets/talos.dev/config
+            # Only for the server, talos:login writes its own
+            endpoints:
+              - talos.default
+            tls_cert: /tls/tls.crt
+            tls_key: /tls/tls.key
+            cert_ttl: 12h
+            # No default roles, so anyone else gets nothing
+            rbac:
+              rules:
+                - claim: groups
+                  value: admin
+                  roles:
+                    - os:admin
+    persistence:
+      config:
+        type: configMap
+        identifier: config
+        globalMounts:
+          - path: /config
+            readOnly: true
+      talosconfig:
+        type: secret
+        name: talosctl-oidc
+        defaultMode: 0440
+        globalMounts:
+          - path: /var/run/secrets/talos.dev
+            readOnly: true
+      tls:
+        type: secret
+        name: talosctl-oidc-tls
+        defaultMode: 0440
+        globalMounts:
+          - path: /tls
+            readOnly: true

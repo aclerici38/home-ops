@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+#MISE description="Log in to a Talos cluster with Pocket ID for 12 hours"
+#MISE dir="talos"
+#USAGE arg "<cluster>" help="which Talos cluster" {
+#USAGE   choices "home" "cloud"
+#USAGE }
+set -euo pipefail
+# shellcheck source=mise-tasks/lib/talos.sh
+source ../mise-tasks/lib/talos.sh
+load_cluster "$usage_cluster"
+
+# A fresh file, because the client won't replace a login that is still valid.
+# On success it replaces the talosconfig, including any admin login from talos:gen.
+new="$(mktemp "$TALOSCONFIG.XXXXXX")"
+trap 'rm -f "$new"' EXIT
+talosctl-oidc login --provider https://id.clerici.tech --client-id "talosctl-$CLUSTER_NAME" \
+  --scopes openid,email,groups --server "https://talos.$EXTERNAL_DOMAIN" \
+  --context-name "$CLUSTER_NAME" --talosconfig "$new"
+TALOSCONFIG="$new" set_endpoints
+mv "$new" "$TALOSCONFIG"

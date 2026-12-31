@@ -17,7 +17,7 @@ load_cluster() {
 
 require_talosconfig() {
   [[ -f "$TALOSCONFIG" ]] && return
-  echo "ERROR: $TALOSCONFIG missing. Run 'mise run talos:gen $usage_cluster' first." >&2
+  echo "ERROR: $TALOSCONFIG missing. Run 'mise run talos:gen $usage_cluster' (or talos:login) first." >&2
   return 1
 }
 
@@ -28,6 +28,11 @@ nodes() {
 node_ip() {
   local var="${1^^}_IP"
   echo "${!var:?}"
+}
+
+# Points the current talosconfig at the cluster's control planes
+set_endpoints() {
+  for node in $(basename -s .yaml nodes/controlplane/*.yaml); do node_ip "$node"; done | xargs talosctl config endpoint
 }
 
 installer_image() {

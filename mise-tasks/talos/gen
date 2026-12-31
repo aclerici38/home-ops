@@ -10,4 +10,4 @@ source ../mise-tasks/lib/talos.sh
 load_cluster "$usage_cluster"
 
 gen_config --output-types talosconfig --output "$TALOSCONFIG" --force
-for node in $(basename -s .yaml nodes/controlplane/*.yaml); do node_ip "$node"; done | xargs talosctl config endpoint
+set_endpoints
