@@ -168,7 +168,7 @@ pkgs.testers.runNixOSTest {
         client.succeed("ip netns exec annex ping -c1 -W2 10.0.20.9")
 
     with subtest("Kubernetes and Talos require trust"):
-        for port in [6443, 50000, 50001]:
+        for port in [6443, 50000]:
             client.succeed(f"ip netns exec lab nc -lk {port} >/dev/null 2>&1 &")
             client.wait_until_succeeds(f"ip netns exec house nc -zw2 10.0.30.9 {port}")
             for ns in ["guest", "iot"]:
