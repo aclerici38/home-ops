@@ -1123,7 +1123,7 @@ spec:
                 "type": "prometheus",
                 "uid": "$${datasource}"
               },
-              "expr": "rate(node_network_receive_drop_total{job=\"router\", device=~\"wan|trunk.*\"}[$__rate_interval])",
+              "expr": "rate(node_network_receive_drop_total{job=\"router\", device=~\"wan|trunk.*|lan\"}[$__rate_interval])",
               "legendFormat": "{{device}} rx drops"
             },
             {

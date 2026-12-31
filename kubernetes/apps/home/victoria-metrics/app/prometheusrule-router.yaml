@@ -248,6 +248,15 @@ spec:
               The router's {{ $labels.device }} port has no carrier
           labels:
             severity: critical
+        # Catches drops too short for RouterLinkDown. Each is 2 changes, as is a boot.
+        - alert: RouterLinkFlapping
+          expr: |-
+            increase(node_network_carrier_changes_total{job="router", device=~"wan|trunk.*"}[1d]) > 5
+          annotations:
+            summary: >-
+              The router's {{ $labels.device }} link changed state {{ $value | humanize }} times in a day
+          labels:
+            severity: warning
         # Negotiated speeds as of 2026-12: wan 2.5G, trunk 1G (the switch ports).
         - alert: RouterLinkSpeedDegraded
           expr: |-

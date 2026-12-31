@@ -246,5 +246,9 @@ pkgs.testers.runNixOSTest {
         router.wait_until_succeeds(f"{list_passed} | grep -x 'udp . 68'", timeout=30)
         passed = router.succeed(list_passed).splitlines()
         assert passed == ["udp . 68"], f"reachable from WAN: {passed}"
+
+    with subtest("dead smokeping pingers are restarted"):
+        router.succeed("ip route add default via 203.0.113.2 dev wan; ip -6 route add default dev wan")
+        router.wait_until_succeeds("systemctl start smokeping-watchdog; curl -s http://10.0.30.1:9374/metrics | grep 'requests_total.*1.1.1.1' | grep -v ' 0$'", timeout=120)
   '';
 }
