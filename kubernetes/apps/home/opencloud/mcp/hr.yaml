@@ -1,0 +1,122 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json?values=app-template/5.5.2
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: opencloud-mcp
+spec:
+  interval: 1h
+  maxHistory: 1
+  chart:
+    kind: OCIRepository
+    spec:
+      interval: 5m
+      ref:
+        tag: 5.5.2
+        digest: sha256:81aab42275a1cbb1f627d1eda582c76a9f156437868876db83bef20b6d857c70
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: ^https://token\.actions\.githubusercontent\.com$
+            subject: ^https://github\.com/bjw-s-labs/helm-charts.*$
+  install:
+    timeout: 2m
+    remediation:
+      retries: 1
+  upgrade:
+    timeout: 2m
+    remediation:
+      retries: 1
+  dependsOn:
+    - name: pocket-id-operator
+      namespace: pocket-id-operator
+  values:
+    controllers:
+      opencloud-mcp:
+        strategy: RollingUpdate
+        pod:
+          hostUsers: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: &uid 65532
+            runAsGroup: *uid
+            seccompProfile: {type: RuntimeDefault}
+        containers:
+          opencloud-mcp:
+            image:
+              repository: mirror.gcr.io/opencloudeu/opencloud-mcp
+              tag: "0.2@sha256:4036092d3dafd23478bb1e7c41d2e7f7dba9f524b4080310150caf951249b49d"
+            env:
+              # Both URLs must match their PocketIDAPI resource
+              OPENCLOUD_URL: https://cloud.clerici.tech
+              OPENCLOUD_MCP_RESOURCE: https://opencloud-mcp.clerici.tech/mcp
+              OPENCLOUD_MCP_LISTEN: ":8090"
+              OPENCLOUD_MCP_READ_ONLY: true
+              OPENCLOUD_MCP_OIDC_ISSUER:
+                secretKeyRef:
+                  name: opencloud-mcp-oidc-credentials
+                  key: issuer_url
+              OPENCLOUD_MCP_OIDC_CLIENT_ID:
+                secretKeyRef:
+                  name: opencloud-mcp-oidc-credentials
+                  key: client_id
+              OPENCLOUD_MCP_OIDC_CLIENT_SECRET:
+                secretKeyRef:
+                  name: opencloud-mcp-oidc-credentials
+                  key: client_secret
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    port: &port 8090
+                    # No health endpoint
+                    path: /.well-known/oauth-protected-resource
+              readiness: *probes
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+    service:
+      opencloud-mcp:
+        controller: opencloud-mcp
+        ports:
+          http:
+            port: *port
+    networkpolicies:
+      opencloud-mcp:
+        type: cilium
+        controller: opencloud-mcp
+        ingress:
+          # Route
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: envoy-gateway
+                  gateway.envoyproxy.io/owning-gateway-name: trusted
+            toPorts:
+              - ports:
+                  - {port: "8090", protocol: TCP}
+        egress:
+          # cloud.clerici.tech and id.clerici.tech via the external Gateway LB IP
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: envoy-gateway
+                  gateway.envoyproxy.io/owning-gateway-name: external
+            toPorts:
+              - ports:
+                  - {port: "10443", protocol: TCP}
+    route:
+      opencloud-mcp:
+        hostnames:
+          - opencloud-mcp.clerici.tech
+        parentRefs:
+          - name: trusted
+            namespace: envoy-gateway

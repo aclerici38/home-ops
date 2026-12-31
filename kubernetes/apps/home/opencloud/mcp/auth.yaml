@@ -1,0 +1,49 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.4.0/pocketidapi_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDAPI
+metadata:
+  name: opencloud-mcp
+spec:
+  name: OpenCloud MCP
+  resource: https://opencloud-mcp.clerici.tech/mcp
+  tokenExchange:
+    clientRef:
+      name: opencloud-mcp
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.4.0/pocketidapi_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDAPI
+metadata:
+  name: opencloud
+spec:
+  name: OpenCloud
+  # Must stay in opencloud's PROXY_OIDC_AUDIENCES
+  resource: https://cloud.clerici.tech
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.4.0/pocketidoidcclient_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: opencloud-mcp
+spec:
+  name: OpenCloud MCP
+  clientID: opencloud-mcp
+  deviceCodeEnabled: false
+  logo:
+    nameOverride: open-cloud
+  clientSecretRotation:
+    enabled: true
+    interval: 6h
+    window:
+      opens: "0 0 * * *"
+      closesAfter: 4h
+  clientSecretOverlap: 15m
+  # Also checked on the exchange, for the user the token belongs to
+  allowedUserGroups:
+    - name: admin
+      namespace: pocket-id-operator
+  apiAccess:
+    - apiRef:
+        name: opencloud
+      delegatedAccess: true
