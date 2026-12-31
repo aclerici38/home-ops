@@ -30,4 +30,23 @@
   document.body.append(player);
   player.video.controls = false;
   player.video.poster = "https://birdseye.clerici.tech/api/birdseye/latest.jpg";
+
+  // Frames arrive slower than their timestamps claim, and Chrome can stick when it
+  // runs dry: slow down to keep a buffer, and jump back to live if it falls behind
+  setInterval(() => {
+    const { buffered, currentTime } = player.video;
+    const lag = buffered.length && buffered.end(buffered.length - 1) - currentTime;
+    if (lag > 3) player.video.currentTime += lag - 1.5;
+    player.video.playbackRate = lag > 1.5 ? 1 : 0.5;
+  }, 1_000);
+</script>
+
+<script>
+  // The player misses failures that leave its socket open, so reload if playback stops
+  let last = 0;
+  setInterval(() => {
+    const time = document.querySelector("video")?.currentTime ?? 0;
+    if (!document.hidden && Math.abs(time - last) < 1) location.reload();
+    last = time;
+  }, 20_000);
 </script>
