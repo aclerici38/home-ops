@@ -36,3 +36,17 @@ pre-commit:
       glob: "**/*.{json,json5,md}"
       run: oxfmt --write {staged_files}
       stage_fixed: true
+
+# Locking needs network and gh auth, hence pre-push. Fails if it changed
+# anything, so the result gets committed.
+pre-push:
+  commands:
+    actions-lock:
+      glob: ".github/workflows/*.{yml,yaml,lock}"
+      run: |-
+        mise run actions-lock
+        if [ -n "$(git status --porcelain -- .github/workflows)" ]; then
+          git --no-pager diff --stat -- .github/workflows >&2
+          echo "✖ .github/workflows has uncommitted changes after 'mise run actions-lock'; commit them and push again." >&2
+          exit 1
+        fi

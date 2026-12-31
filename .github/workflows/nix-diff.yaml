@@ -45,7 +45,7 @@ jobs:
               - displayName: Router
                 attribute: nixosConfigurations.router.config.system.build.toplevel
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
@@ -59,12 +59,12 @@ jobs:
           changed=$(git diff --name-only HEAD^1 HEAD -- "$DIR/flake.lock")
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
-      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+      - uses: DeterminateSystems/nix-installer-action@v22
         if: steps.lock.outputs.changed
         with:
           determinate: false
 
-      - uses: natsukium/nix-diff-action@98f606826342376a063160500a3ebf8664d933e9 # v1.2.1
+      - uses: natsukium/nix-diff-action@v1.2.1
         if: steps.lock.outputs.changed
         with:
           mode: diff-only
@@ -83,7 +83,7 @@ jobs:
       actions: read
       pull-requests: write
     steps:
-      - uses: natsukium/nix-diff-action@98f606826342376a063160500a3ebf8664d933e9 # v1.2.1
+      - uses: natsukium/nix-diff-action@v1.2.1
         with:
           mode: comment-only
           comment-strategy: update

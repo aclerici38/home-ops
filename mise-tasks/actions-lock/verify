@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#MISE description="Fail if actions.lock is out of sync with the workflows or a locked commit no longer verifies upstream"
+set -euo pipefail
+
+# Like --fail-on-warning, except that ggshield's action runs its image by tag,
+# which only upstream can pin.
+status=0
+result="$(gh-actions-lock --verify --json=valid,findings)" || status=$?
+findings="$(jq -r '
+  .findings[]
+  | select(.severity == "error" or .severity == "warning")
+  | select((.category == "container-image" and ((.required_by // "") | startswith("gitguardian/ggshield/"))) | not)
+  | "\(.severity): \(.workflow // "actions.lock"): \(.detail)\n  \(.remediation // "")"
+' <<< "$result")"
+
+if [[ $status -ne 0 || -n "$findings" ]]; then
+  echo "$findings"
+  echo "ERROR: actions.lock failed verification"
+  exit 1
+fi
+echo "actions.lock is valid"
