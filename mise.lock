@@ -528,6 +528,29 @@ checksum_source = "mise-versions"
 url = "https://github.com/openpubkey/opkssh/releases/download/v0.21.0/opkssh-osx-arm64"
 url_api = "https://api.github.com/repos/openpubkey/opkssh/releases/assets/925468336"
 
+[[tools."github:qjoly/talosctl-oidc"]]
+version = "0.2.0"
+backend = "github:qjoly/talosctl-oidc"
+specifiers = ["v0.2.0"]
+
+[tools."github:qjoly/talosctl-oidc"."platforms.linux-arm64"]
+checksum = "sha256:b7149a2d0ce6646979317a52743521df7a4a07f5bf49c19f95e09f39e82bd8a5"
+url = "https://github.com/qjoly/talosctl-oidc/releases/download/v0.2.0/talosctl-oidc-linux-arm64"
+url_api = "https://api.github.com/repos/qjoly/talosctl-oidc/releases/assets/977333163"
+provenance = "github-attestations"
+
+[tools."github:qjoly/talosctl-oidc"."platforms.linux-x64"]
+checksum = "sha256:96176f4a2ca0e9752f719a1b661304fbc1d229173eed21f03e477c821b4d86a0"
+url = "https://github.com/qjoly/talosctl-oidc/releases/download/v0.2.0/talosctl-oidc-linux-amd64"
+url_api = "https://api.github.com/repos/qjoly/talosctl-oidc/releases/assets/977333162"
+provenance = "github-attestations"
+
+[tools."github:qjoly/talosctl-oidc"."platforms.macos-arm64"]
+checksum = "sha256:91ebc5bb9d161a17ae851e53b82f2ba38a7838068538fb2df27e90828d8f01ef"
+url = "https://github.com/qjoly/talosctl-oidc/releases/download/v0.2.0/talosctl-oidc-darwin-arm64"
+url_api = "https://api.github.com/repos/qjoly/talosctl-oidc/releases/assets/977333170"
+provenance = "github-attestations"
+
 [[tools.go]]
 version = "1.27.5"
 backend = "core:go"
