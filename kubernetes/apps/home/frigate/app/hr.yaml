@@ -55,8 +55,7 @@ spec:
             runAsUser: 1000
             runAsGroup: 1000
             fsGroup: 1000
-            # OnRootMismatch would skip the files root left in /config
-            fsGroupChangePolicy: Always
+            fsGroupChangePolicy: OnRootMismatch
             seccompProfile: {type: RuntimeDefault}
         initContainers:
           # Crashloops if multus interfaces are missing; the descheduler recreates the pod
