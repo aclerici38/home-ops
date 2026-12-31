@@ -237,21 +237,23 @@ spec:
 
     - name: router-interfaces.rules
       rules:
+        # Only ports used in the last week: a spare trunk port never has carrier.
         - alert: RouterLinkDown
           expr: |-
-            node_network_carrier{job="router", device=~"wan|trunk"} == 0
+            node_network_carrier{job="router", device=~"wan|trunk.*"} == 0
+              and max_over_time(node_network_carrier{job="router", device=~"wan|trunk.*"}[7d]) == 1
           for: 1m
           annotations:
             summary: >-
               The router's {{ $labels.device }} port has no carrier
           labels:
             severity: critical
-        # Negotiated speeds as of 2026-12: wan 2.5G, trunk 1G (the switch port).
+        # Negotiated speeds as of 2026-12: wan 2.5G, trunk 1G (the switch ports).
         - alert: RouterLinkSpeedDegraded
           expr: |-
             (
               node_network_speed_bytes{job="router", device="wan"} < 312500000
-              or node_network_speed_bytes{job="router", device="trunk"} < 125000000
+              or node_network_speed_bytes{job="router", device=~"trunk.*"} < 125000000
             )
             and on (device) node_network_carrier{job="router"} == 1
           for: 5m
@@ -263,8 +265,8 @@ spec:
             severity: warning
         - alert: RouterInterfaceErrors
           expr: |-
-            increase(node_network_receive_errs_total{job="router", device=~"wan|trunk"}[15m])
-              + increase(node_network_transmit_errs_total{job="router", device=~"wan|trunk"}[15m])
+            increase(node_network_receive_errs_total{job="router", device=~"wan|trunk.*"}[15m])
+              + increase(node_network_transmit_errs_total{job="router", device=~"wan|trunk.*"}[15m])
               > 10
           annotations:
             summary: >-

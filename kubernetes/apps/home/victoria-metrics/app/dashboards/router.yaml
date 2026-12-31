@@ -1000,7 +1000,7 @@ spec:
                 "type": "prometheus",
                 "uid": "$${datasource}"
               },
-              "expr": "rate(node_network_receive_bytes_total{job=\"router\", device=~\"trunk|wan|v[0-9]+|wg0\"}[$__rate_interval]) * 8",
+              "expr": "rate(node_network_receive_bytes_total{job=\"router\", device=~\"trunk.*|wan|v[0-9]+|wg0\"}[$__rate_interval]) * 8",
               "legendFormat": "{{device}}"
             }
           ],
@@ -1053,7 +1053,7 @@ spec:
                 "type": "prometheus",
                 "uid": "$${datasource}"
               },
-              "expr": "rate(node_network_transmit_bytes_total{job=\"router\", device=~\"trunk|wan|v[0-9]+|wg0\"}[$__rate_interval]) * 8",
+              "expr": "rate(node_network_transmit_bytes_total{job=\"router\", device=~\"trunk.*|wan|v[0-9]+|wg0\"}[$__rate_interval]) * 8",
               "legendFormat": "{{device}}"
             }
           ],
@@ -1093,7 +1093,7 @@ spec:
         {
           "id": 20,
           "type": "timeseries",
-          "title": "Errors and drops (wan, trunk)",
+          "title": "Errors and drops (wan, trunks)",
           "datasource": {
             "type": "prometheus",
             "uid": "$${datasource}"
@@ -1105,7 +1105,7 @@ spec:
                 "type": "prometheus",
                 "uid": "$${datasource}"
               },
-              "expr": "rate(node_network_receive_errs_total{job=\"router\", device=~\"wan|trunk\"}[$__rate_interval])",
+              "expr": "rate(node_network_receive_errs_total{job=\"router\", device=~\"wan|trunk.*\"}[$__rate_interval])",
               "legendFormat": "{{device}} rx errors"
             },
             {
@@ -1114,7 +1114,7 @@ spec:
                 "type": "prometheus",
                 "uid": "$${datasource}"
               },
-              "expr": "rate(node_network_transmit_errs_total{job=\"router\", device=~\"wan|trunk\"}[$__rate_interval])",
+              "expr": "rate(node_network_transmit_errs_total{job=\"router\", device=~\"wan|trunk.*\"}[$__rate_interval])",
               "legendFormat": "{{device}} tx errors"
             },
             {
@@ -1123,7 +1123,7 @@ spec:
                 "type": "prometheus",
                 "uid": "$${datasource}"
               },
-              "expr": "rate(node_network_receive_drop_total{job=\"router\", device=~\"wan|trunk\"}[$__rate_interval])",
+              "expr": "rate(node_network_receive_drop_total{job=\"router\", device=~\"wan|trunk.*\"}[$__rate_interval])",
               "legendFormat": "{{device}} rx drops"
             },
             {
@@ -1193,7 +1193,7 @@ spec:
                 "type": "prometheus",
                 "uid": "$${datasource}"
               },
-              "expr": "node_network_speed_bytes{job=\"router\", device=~\"wan|trunk\"} * 8",
+              "expr": "(node_network_speed_bytes{job=\"router\", device=~\"wan|trunk.*\"} > 0) * 8",
               "legendFormat": "{{device}}",
               "instant": true,
               "range": false
@@ -1229,7 +1229,7 @@ spec:
             "graphMode": "none",
             "textMode": "auto"
           },
-          "description": "As of 2026-12: wan 2.5 Gb/s, trunk 1 Gb/s.",
+          "description": "As of 2026-12: wan 2.5 Gb/s, trunks 1 Gb/s.",
           "gridPos": {
             "h": 7,
             "w": 6,
@@ -1252,7 +1252,7 @@ spec:
                 "type": "prometheus",
                 "uid": "$${datasource}"
               },
-              "expr": "node_network_carrier{job=\"router\", device=~\"wan|trunk\"}",
+              "expr": "node_network_carrier{job=\"router\", device=~\"wan|trunk.*\"}",
               "legendFormat": "{{device}}",
               "instant": true,
               "range": false
