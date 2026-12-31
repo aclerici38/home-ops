@@ -37,12 +37,6 @@ customDNS:
     $ORIGIN use-application-dns.net.
     @ 3600 TXT "blocky"
 
-conditional:
-  fallbackUpstream: false
-  mapping:
-    lan: 192.168.71.1
-    71.168.192.in-addr.arpa: 192.168.71.1
-
 blocking:
   blockTTL: 1m
   denylists:
