@@ -144,6 +144,10 @@ in
         )
       );
 
+      # Subdomains go over WireGuard. Rewrites skip the base domain, which stays on towonel.
+      customDNS.rewrite."raphael.living" = "raphael";
+      customDNS.mapping.raphael = "192.168.71.193";
+
       # Firefox canary: NOERROR without A/AAAA keeps Firefox's default DoH off.
       customDNS.zone = ''
         $ORIGIN use-application-dns.net.
