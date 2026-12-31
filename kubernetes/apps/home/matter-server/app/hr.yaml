@@ -37,14 +37,6 @@ spec:
           nodeSelector:
             network.dormammu/multus: "true"
           securityContext:
-            sysctls:
-              # accept RA route-info (Thread OMR prefix) on every multus interface
-              - name: net.ipv6.conf.iot.accept_ra_rt_info_max_plen
-                value: "64"
-              - name: net.ipv6.conf.cottage.accept_ra_rt_info_max_plen
-                value: "64"
-              - name: net.ipv6.conf.house.accept_ra_rt_info_max_plen
-                value: "64"
             runAsUser: 1000
             runAsGroup: 1000
             fsGroup: 1000
@@ -55,8 +47,8 @@ spec:
           labels:
             dormammu.internal/multus: "true"
           annotations:
-            # iot = wifi matter devices; cottage/house = trusted VLANs
-            # (Thread OMR routes + operational mDNS from the OTBR backbones)
+            # iot = wifi matter devices + Thread (OMR routes and mDNS from the OTBR
+            # backbones); cottage/house = trusted VLANs
             k8s.v1.cni.cncf.io/networks: |
               [
                 {
