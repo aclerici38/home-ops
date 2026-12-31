@@ -15,9 +15,10 @@ let
   };
 in
 {
+  # Not b460800/b115200: with NixOS's glibc they set the speed to 0.
   systemd.services = {
-    socat-thread = serial "7638" "usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_d4f0088f4c1fef119b9450d0639e525b-if00-port0,rawer,b460800";
+    socat-thread = serial "7638" "usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_d4f0088f4c1fef119b9450d0639e525b-if00-port0,rawer,ispeed=460800,ospeed=460800";
     # hupcl drops DTR on disconnect like a native close
-    socat-printer = serial "7639" "usb-1a86_USB_Serial-if00-port0,rawer,b115200,clocal=1,hupcl=1";
+    socat-printer = serial "7639" "usb-1a86_USB_Serial-if00-port0,rawer,ispeed=115200,ospeed=115200,clocal=1,hupcl=1";
   };
 }
