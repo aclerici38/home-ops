@@ -106,8 +106,6 @@ in
         dhcpV4Config.UseDNS = false;
         dhcpV4Config.UseHostname = false;
         dhcpV6Config = {
-          # The ISP ties the /60 to this ID, which otherwise changes with the WAN port.
-          IAID = 1575119893;
           UseDNS = false;
           WithoutRA = "solicit";
           PrefixDelegationHint = "::/60";
