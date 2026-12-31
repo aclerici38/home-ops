@@ -202,7 +202,11 @@ in
   };
 
   # The query log (~30k lines/h) stays in RAM until Vector ships it (logging.nix).
-  systemd.services.blocky.serviceConfig.LogNamespace = "blocky";
+  systemd.services.blocky = {
+    # One-step restart, so DNS isn't down while the new system activates.
+    stopIfChanged = false;
+    serviceConfig.LogNamespace = "blocky";
+  };
   environment.etc."systemd/journald@blocky.conf".text = ''
     [Journal]
     Storage=volatile
