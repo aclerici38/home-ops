@@ -1,0 +1,13 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.38.0-standalone-strict/configmap-v1.json
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+data:
+  # The default picks a random server, but only the router (first) knows .lan
+  forward.override: |-
+    forward . /etc/resolv.conf {
+        policy sequential
+        failover SERVFAIL REFUSED
+    }
