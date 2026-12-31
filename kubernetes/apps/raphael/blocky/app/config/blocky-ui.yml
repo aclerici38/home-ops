@@ -1,0 +1,15 @@
+---
+# https://github.com/GabeDuarteM/blocky-ui/blob/main/blocky-ui.example.yml
+servers:
+  raphael:
+    name: Raphael
+    url: http://localhost:4000
+    logs:
+      source: csv
+logSources:
+  csv:
+    type: csv
+    target: /logs
+auth:
+  password: file:/secrets/password
+  secret: file:/secrets/secret

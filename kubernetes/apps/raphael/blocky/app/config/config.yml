@@ -5,9 +5,14 @@ ports:
   http: 4000
 log:
   level: error
-# Defaults to logging every query to stdout
+# /logs is in memory
 queryLog:
-  type: none
+  type: csv
+  target: /logs
+  logRetentionDays: 1
+# The router puts each device's address in the ECS option. It isn't sent upstream.
+ecs:
+  useAsClient: true
 connectIPVersion: v4
 
 # IPs, so nothing has to be resolved first

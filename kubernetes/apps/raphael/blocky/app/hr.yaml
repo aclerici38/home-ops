@@ -56,10 +56,22 @@ spec:
                 memory: 64Mi
               limits:
                 memory: 256Mi
-            securityContext:
+            securityContext: &securityContext
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
               capabilities: {drop: ["ALL"]}
+          # Here to read the query log. No probes, so a slow UI can't take DNS down.
+          ui:
+            image:
+              repository: ghcr.io/gabeduartem/blocky-ui
+              tag: 2.4.0@sha256:8d8a2f944d6fef27bf9accc2b5565df6bd5fc470ea3d3a2117c3e86433ba9596
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 256Mi
+            securityContext: *securityContext
     service:
       blocky:
         controller: blocky
@@ -77,14 +89,55 @@ spec:
         ports:
           http:
             port: 4000
+      web:
+        controller: blocky
+        ports:
+          http:
+            port: 3000
+    route:
+      blocky:
+        hostnames:
+          - blocky.raphael.living
+        parentRefs:
+          - name: internal
+            namespace: envoy-gateway
+        rules:
+          - backendRefs:
+              - identifier: web
+                port: http
     persistence:
       config:
         type: configMap
         name: blocky-config
-        globalMounts:
-          - path: /app/config.yml
-            subPath: config.yml
+        advancedMounts:
+          blocky:
+            blocky:
+              - path: /app/config.yml
+                subPath: config.yml
+            ui:
+              - path: /config/blocky-ui.yml
+                subPath: blocky-ui.yml
       cache:
         existingClaim: blocky-cache
-        globalMounts:
-          - path: /cache
+        advancedMounts:
+          blocky:
+            blocky:
+              - path: /cache
+      logs:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 64Mi
+        advancedMounts:
+          blocky:
+            blocky:
+              - path: /logs
+            ui:
+              - path: /logs
+                readOnly: true
+      secrets:
+        type: secret
+        name: blocky-ui
+        advancedMounts:
+          blocky:
+            ui:
+              - path: /secrets
