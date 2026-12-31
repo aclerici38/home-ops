@@ -32,38 +32,34 @@ spec:
             - name: gpu
               resourceClaimTemplateName: frigate-gpu
           securityContext:
-            runAsNonRoot: false
-            runAsUser: 0
-            runAsGroup: 0
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
             fsGroupChangePolicy: OnRootMismatch
-            seccompProfile: {type: Unconfined}
+            seccompProfile: {type: RuntimeDefault}
         containers:
           frigate:
             image:
               repository: ghcr.io/blakeblackshear/frigate
-              tag: 0.18.4@sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b
+              tag: 0.19.0-beta1@sha256:8d20dd4a30e574dd2c55f3d9a1812eb2b502a0a89e1aa013884d7100ae9e1f33
             env:
               HF_HOME: /tmp
-              S6_READ_ONLY_ROOT: 1
             envFrom:
               - secretRef:
                   name: frigate
+            probes:
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+                type: HTTP
+                path: /api/version
+                port: 5000
             securityContext:
               allowPrivilegeEscalation: false
-              # Frigate does in-place nginx config editing, so no true readonly root fs
-              readOnlyRootFilesystem: false
-              capabilities:
-                drop:
-                  - ALL
-                add:
-                  # S6
-                  - CHOWN
-                  - SETUID
-                  - SETGID
-                  - FOWNER
-                  - DAC_OVERRIDE
-                  # Loggers run as nobody; without it s6 can't stop them and hangs until SIGKILL
-                  - KILL
+              readOnlyRootFilesystem: true
+              capabilities: {drop: [ALL]}
             resources:
               requests:
                 cpu: 1000m
@@ -103,7 +99,5 @@ spec:
             subPath: tmp
           - path: /dev/shm
             subPath: shm
-          - path: /etc/letsencrypt
-            subPath: letsencrypt
   dependsOn:
     - name: frigate-resources

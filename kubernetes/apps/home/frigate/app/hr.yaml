@@ -25,9 +25,7 @@ spec:
     remediation:
       retries: 1
   upgrade:
-    timeout: 2m
-    remediation:
-      retries: 1
+    timeout: 5m
   values:
     controllers:
       frigate:
@@ -53,11 +51,13 @@ spec:
             - name: gpu
               resourceClaimTemplateName: frigate-gpu
           securityContext:
-            runAsNonRoot: false
-            runAsUser: 0
-            runAsGroup: 0
-            fsGroupChangePolicy: OnRootMismatch
-            seccompProfile: {type: Unconfined}
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            # OnRootMismatch would skip the files root left in /config
+            fsGroupChangePolicy: Always
+            seccompProfile: {type: RuntimeDefault}
         initContainers:
           # Crashloops if multus interfaces are missing; the descheduler recreates the pod
           multus-guard:
@@ -92,11 +92,10 @@ spec:
           frigate:
             image:
               repository: ghcr.io/blakeblackshear/frigate
-              tag: 0.18.4@sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b
+              tag: 0.19.0-beta1@sha256:8d20dd4a30e574dd2c55f3d9a1812eb2b502a0a89e1aa013884d7100ae9e1f33
             env:
               HF_HOME: /tmp
               # FRIGATE_MEMRAY_MODULES: frigate.detector:openvino
-              S6_READ_ONLY_ROOT: 1
               # Substituted into mqtt: in config.yaml on the PVC
               FRIGATE_MQTT_HOST:
                 secretKeyRef:
@@ -113,22 +112,18 @@ spec:
             envFrom:
               - secretRef:
                   name: frigate
+            probes:
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+                type: HTTP
+                path: /api/version
+                port: 5000
             securityContext:
               allowPrivilegeEscalation: false
-              # Frigate does in-place nginx config editing, so no true readonly root fs
-              readOnlyRootFilesystem: false
-              capabilities:
-                drop:
-                  - ALL
-                add:
-                  # S6
-                  - CHOWN
-                  - SETUID
-                  - SETGID
-                  - FOWNER
-                  - DAC_OVERRIDE
-                  # Loggers run as nobody; without it s6 can't stop them and hangs until SIGKILL
-                  - KILL
+              readOnlyRootFilesystem: true
+              capabilities: {drop: [ALL]}
             resources:
               requests:
                 cpu: 2000m
@@ -256,38 +251,6 @@ spec:
             toPorts:
               - ports:
                   - {port: "443", protocol: TCP}
-    configMaps:
-      # temp until v0.19
-      # https://github.com/blakeblackshear/frigate/pull/24573 https://github.com/blakeblackshear/frigate/pull/24010
-      paho-select-fix:
-        data:
-          paho_select_fix.py: |
-            import selectors
-            import types
-
-            def _select(rlist, wlist, xlist, timeout=None):
-                events = {}
-                for obj in rlist:
-                    events[obj] = events.get(obj, 0) | selectors.EVENT_READ
-                for obj in wlist:
-                    events[obj] = events.get(obj, 0) | selectors.EVENT_WRITE
-                with selectors.DefaultSelector() as sel:
-                    for obj, mask in events.items():
-                        sel.register(obj, mask)
-                    ready = sel.select(timeout)
-                r = [key.fileobj for key, mask in ready if mask & selectors.EVENT_READ]
-                w = [key.fileobj for key, mask in ready if mask & selectors.EVENT_WRITE]
-                return r, w, []
-
-            try:
-                import paho.mqtt.client as _paho_client
-            except ImportError:
-                pass
-            else:
-                _paho_client.select = types.SimpleNamespace(select=_select)
-          # site.py executes `import` lines in .pth files at interpreter startup
-          paho-select-fix.pth: |
-            import paho_select_fix
     persistence:
       config:
         existingClaim: frigate
@@ -305,20 +268,8 @@ spec:
             subPath: tmp
           - path: /dev/shm
             subPath: shm
-          - path: /etc/letsencrypt
-            subPath: letsencrypt
             # memray dumps are huge
             # - path: /config/memray_reports
             #   subPath: memray
-      paho-select-fix:
-        type: configMap
-        identifier: paho-select-fix
-        globalMounts:
-          - path: /usr/local/lib/python3.11/dist-packages/paho_select_fix.py
-            subPath: paho_select_fix.py
-            readOnly: true
-          - path: /usr/local/lib/python3.11/dist-packages/paho-select-fix.pth
-            subPath: paho-select-fix.pth
-            readOnly: true
   dependsOn:
     - name: frigate-resources
