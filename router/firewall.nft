@@ -32,7 +32,7 @@ chain input {
   iifname $lan ip saddr $recovery_host tcp dport 22 counter accept
   iifname @trusted_ifaces ip saddr @admin4 tcp dport 22 counter accept
 
-  iifname $lab ip saddr @bgp_peers4 tcp dport { 179, $metrics_ports } counter accept
+  iifname $lab ip saddr @bgp_peers4 tcp dport { 179, 7638, 7639, $metrics_ports } counter accept
   iifname $lab ip6 saddr @bgp_peers6 tcp dport 179 counter accept
 
   # Device ports on the VLAN's own address. Firmware downloads share 8043 with the UI.
