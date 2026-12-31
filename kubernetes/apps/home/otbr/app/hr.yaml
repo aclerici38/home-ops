@@ -165,7 +165,7 @@ spec:
             <<: *container
             env:
               <<: *env
-              NETWORK_DEVICE: socat:7638
+              NETWORK_DEVICE: 10.0.30.1:7638
       yaard:
         pod:
           annotations:
@@ -268,9 +268,9 @@ spec:
           - fromEndpoints: *hass
             toPorts: *rest
         egress:
-          - toEndpoints:
-              - matchLabels:
-                  app.kubernetes.io/instance: socat
+          # USB dongle on the router
+          - toCIDR:
+              - 10.0.30.1/32
             toPorts: *rcp
       yaard:
         type: cilium
