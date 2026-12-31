@@ -64,13 +64,12 @@
     },
     {
       // Renovate can hash the asset directly when SHA256SUMS.txt exceeds its size limit.
-      description: ["Track the router's Starosdev scrutiny collector binary"],
+      description: ["Track the router's blocky and scrutiny collector binaries"],
       customType: "regex",
-      managerFilePatterns: ["/(^|/)router/scrutiny\\.nix$/"],
+      managerFilePatterns: ["/(^|/)router/(dns|scrutiny)\\.nix$/"],
       matchStrings: [
-        'version = "(?<currentValue>v[^"]+)";\\s+sha256 = "(?<currentDigest>[a-f0-9]{64})";',
+        'version = "(?<currentValue>v[^"]+)";\\s+sha256 = "(?<currentDigest>[a-f0-9]{64})";[\\s\\S]*?github\\.com/(?<depName>[^/]+/[^/]+)/releases/',
       ],
-      depNameTemplate: "Starosdev/scrutiny",
       datasourceTemplate: "github-release-attachments",
       versioningTemplate: "semver",
     },

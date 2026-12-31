@@ -1,6 +1,14 @@
 # Blocky serves clients. Dnsmasq does DHCP and home names, and answers only blocky.
-{ lib, pkgs-unstable, ... }:
+{ lib, pkgs, ... }:
 let
+  # Upstream's static release binary. Renovate bumps both values.
+  version = "v0.39.0";
+  sha256 = "0d749543d2f62945042122216f567f89b81edeb67859181c0567d87205e84d31";
+  blocky = pkgs.fetchurl {
+    url = "https://github.com/0xERR0R/blocky/releases/download/${version}/blocky_${version}_Linux_x86_64.tar.gz";
+    inherit sha256;
+  };
+
   site = import ./site.nix;
   inherit (site) cluster wireguard;
   vlans = lib.attrValues site.vlans;
@@ -61,7 +69,10 @@ in
 
   services.blocky = {
     enable = true;
-    package = pkgs-unstable.blocky;
+    package = pkgs.runCommand "blocky-${version}" { meta.mainProgram = "blocky"; } ''
+      mkdir -p $out/bin
+      tar -xzf ${blocky} -C $out/bin blocky
+    '';
     settings = {
       ports = {
         dns = [
@@ -143,14 +154,10 @@ in
       conditional = {
         fallbackUpstream = false;
         mapping = {
-          # Private reverse zones stay local rather than going to Quad9.
+          # Device names. Blocky answers the other private reverse zones itself.
           internal = dnsmasq;
           "10.in-addr.arpa" = dnsmasq;
           "168.192.in-addr.arpa" = dnsmasq;
-          # Cluster pods and services; their v6 ranges sit inside the /48 below.
-          "16.172.in-addr.arpa" = dnsmasq;
-          "17.172.in-addr.arpa" = dnsmasq;
-          "8.4.7.1.d.f.3.d.6.f.d.f.ip6.arpa" = dnsmasq; # fdf6:d3fd:1748::/48
 
           "clerici.tech" = cluster.dns;
         };

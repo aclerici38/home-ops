@@ -2,7 +2,7 @@
   description = "Home edge router";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
-    # Only for blocky and omada: stable rarely gets their releases backported.
+    # Only for omada: stable rarely gets their releases backported.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     disko.url = "github:nix-community/disko/v1.13.0";
     disko.inputs.nixpkgs.follows = "nixpkgs";
