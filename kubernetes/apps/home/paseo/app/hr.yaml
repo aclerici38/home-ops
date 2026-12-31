@@ -194,6 +194,18 @@ spec:
           - toEntities:
               - world
     configMaps:
+      claude:
+        forceRename: paseo-claude
+        data:
+          managed-settings.json: |-
+            {
+              "managedMcpServers": {
+                "opencloud": {
+                  "type": "http",
+                  "url": "https://opencloud-mcp.clerici.tech/mcp"
+                }
+              }
+            }
       kubeconfig:
         forceRename: paseo-kubeconfig
         data:
@@ -243,6 +255,14 @@ spec:
         globalMounts:
           - path: /opt/mise/bin
             subPath: usr/local/bin
+      claude:
+        type: configMap
+        name: paseo-claude
+        advancedMounts:
+          paseo:
+            paseo:
+              - path: /etc/claude-code
+                readOnly: true
       kube:
         type: custom
         volumeSpec:
