@@ -34,6 +34,11 @@ caching:
 statistics:
   enable: true
 
+# No IPv6 here
+filtering:
+  queryTypes:
+    - AAAA
+
 customDNS:
   mapping:
     raphael.living: 192.168.71.193 # and every subdomain
