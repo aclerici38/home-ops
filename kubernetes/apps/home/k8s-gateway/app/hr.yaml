@@ -40,6 +40,11 @@ spec:
             configBlock: |-
               lameduck 10s
           - name: ready
+          - name: hosts
+            configBlock: |-
+              10.38.0.6 kube.cloud.clerici.tech
+              ttl 300
+              fallthrough
           - name: k8s_gateway
             parameters: clerici.tech
             configBlock: |-
