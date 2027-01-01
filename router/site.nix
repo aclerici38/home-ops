@@ -215,6 +215,7 @@ in
       cloud = {
         publicKey = "XTSfWxDjbrw0SZgFV9SCrdgwU8CvHuc/+kXUgHO2wBU=";
         address = "10.38.0.5";
+        networks = [ "10.38.0.6/32" ]; # ENVOY_INTERNAL_LB_IP
         endpoint = "192.9.147.24:51821";
         reachableAtTunnelAddress = true;
       };
