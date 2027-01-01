@@ -64,5 +64,6 @@ spec:
                   # Read from the projected mount on each use; rolling hourly is pointless
                   annotations:
                     reloader.stakater.com/ignore: "true"
+      raphael: *mounted-token
       # vm, logs and alertmanager.clerici.tech
       metrics: *mounted-token

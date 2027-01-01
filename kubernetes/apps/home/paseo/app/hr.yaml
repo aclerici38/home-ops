@@ -218,6 +218,8 @@ spec:
                 context: {cluster: home, user: home, namespace: paseo}
               - name: cloud
                 context: {cluster: cloud, user: cloud}
+              - name: raphael
+                context: {cluster: raphael, user: raphael}
             clusters:
               - name: home
                 cluster:
@@ -226,6 +228,9 @@ spec:
               - name: cloud
                 cluster:
                   server: https://kube.cloud.clerici.tech
+              - name: raphael
+                cluster:
+                  server: https://kube.raphael.living
             users:
               - name: home
                 user:
@@ -233,6 +238,9 @@ spec:
               - name: cloud
                 user:
                   tokenFile: /etc/kube/cloud-token
+              - name: raphael
+                user:
+                  tokenFile: /etc/kube/raphael-token
     persistence:
       data:
         existingClaim: paseo
@@ -275,6 +283,11 @@ spec:
                   optional: true
                   items:
                     - {key: token, path: cloud-token}
+              - secret:
+                  name: paseo-raphael-token
+                  optional: true
+                  items:
+                    - {key: token, path: raphael-token}
               - secret:
                   name: paseo-metrics-token
                   optional: true

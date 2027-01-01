@@ -27,7 +27,12 @@ let
       {
         issuer = {
           url = "https://id.clerici.tech";
-          audiences = [ "kubectl" ];
+          # paseo's machine token and kubelogin; k3s allows one authenticator per issuer
+          audiences = [
+            "https://kube.raphael.living"
+            "kubectl"
+          ];
+          audienceMatchPolicy = "MatchAny";
         };
         claimMappings = {
           username = {

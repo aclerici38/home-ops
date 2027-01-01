@@ -6,19 +6,13 @@
 set -euo pipefail
 cluster="$usage_cluster"
 
-if [[ "$cluster" == raphael ]]; then
-  # No gateway route: reuses the endpoint and CA that kube:raphael fetched
-  kube_cluster=raphael
-  grep -qx "$kube_cluster" <<< "$(kubectl config get-clusters)" || {
-    echo "ERROR: cluster '$kube_cluster' not in ~/.kube/config; run 'mise run kube:raphael' first" >&2
-    exit 1
-  }
-else
-  kube_cluster="$cluster-oidc"
-  server=https://kube.clerici.tech
-  if [[ "$cluster" == cloud ]]; then server=https://kube.cloud.clerici.tech; fi
-  kubectl config set-cluster "$kube_cluster" --server "$server" > /dev/null
-fi
+kube_cluster="$cluster-oidc"
+case "$cluster" in
+  home) server=https://kube.clerici.tech ;;
+  cloud) server=https://kube.cloud.clerici.tech ;;
+  raphael) server=https://kube.raphael.living ;;
+esac
+kubectl config set-cluster "$kube_cluster" --server "$server" > /dev/null
 
 kubectl config set-credentials pocket-id \
   --exec-api-version client.authentication.k8s.io/v1 \

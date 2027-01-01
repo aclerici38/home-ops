@@ -1,0 +1,38 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.4.0/pocketidapi_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDAPI
+metadata:
+  name: raphael-kubernetes
+spec:
+  name: raphael kube-apiserver
+  resource: https://kube.raphael.living
+  # Unenforced, but the machineTokens request needs a scope
+  permissions:
+    - key: access
+      name: Access
+      description: Authenticate to raphael's apiserver
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.4.0/pocketidoidcclient_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: paseo-raphael
+spec:
+  deviceCodeEnabled: false
+  name: paseo (raphael)
+  clientID: paseo-raphael
+  accessTokenDurationMinutes: 120
+  clientSecretRotation:
+    enabled: true
+    interval: 24h
+  clientSecretOverlap: 1h
+  secret:
+    additionalLabels:
+      # ESO refuses to read a Secret for a Webhook generator without it.
+      external-secrets.io/type: webhook
+  apiAccess:
+    - apiRef:
+        name: raphael-kubernetes
+      clientPermissions:
+        - access
