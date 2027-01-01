@@ -42,10 +42,16 @@ spec:
           - name: ready
           - name: template
             parameters: IN A cloud.clerici.tech
+            # Subdomains only, the bare name is OpenCloud on home
             configBlock: |-
+              match "[.]cloud[.]clerici[.]tech[.]$"
               answer "{{ .Name }} 300 IN A 10.38.0.6"
+              fallthrough
           - name: template
             parameters: IN ANY cloud.clerici.tech
+            configBlock: |-
+              match "[.]cloud[.]clerici[.]tech[.]$"
+              fallthrough
           - name: k8s_gateway
             parameters: clerici.tech
             configBlock: |-
