@@ -58,8 +58,9 @@ spec:
       hostnames:
         - grafana.${CLUSTER_NAME}.clerici.tech
       parentRefs:
-        - name: external
+        - name: internal
           namespace: envoy-gateway
+          sectionName: https
   deployment:
     spec:
       template:

@@ -95,6 +95,9 @@ spec:
           - name: external
             namespace: envoy-gateway
             sectionName: https
+          - name: internal
+            namespace: envoy-gateway
+            sectionName: https
         rules:
           - backendRefs:
               - identifier: main

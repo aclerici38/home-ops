@@ -38,8 +38,9 @@ spec:
       hostnames:
         - renovate.cloud.clerici.tech
       parentRefs:
-        - name: external
+        - name: internal
           namespace: envoy-gateway
+          sectionName: https
     config:
       logStorage:
         mode: memory

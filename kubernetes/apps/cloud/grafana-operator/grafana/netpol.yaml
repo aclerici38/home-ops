@@ -12,7 +12,7 @@ spec:
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway
-            gateway.envoyproxy.io/owning-gateway-name: external
+            gateway.envoyproxy.io/owning-gateway-name: internal
       toPorts:
         - ports:
             - {port: "3000", protocol: TCP}

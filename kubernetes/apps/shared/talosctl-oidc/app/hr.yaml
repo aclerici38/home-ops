@@ -80,7 +80,7 @@ spec:
           - name: ${TRUSTED_GATEWAY:=trusted}
             namespace: envoy-gateway
             sectionName: https
-        # Not the admin page, cloud's gateway is public
+        # Not the admin page
         rules:
           - matches:
               - method: POST

@@ -42,7 +42,7 @@ spec:
               clientSecret: client-secret
     oidc: {}
 ---
-# GitHub's webhook deliveries can't log in. Exact beats the OIDC route's / prefix.
+# Public for GitHub's webhooks; the UI is on the internal gateway
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/gateway-api/1.7.1/httproute_v1.json
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

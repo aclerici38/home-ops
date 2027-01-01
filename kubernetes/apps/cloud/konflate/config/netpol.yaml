@@ -15,6 +15,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway
             gateway.envoyproxy.io/owning-gateway-name: external
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway
+            gateway.envoyproxy.io/owning-gateway-name: internal
       toPorts:
         - ports:
             - {port: "8080", protocol: TCP}

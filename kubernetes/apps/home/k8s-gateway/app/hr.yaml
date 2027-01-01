@@ -40,11 +40,12 @@ spec:
             configBlock: |-
               lameduck 10s
           - name: ready
-          - name: hosts
+          - name: template
+            parameters: IN A cloud.clerici.tech
             configBlock: |-
-              10.38.0.6 kube.cloud.clerici.tech
-              ttl 300
-              fallthrough
+              answer "{{ .Name }} 300 IN A 10.38.0.6"
+          - name: template
+            parameters: IN ANY cloud.clerici.tech
           - name: k8s_gateway
             parameters: clerici.tech
             configBlock: |-
