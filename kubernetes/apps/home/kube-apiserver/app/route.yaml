@@ -49,6 +49,7 @@ spec:
         issuer: https://id.clerici.tech
         # Keep in sync with talos/global/controlplane/authentication.yaml
         audiences:
+          - https://kube.clerici.tech
           - kubectl
         remoteJWKS:
           uri: https://id.clerici.tech/.well-known/jwks.json

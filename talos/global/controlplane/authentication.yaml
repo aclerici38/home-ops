@@ -14,7 +14,7 @@ configuration:
     - issuer:
         url: https://id.clerici.tech
         audiences:
-          - ${CLUSTER_ENDPOINT_URL}
+          - https://kube.${EXTERNAL_DOMAIN}
           - kubectl
         audienceMatchPolicy: MatchAny
       claimMappings:

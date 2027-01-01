@@ -3,10 +3,10 @@
 apiVersion: pocketid.internal/v1alpha1
 kind: PocketIDAPI
 metadata:
-  name: cloud-kubernetes
+  name: cloud-kube-apiserver
 spec:
   name: cloud kube-apiserver
-  resource: https://vps.clerici.tech:6443
+  resource: https://kube.cloud.clerici.tech
   # Unenforced, but the machineTokens request needs a scope
   permissions:
     - key: access
@@ -33,6 +33,6 @@ spec:
       external-secrets.io/type: webhook
   apiAccess:
     - apiRef:
-        name: cloud-kubernetes
+        name: cloud-kube-apiserver
       clientPermissions:
         - access
