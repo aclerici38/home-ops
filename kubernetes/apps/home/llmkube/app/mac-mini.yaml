@@ -1,0 +1,195 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.4.0/pocketidapi_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDAPI
+metadata:
+  name: home-kubernetes
+spec:
+  # An audience in talos/global/controlplane/authentication.yaml
+  resource: https://kube.clerici.tech
+  # Unenforced, but the token request needs a scope
+  permissions:
+    - key: access
+      name: Access
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.4.0/pocketidoidcclient_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: llmkube-mac-mini
+spec:
+  deviceCodeEnabled: false
+  name: LLMKube metal-agent (mac-mini)
+  clientID: llmkube-mac-mini
+  clientSecretRotation:
+    enabled: true
+    interval: 24h
+  clientSecretOverlap: 12h
+  apiAccess:
+    - apiRef:
+        name: home-kubernetes
+      clientPermissions:
+        - access
+---
+# Read back by opnix in nix-config/mac-mini
+apiVersion: external-secrets.io/v1alpha1
+kind: PushSecret
+metadata:
+  name: llmkube-mac-mini
+spec:
+  secretStoreRefs:
+    - name: onepassword-connect
+      kind: ClusterSecretStore
+  selector:
+    secret:
+      name: llmkube-mac-mini-oidc-credentials
+  data:
+    - match:
+        secretKey: client_secret
+        remoteRef:
+          remoteKey: llmkube-mac-mini
+          property: client_secret
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.38.0-standalone-strict/role-rbac-v1.json
+# The chart's metalAgent Role minus what this agent never uses, pinned to the one model it serves
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: mac-mini
+rules:
+  - apiGroups:
+      - inference.llmkube.dev
+    resources:
+      - inferenceservices
+    verbs:
+      - get
+      - list
+  - apiGroups:
+      - inference.llmkube.dev
+    resources:
+      - inferenceservices/status
+    resourceNames:
+      - gpt-oss-20b
+    verbs:
+      - update
+  - apiGroups:
+      - inference.llmkube.dev
+    resources:
+      - models
+    verbs:
+      - get
+  - apiGroups:
+      - inference.llmkube.dev
+    resources:
+      - metalnodes
+    resourceNames:
+      - mac-mini
+    verbs:
+      - get
+  - apiGroups:
+      - coordination.k8s.io
+    resources:
+      - leases
+    resourceNames:
+      - mac-mini
+    verbs:
+      - get
+      - update
+  - apiGroups:
+      - ""
+    resources:
+      - secrets
+    resourceNames:
+      - llmkube-metal-relay
+    verbs:
+      - get
+  - apiGroups:
+      - ""
+    resources:
+      - events
+    verbs:
+      - create
+      - patch
+  # RBAC can't limit create by name, the policy below does
+  - apiGroups:
+      - ""
+    resources:
+      - services
+    verbs:
+      - get
+      - list
+      - create
+  - apiGroups:
+      - discovery.k8s.io
+    resources:
+      - endpointslices
+    verbs:
+      - get
+      - create
+  - apiGroups:
+      - ""
+      - discovery.k8s.io
+    resources:
+      - services
+      - endpointslices
+    resourceNames:
+      - gpt-oss-20b-agent
+    verbs:
+      - update
+      - delete
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.38.0-standalone-strict/rolebinding-rbac-v1.json
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mac-mini
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: mac-mini
+subjects:
+  - kind: User
+    name: pocket-id:client-llmkube-mac-mini
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.38.0-standalone-strict/validatingadmissionpolicy-admissionregistration-v1.json
+# Keeps the agent from routing another Service's traffic. The chart's own policy only covers ServiceAccounts
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: llmkube-mac-mini
+spec:
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ""
+          - discovery.k8s.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - services
+          - endpointslices
+  matchConditions:
+    - name: mac-mini
+      expression: request.userInfo.username == 'pocket-id:client-llmkube-mac-mini'
+  validations:
+    - expression: object.metadata.name == 'gpt-oss-20b-agent'
+    - expression: >-
+        request.resource.resource != 'services' ||
+        (object.spec.type == 'ClusterIP' && !has(object.spec.externalIPs) && !has(object.spec.selector))
+    - expression: >-
+        request.resource.resource != 'endpointslices' ||
+        (object.metadata.labels['kubernetes.io/service-name'] == 'gpt-oss-20b-agent' &&
+        object.endpoints.all(e, e.addresses == ['10.0.40.140']))
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.38.0-standalone-strict/validatingadmissionpolicybinding-admissionregistration-v1.json
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: llmkube-mac-mini
+spec:
+  policyName: llmkube-mac-mini
+  validationActions:
+    - Deny
