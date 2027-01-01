@@ -28,6 +28,15 @@ spec:
     matchLabels:
       gateway.envoyproxy.io/owning-gateway-name: internal
       app.kubernetes.io/managed-by: envoy-gateway
+  # Off-cluster clients only from home's trusted VLANs + the laptop's VPN address
+  ingressDeny:
+    - fromCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.20.0/24
+            - 10.0.30.0/24
+            - 10.0.40.0/24
+            - 10.38.0.2/32
   egress:
     - toEntities:
         - host
