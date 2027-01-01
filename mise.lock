@@ -866,6 +866,29 @@ url = "https://github.com/neovim/neovim/releases/download/v0.13.0/nvim-linux-x86
 checksum = "sha256:e7370c530d093f0e3091fb49a0251f541bfa2dcadc09f39acc78521e0f011c47"
 url = "https://github.com/neovim/neovim/releases/download/v0.13.0/nvim-macos-arm64.tar.gz"
 
+[[tools."nix:wireguard-tools"]]
+version = "1.0.20260223"
+backend = "nix:wireguard-tools"
+specifiers = ["1.0.20260223"]
+
+[tools."nix:wireguard-tools"."platforms.linux-arm64"]
+checksum = "sha256:4fc29407bd284cb0fd7e37823f4c92da03550f81625533daae7154b59cb8da82"
+url = "https://github.com/NixOS/nixpkgs/archive/dd3cfcafd3168dacca0c76edcb40f60247041ade.tar.gz"
+nix_record = "nixpkgs-v1-sha256:f1a544cca8657c2d67de4b79568f50c7e457aa33d929de9966ce492f22f7ddc3"
+nix_man = "nixpkgs-v1-sha256:2af024a1650b70f4fdd041c70a43966c30121a1f96574178e02137690182dadf"
+
+[tools."nix:wireguard-tools"."platforms.linux-x64"]
+checksum = "sha256:4fc29407bd284cb0fd7e37823f4c92da03550f81625533daae7154b59cb8da82"
+url = "https://github.com/NixOS/nixpkgs/archive/dd3cfcafd3168dacca0c76edcb40f60247041ade.tar.gz"
+nix_record = "nixpkgs-v1-sha256:413e4f06243607aeabb5c6856bd9bfabf5d460621012d1333c6b3dbdd86dcee2"
+nix_man = "nixpkgs-v1-sha256:cb84d78df1d0ab59cc105f1010c0562441c57169b9377a2f51a15013da6f10f7"
+
+[tools."nix:wireguard-tools"."platforms.macos-arm64"]
+checksum = "sha256:4fc29407bd284cb0fd7e37823f4c92da03550f81625533daae7154b59cb8da82"
+url = "https://github.com/NixOS/nixpkgs/archive/dd3cfcafd3168dacca0c76edcb40f60247041ade.tar.gz"
+nix_record = "nixpkgs-v1-sha256:a345220a914e5b60e8f3a481f8c49be4c61091f56533fe6f47bafbaf76d22684"
+nix_man = "nixpkgs-v1-sha256:429a493ab9ed5b63383392034d3730853bfa408444abe4a11e9a7ed993c155f5"
+
 [[tools.node]]
 version = "26.15.1"
 backend = "core:node"

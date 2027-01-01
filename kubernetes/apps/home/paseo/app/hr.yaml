@@ -66,8 +66,8 @@ spec:
                 KUBE_VERSION: ${KUBE_VERSION}
                 MISE_GLOBAL_CONFIG_FILE: /home/paseo/.config/mise/.mise.toml
                 MISE_TRUSTED_CONFIG_PATHS: /workspace
-                # Image ships node; mise comes from the image volume
-                MISE_DISABLE_TOOLS: node,aqua:jdx/mise
+                # Image ships node; mise comes from the image volume; mise's nix store refuses a group-writable home
+                MISE_DISABLE_TOOLS: node,aqua:jdx/mise,nix:wireguard-tools
               MISE_LOCKED: true
               MISE_NO_HOOKS: true
             securityContext: &sec
