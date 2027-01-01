@@ -1,5 +1,4 @@
 {
-  config,
   lib,
   pkgs,
   ...
@@ -33,7 +32,9 @@
   users.users.anthony = {
     isNormalUser = true;
     extraGroups = [ "wheel" ];
-    hashedPasswordFile = config.sops.secrets.anthony-password-hash.path;
+    # Console and sudo password, only read when the user is created. Provisioned at
+    # install; change it with passwd.
+    hashedPasswordFile = "/var/lib/raphael/console-password.hash";
   };
   services.openssh.enable = true;
   services.openssh.settings = {
