@@ -100,16 +100,6 @@
     "vm.swappiness" = 180;
   };
 
-  services.cockpit = {
-    enable = true;
-    port = 9091;
-    settings.WebService = {
-      Origins = lib.mkForce "https://cockpit.raphael.living";
-      ProtocolHeader = "X-Forwarded-Proto";
-      AllowUnencrypted = true;
-    };
-  };
-
   hardware.bluetooth.enable = true;
   # Suspected cause of the UB500 hanging; btusb overrides a udev power/control rule
   boot.extraModprobeConfig = "options btusb enable_autosuspend=n";
@@ -129,7 +119,6 @@
       80
       443
       8123
-      9091
       22000
     ];
     allowedUDPPorts = [
