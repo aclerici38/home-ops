@@ -51,6 +51,7 @@ in
 
     extraFlags = [
       "--disable=traefik"
+      "--disable=gateway-api-crd" # a HelmChart; without the helm controller k3s retries it every 15s
       "--flannel-backend=host-gw"
       "--disable-network-policy"
       "--disable-helm-controller"
