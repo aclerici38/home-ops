@@ -7,8 +7,8 @@ params:
   net.core.default_qdisc: fq_codel
   net.core.rmem_max: "67108864"
   net.core.wmem_max: "67108864"
-  # Talos default plus towonel hub-link and iroh, else outbound connections can take them
-  net.ipv4.ip_local_reserved_ports: 50000-50001,51444,51820
+  # Talos default plus towonel hub-link, iroh and wg0, else outbound connections can take them
+  net.ipv4.ip_local_reserved_ports: 50000-50001,51444,51820-51821
   net.ipv4.ping_group_range: 0 2147483647
   net.ipv4.ip_unprivileged_port_start: "0"
   net.ipv4.tcp_congestion_control: bbr

@@ -5,8 +5,7 @@ set -euo pipefail
 # shellcheck source=mise-tasks/lib/talos.sh
 source ../mise-tasks/lib/talos.sh
 
-TALOS_SECRETS="$(talosctl gen secrets --output-file -)"
-export TALOS_SECRETS
+throwaway_secrets
 for cluster in home cloud; do
   (
     load_cluster "$cluster"

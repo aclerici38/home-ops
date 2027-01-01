@@ -11,8 +11,7 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp"/{src,old,new}
 git -C .. archive "$usage_ref" globals.env talos | tar -x -C "$tmp/src"
 
-TALOS_SECRETS="$(talosctl gen secrets --output-file -)"
-export TALOS_SECRETS
+throwaway_secrets
 render_all() { # <talos dir> <output dir>
   local cluster node
   for cluster in home cloud; do

@@ -211,6 +211,13 @@ in
         # Its Syncthing syncs with ours (cluster.syncthing).
         syncthing = true;
       };
+      # The VPS, for its Talos API (talos/cloud). Only this one has a static address to dial.
+      cloud = {
+        publicKey = "XTSfWxDjbrw0SZgFV9SCrdgwU8CvHuc/+kXUgHO2wBU=";
+        address = "10.38.0.5";
+        endpoint = "192.9.147.24:51821";
+        reachableAtTunnelAddress = true;
+      };
     };
     # Roaming devices: no keepalive, which would retry an offline one forever.
     clients = {

@@ -19,6 +19,8 @@ Patches apply in this order, alphabetically within a directory, later ones winni
 5. `<cluster>/nodes/<role>/<node>.yaml`
 
 `${VAR}` in a patch value comes from the environment; an unset one fails the render.
+Cloud's WireGuard keys come from 1Password too: `cloud-wireguard` in Private and
+`wg-psk-cloud` in the router's item.
 
 `TALOS_VERSION` also picks the config format and defaults, so a minor bump can
 fail validation until patches are migrated, and its diff shows what is new. Apply

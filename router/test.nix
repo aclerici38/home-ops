@@ -204,7 +204,7 @@ pkgs.testers.runNixOSTest {
         client.succeed(f"wg genkey | ip netns exec wan wg set vpn private-key /dev/stdin peer {server_key} endpoint 10.0.30.1:51823 allowed-ips 10.0.0.0/8")
         test_key = client.succeed("ip netns exec wan wg show vpn public-key").strip()
         sites = ["192.168.8.9", "192.168.71.9"]
-        sources = ["10.38.0.2", "10.38.0.3", "10.38.0.4"] + sites
+        sources = ["10.38.0.2", "10.38.0.3", "10.38.0.4", "10.38.0.5"] + sites
         allowed = ",".join(f"{ip}/32" for ip in sources)
         router.succeed(f"wg set wg0 peer {test_key} allowed-ips {allowed}")
         for ip in sources:
@@ -213,8 +213,9 @@ pkgs.testers.runNixOSTest {
         client.wait_until_succeeds("ip netns exec wan nc -zw2 10.38.0.1 22")
         client.succeed("ip netns exec wan nc -zw2 10.0.30.9 6443")
         client.succeed("ip netns exec wan nc -zw2 10.38.55.32 443")
-        # Only Bambi exposes its tunnel address to trusted networks.
-        client.succeed("ip netns exec house ping -c1 -W2 10.38.0.3")
+        # Only Bambi and the VPS expose their tunnel address to trusted networks.
+        for ip in ["10.38.0.3", "10.38.0.5"]:
+            client.succeed(f"ip netns exec house ping -c1 -W2 {ip}")
         client.fail("ip netns exec house ping -c1 -W1 10.38.0.4")
         for ip in sites:
             for ns in ["house", "lab"]:

@@ -8,3 +8,28 @@ provisioning:
 apiVersion: v1alpha1
 kind: KernelModuleConfig
 name: drbd
+---
+# Carries the Talos API to home. The router (router/site.nix) dials in.
+apiVersion: v1alpha1
+kind: WireguardConfig
+name: wg0
+privateKey: ${CLOUD_WG_PRIVATE_KEY}
+# 51820, 51822 and 51823 are towonel's
+listenPort: 51821
+mtu: 1280
+addresses:
+  - address: ${CLOUD_NODE_WG_IP}/24
+# Talos doesn't route allowedIPs by itself
+routes:
+  - destination: 10.0.20.0/24
+  - destination: 10.0.30.0/24
+  - destination: 10.0.40.0/24
+peers:
+  - publicKey: a9Pxp2wWLxfGWjd3/eFmJCOFuL+BglvHhrjZ0iWtdXU=
+    presharedKey: ${CLOUD_WG_PSK}
+    # Home's trusted VLANs, plus the tunnel subnet for the laptop
+    allowedIPs:
+      - 10.0.20.0/24
+      - 10.0.30.0/24
+      - 10.0.40.0/24
+      - 10.38.0.0/24

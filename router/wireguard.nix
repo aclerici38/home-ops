@@ -44,6 +44,7 @@ in
         AllowedIPs = peer.allowedIPs;
       }
       // lib.optionalAttrs peer.site { PersistentKeepalive = 25; }
+      // lib.optionalAttrs (peer ? endpoint) { Endpoint = peer.endpoint; }
     ) wireguard.peers;
   };
 

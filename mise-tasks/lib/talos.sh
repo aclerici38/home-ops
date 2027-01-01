@@ -46,6 +46,14 @@ bundle() { # <title>
   op document get "$1" --vault Private
 }
 
+# Stands in for 1Password when only checking configs
+throwaway_secrets() {
+  TALOS_SECRETS="$(talosctl gen secrets --output-file -)" || return
+  CLOUD_WG_PRIVATE_KEY="$(openssl rand -base64 32)" || return
+  CLOUD_WG_PSK="$(openssl rand -base64 32)" || return
+  export TALOS_SECRETS CLOUD_WG_PRIVATE_KEY CLOUD_WG_PSK
+}
+
 gen_config() {
   local secrets client
   # Asked for a newer minor than its own, talosctl silently generates the older config
@@ -68,6 +76,11 @@ render() {
     return 1
   }
   role="$(basename "$(dirname "${files[0]}")")"
+  if [[ "$CLUSTER_NAME" == cloud && -z "${CLOUD_WG_PRIVATE_KEY:-}" ]]; then
+    CLOUD_WG_PRIVATE_KEY="$(op read op://Private/cloud-wireguard/private-key)" || return
+    CLOUD_WG_PSK="$(op read op://router/router/wg-psk-cloud)" || return
+    export CLOUD_WG_PRIVATE_KEY CLOUD_WG_PSK
+  fi
   image="$(installer_image "$node")"
   # Not plain --config-patch: gen config also builds the other role, where role patches can fail
   flag="--config-patch-${role/controlplane/control-plane}"
