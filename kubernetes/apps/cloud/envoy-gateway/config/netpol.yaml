@@ -41,6 +41,11 @@ spec:
       gateway.envoyproxy.io/owning-gateway-name: internal
       app.kubernetes.io/managed-by: envoy-gateway
   egress:
+    - toFQDNs:
+        - matchName: id.clerici.tech
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
     - toEntities:
         - kube-apiserver
       toPorts:
