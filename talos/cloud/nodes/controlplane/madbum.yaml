@@ -33,3 +33,8 @@ peers:
       - 10.0.30.0/24
       - 10.0.40.0/24
       - 10.38.0.0/24
+---
+# Any link config turns off Talos' default DHCP, and with it the node's IPv4
+apiVersion: v1alpha1
+kind: DHCPv4Config
+name: eth0
