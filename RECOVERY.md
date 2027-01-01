@@ -30,21 +30,27 @@ talosctl -n 10.0.30.25 kubeconfig --force
 
 ## cloud
 
-The Talos API is public, so `talosctl` works from anywhere:
+The Talos and Kubernetes APIs are only reachable through the router's tunnel to the VPS, so
+from a trusted VLAN or an admin WireGuard peer. Away from home, that needs the VPS too.
 
 ```fish
 mise run talos:gen cloud
 set -x TALOSCONFIG $PWD/talos/cloud/clusterconfig/talosconfig
-talosctl -n 192.9.147.24 dmesg
+talosctl -n 10.38.0.5 dmesg
+
+mise run kube:talos cloud
+kubectl --context admin@cloud --server https://10.38.0.5:6443 get nodes
 ```
 
-The Kubernetes API (6443) is closed. For `kubectl`, forward it with a session from the
-Oracle console: Bastion, port forwarding, target `10.40.40.41` port 6443, local port 6443.
+If the tunnel is down, allow TCP 50000 to the VPS in the Oracle console's firewall rules, and
+remove the rule afterwards. Over IPv6, this works even when the node has lost its IPv4:
 
 ```fish
-mise run kube:talos cloud
-kubectl --context admin@cloud --server https://127.0.0.1:6443 get nodes
+set v6 2603:c024:c01e:3c40:0:ed89:a4b3:3d24
+talosctl -e $v6 -n $v6 dmesg
 ```
+
+Try network changes with `mise run talos:apply cloud --mode try`, which reverts by itself.
 
 ## raphael and the router
 
