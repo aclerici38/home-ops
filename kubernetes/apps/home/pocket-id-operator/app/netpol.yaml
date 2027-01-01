@@ -54,10 +54,11 @@ spec:
       toPorts:
         - ports:
             - {port: "9429", protocol: TCP}
-    # Client logos, Claude Code CIMD metadata, usage heartbeat, passkey metadata, GeoLite (redirects to R2)
+    # Client logos, Claude Code and Hermes CIMD metadata, usage heartbeat, passkey metadata, GeoLite (redirects to R2)
     - toFQDNs:
         - matchName: cdn.jsdelivr.net
         - matchName: claude.ai
+        - matchName: hermesagent.com
         - matchName: analytics.pocket-id.org
         - matchName: c-mds.fidoalliance.org
         - matchName: download.maxmind.com

@@ -178,6 +178,15 @@ spec:
                   # Catalogs advertise gpt-oss's native 131072; the server holds 65536
                   gpt-oss-20b:
                     context_length: 65536
+            fallback_providers:
+              - provider: llm
+                model: gpt-oss-20b
+            fallback:
+              # Also switch when the ChatGPT plan's usage window runs out
+              on_usage_window: true
+            auxiliary:
+              title_generation:
+                prefer_fast_model: true
             timezone: ${TZ}
             terminal:
               backend: local
@@ -192,9 +201,28 @@ spec:
               extract_backend: tika
               # Default 120s cuts off OCR of long scans
               extract_timeout: 600
+            image_gen:
+              # gpt-image-2 through the ChatGPT login
+              provider: openai-codex
+            # Each needs one `hermes mcp login <name>`; tokens are stored per profile
+            mcp_servers:
+              tasks:
+                url: https://todo.clerici.tech/api/mcp
+                auth: oauth
+              files:
+                url: https://opencloud-mcp.clerici.tech/mcp
+                auth: oauth
+            cron:
+              # Lets a reply to a delivered reminder see what it said
+              mirror_delivery: true
+            gateway:
+              message_timestamps:
+                enabled: true
             plugins:
               enabled:
                 - web-tika
+                # Phone push, calendar and reminders; idle until a phone is paired
+                - hermes-mobile-app-connector
             # Sign-in and proxy trust for the webapp listener still live under dashboard
             dashboard:
               # Envoy pods; the netpol admits nothing else
@@ -206,6 +234,8 @@ spec:
                 self_hosted:
                   issuer: https://id.clerici.tech
                   client_id: hermes
+                  # Refresh tokens; the default scopes sign out when the ID token expires
+                  scopes: openid profile email offline_access
             webapp:
               enabled: true
               host: 0.0.0.0
