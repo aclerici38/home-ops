@@ -110,6 +110,8 @@
   };
 
   hardware.bluetooth.enable = true;
+  # Suspected cause of the UB500 hanging; btusb overrides a udev power/control rule
+  boot.extraModprobeConfig = "options btusb enable_autosuspend=n";
   hardware.graphics = {
     enable = true;
     extraPackages = with pkgs; [
