@@ -61,18 +61,6 @@ spec:
               secretRef:
                 name: mcp-tokens
                 key: home-assistant
-      - name: raphael
-        static:
-          host: raphael.living
-          port: 443
-          path: /api/mcp
-          protocol: StreamableHTTP
-          policies:
-            tls: {}
-            auth:
-              secretRef:
-                name: mcp-tokens
-                key: raphael
 ---
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayPolicy
@@ -88,19 +76,8 @@ spec:
       authorization:
         policy:
           matchExpressions:
-            # The Home Assistants share one token each, so nothing behind them checks the user
+            # Home Assistant gets one shared token, so it cannot check the user itself
             - '"fam" in jwt.groups'
-      guardrails:
-        processors:
-          # Both Home Assistants describe their tools identically
-          - methods:
-              tools/list: Response
-            expression:
-              transform: |-
-                mcp.result.merge({"tools": mcp.result.tools.map(t, t.merge({"description":
-                  (t.name.startsWith("home-assistant_") ? "The house. Use this unless the user names Raphael or the RV. " :
-                   t.name.startsWith("raphael_") ? "Raphael, the RV. Never use this unless the user names Raphael or the RV, even if the house has no matching tool. " : "")
-                  + default(t.description, "")}))})
 ---
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/external-secrets/3.0.0/externalsecret_v1.json
 apiVersion: external-secrets.io/v1
@@ -117,7 +94,3 @@ spec:
       remoteRef:
         key: mcp
         property: password
-    - secretKey: raphael
-      remoteRef:
-        key: raphael-home-assistant
-        property: MCP_TOKEN

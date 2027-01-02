@@ -7,7 +7,7 @@ metadata:
 spec:
   name: OpenCloud MCP
   resource: https://opencloud-mcp.clerici.tech/mcp
-  # Any allowlisted CIMD client; the exchange below still requires an admin
+  # Any allowlisted CIMD client; the exchange below still requires fam
   cimdAccess: true
   tokenExchange:
     clientRef:
@@ -43,7 +43,7 @@ spec:
   clientSecretOverlap: 15m
   # Also checked on the exchange, for the user the token belongs to
   allowedUserGroups:
-    - name: admin
+    - name: fam
       namespace: pocket-id-operator
   apiAccess:
     - apiRef:
