@@ -54,7 +54,8 @@ spec:
         static:
           host: home-assistant.home-assistant.svc.cluster.local
           port: 8123
-          path: /api/mcp
+          # HA-MCP integration; its webhook must stay on Home Assistant sign-in, since this path is public
+          path: /api/webhook/ha-mcp
           protocol: StreamableHTTP
           policies:
             auth:
