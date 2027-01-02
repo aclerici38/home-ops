@@ -55,7 +55,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup mise
-        uses: jdx/mise-action@v5.9.0
+        uses: jdx/mise-action@v5.9.1
         with:
           install_args: "shellcheck shfmt"
 
@@ -79,7 +79,7 @@ jobs:
 
       # oxfmt is an npm package and shells out to node at runtime
       - name: Setup mise
-        uses: jdx/mise-action@v5.9.0
+        uses: jdx/mise-action@v5.9.1
         with:
           install_args: "node npm:oxfmt"
 
@@ -99,7 +99,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup mise
-        uses: jdx/mise-action@v5.9.0
+        uses: jdx/mise-action@v5.9.1
         with:
           install_args: "taplo yq"
           min_version: "2026.12.1"
