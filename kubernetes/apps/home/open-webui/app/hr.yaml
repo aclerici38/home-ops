@@ -103,6 +103,8 @@ spec:
               OPENAI_API_CONFIGS: |-
                 {"0": {"auth_type": "system_oauth", "model_ids": ["sol", "gpt-oss-20b", "qwen3-8b"]}}
               DEFAULT_MODELS: sol
+              # Everyone gets every model, including ones people build in the workspace
+              BYPASS_MODEL_ACCESS_CONTROL: true
               # On in every new chat
               DEFAULT_MODEL_METADATA: |-
                 {
