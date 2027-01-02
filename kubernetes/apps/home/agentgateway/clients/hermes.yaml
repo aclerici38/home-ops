@@ -5,6 +5,10 @@ kind: PocketIDOIDCClient
 metadata:
   name: hermes-mcp
 spec:
+  # Matches nothing, so deleting this releases the client instead of wiping its logins
+  instanceSelector:
+    matchLabels:
+      dormammu.internal/released: "true"
   deviceCodeEnabled: false
   # CIMD: stays AwaitingFirstAuthorization until the first `hermes mcp login`
   clientID: https://hermesagent.com/oauth/client-metadata.json

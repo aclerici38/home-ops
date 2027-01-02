@@ -54,12 +54,6 @@ spec:
               secretRef:
                 name: mcp-tokens
                 key: raphael
-      - name: flux
-        static:
-          host: mcp-flux.flux-system.svc.cluster.local
-          port: 9090
-          path: /mcp
-          protocol: StreamableHTTP
 ---
 # Unlisted tools are hidden and refused
 apiVersion: agentgateway.dev/v1alpha1
@@ -81,13 +75,6 @@ spec:
             - mcp.tool.target == "opencloud"
             # One shared token each, so admins only
             - mcp.tool.target in ["home-assistant", "raphael"] && "admin" in jwt.groups
-            # apply, patch, delete and install take arbitrary manifests, so they stay out
-            - >-
-              mcp.tool.target == "flux" && "admin" in jwt.groups && mcp.tool.name in [
-              "get_flux_instance", "get_kubernetes_resources", "get_kubernetes_logs", "get_kubernetes_events",
-              "get_kubernetes_metrics", "get_kubernetes_api_versions", "diff_kubernetes_manifest",
-              "search_flux_docs", "read_flux_doc",
-              "reconcile_flux_resource", "suspend_flux_reconciliation", "resume_flux_reconciliation"]
 ---
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/external-secrets/3.0.0/externalsecret_v1.json
 apiVersion: external-secrets.io/v1

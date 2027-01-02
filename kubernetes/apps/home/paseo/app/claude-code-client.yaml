@@ -1,0 +1,30 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.4.0/pocketidoidcclient_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: claude-code
+spec:
+  deviceCodeEnabled: false
+  # Pocket-ID materializes this client on the first authorization request; the
+  # operator only adopts it.
+  clientID: https://claude.ai/oauth/claude-code-client-metadata
+  logo:
+    nameOverride: claude-ai
+  secret:
+    enabled: false
+  allowedUserGroups:
+    - name: admin
+      namespace: pocket-id-operator
+  claimMappingPolicyRef:
+    name: mcp-clients
+    namespace: agentgateway
+  apiAccess:
+    - apiRef:
+        name: tududi
+        namespace: tududi
+      delegatedAccess: true
+    - apiRef:
+        name: opencloud-mcp
+        namespace: opencloud
+      delegatedAccess: true

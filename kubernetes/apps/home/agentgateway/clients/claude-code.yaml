@@ -5,6 +5,10 @@ kind: PocketIDOIDCClient
 metadata:
   name: claude-code
 spec:
+  # Matches nothing, so deleting this releases the client instead of wiping its logins
+  instanceSelector:
+    matchLabels:
+      dormammu.internal/released: "true"
   deviceCodeEnabled: false
   # Pocket-ID materializes this client on the first authorization request; the
   # operator only adopts it.

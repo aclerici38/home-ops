@@ -49,13 +49,6 @@ spec:
       toPorts:
         - ports:
             - {port: "8123", protocol: TCP}
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: flux-system
-            app.kubernetes.io/instance: mcp-flux
-      toPorts:
-        - ports:
-            - {port: "9090", protocol: TCP}
     # Local models
     - toEndpoints:
         - matchLabels:
