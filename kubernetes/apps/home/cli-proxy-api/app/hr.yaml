@@ -125,10 +125,12 @@ spec:
               - ports:
                   - {port: "8317", protocol: TCP}
         egress:
-          # Only OpenAI, since it holds the account login
+          # Restrict account credentials to the providers' auth and API endpoints
           - toFQDNs:
               - matchName: auth.openai.com
               - matchName: chatgpt.com
+              - matchName: platform.claude.com
+              - matchName: api.anthropic.com
             toPorts:
               - ports:
                   - {port: "443", protocol: TCP}
