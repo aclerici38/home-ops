@@ -1,0 +1,110 @@
+---
+# One entry per MCP server; tools are named <entry>_<tool>
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp
+spec:
+  mcp:
+    # A server that is down or refuses the user is skipped
+    failureMode: FailOpen
+    prefixMode: Always
+    targets:
+      - name: opencloud
+        static:
+          host: opencloud-mcp.opencloud.svc.cluster.local
+          port: 8090
+          path: /mcp
+          protocol: StreamableHTTP
+          policies:
+            auth:
+              # Swaps the user's login for their own token to this server
+              oauthTokenExchange:
+                url: https://id.clerici.tech/api/oidc/token
+                subjectToken:
+                  source:
+                    expression: jwt.rawToken.unredacted()
+                clientAuth:
+                  clientId: agentgateway
+                  secretRef:
+                    name: agentgateway-oidc-credentials
+                    key: client_secret
+                resources:
+                  - https://opencloud-mcp.clerici.tech/mcp
+      - name: home-assistant
+        static:
+          host: home-assistant.home-assistant.svc.cluster.local
+          port: 8123
+          path: /api/mcp
+          protocol: StreamableHTTP
+          policies:
+            auth:
+              secretRef:
+                name: mcp-tokens
+                key: home-assistant
+      - name: raphael
+        static:
+          host: raphael.living
+          port: 443
+          path: /api/mcp
+          protocol: StreamableHTTP
+          policies:
+            tls: {}
+            auth:
+              secretRef:
+                name: mcp-tokens
+                key: raphael
+      - name: flux
+        static:
+          host: mcp-flux.flux-system.svc.cluster.local
+          port: 9090
+          path: /mcp
+          protocol: StreamableHTTP
+---
+# Unlisted tools are hidden and refused
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-tools
+spec:
+  targetRefs:
+    - group: agentgateway.dev
+      kind: AgentgatewayBackend
+      name: mcp
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+            # Checks the user itself
+            - mcp.tool.target == "opencloud"
+            # One shared token each, so admins only
+            - mcp.tool.target in ["home-assistant", "raphael"] && "admin" in jwt.groups
+            # apply, patch, delete and install take arbitrary manifests, so they stay out
+            - >-
+              mcp.tool.target == "flux" && "admin" in jwt.groups && mcp.tool.name in [
+              "get_flux_instance", "get_kubernetes_resources", "get_kubernetes_logs", "get_kubernetes_events",
+              "get_kubernetes_metrics", "get_kubernetes_api_versions", "diff_kubernetes_manifest",
+              "search_flux_docs", "read_flux_doc",
+              "reconcile_flux_resource", "suspend_flux_reconciliation", "resume_flux_reconciliation"]
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/external-secrets/3.0.0/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: mcp-tokens
+spec:
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword-connect
+  data:
+    - secretKey: home-assistant
+      remoteRef:
+        key: mcp
+        property: password
+    - secretKey: raphael
+      remoteRef:
+        key: raphael-home-assistant
+        property: MCP_TOKEN

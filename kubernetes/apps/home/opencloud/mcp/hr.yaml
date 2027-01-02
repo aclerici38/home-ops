@@ -101,6 +101,9 @@ spec:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: envoy-gateway
                   gateway.envoyproxy.io/owning-gateway-name: trusted
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: agentgateway
+                  gateway.networking.k8s.io/gateway-name: ai
             toPorts:
               - ports:
                   - {port: "8090", protocol: TCP}

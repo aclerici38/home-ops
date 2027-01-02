@@ -3,21 +3,27 @@
 apiVersion: pocketid.internal/v1alpha1
 kind: PocketIDOIDCClient
 metadata:
-  name: hermes-mcp
-  annotations:
-    kustomize.toolkit.fluxcd.io/prune: disabled
+  name: claude-code
 spec:
   deviceCodeEnabled: false
-  # CIMD: stays AwaitingFirstAuthorization until the first `hermes mcp login`
-  clientID: https://hermesagent.com/oauth/client-metadata.json
+  # Pocket-ID materializes this client on the first authorization request; the
+  # operator only adopts it.
+  clientID: https://claude.ai/oauth/claude-code-client-metadata
   logo:
-    nameOverride: hermes
+    nameOverride: claude-ai
   secret:
     enabled: false
   allowedUserGroups:
     - name: admin
       namespace: pocket-id-operator
+  claimMappingPolicyRef:
+    name: mcp-clients
+    namespace: agentgateway
   apiAccess:
+    - apiRef:
+        name: tududi
+        namespace: tududi
+      delegatedAccess: true
     - apiRef:
         name: opencloud-mcp
         namespace: opencloud

@@ -1,0 +1,58 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.4.0/pocketidapi_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDAPI
+metadata:
+  name: mcp
+spec:
+  name: MCP gateway
+  resource: https://mcp.clerici.tech/mcp
+  cimdAccess: true
+  tokenExchange:
+    clientRef:
+      name: agentgateway
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.4.0/pocketidoidcclient_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: agentgateway
+spec:
+  name: MCP gateway
+  clientID: agentgateway
+  deviceCodeEnabled: false
+  clientSecretRotation:
+    enabled: true
+    interval: 6h
+    window:
+      opens: "0 0 * * *"
+      closesAfter: 4h
+  clientSecretOverlap: 15m
+  # Each MCP server's own client still decides who may use it
+  allowedUserGroups:
+    - name: fam
+      namespace: pocket-id-operator
+  # One entry per MCP server that takes Pocket ID tokens
+  apiAccess:
+    - apiRef:
+        name: opencloud-mcp
+        namespace: opencloud
+      delegatedAccess: true
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.4.0/pocketidclaimmappingpolicy_v1alpha1.json
+# The gateway's admin rules read groups from the access token, which leaves them out by default
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDClaimMappingPolicy
+metadata:
+  name: mcp-clients
+spec:
+  inheritBuiltIn: true
+  claimMappings:
+    - claimName: groups
+      sourceType: user_field
+      sourceValue: groups
+      scopes:
+        - groups
+      idToken: true
+      accessToken: true
+      userInfo: true

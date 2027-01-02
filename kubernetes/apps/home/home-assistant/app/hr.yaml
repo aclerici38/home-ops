@@ -189,12 +189,16 @@ spec:
         controller: home-assistant
         # Only eth0 is policed: the house/cottage/iot/voip multus legs bypass Cilium
         ingress:
-          # UI/companion apps (external), MCP backend (internal)
+          # UI/companion apps (external)
           - fromEndpoints:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: envoy-gateway
                   app.kubernetes.io/name: envoy
                   app.kubernetes.io/component: proxy
+              # MCP gateway
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: agentgateway
+                  gateway.networking.k8s.io/gateway-name: ai
               # whisper --hass-api
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: wyoming

@@ -39,6 +39,16 @@ spec:
       group: fam
       callbackPaths:
         - /oauth/oidc/callback
+      spec:
+        oidcClient:
+          claimMappingPolicyRef:
+            name: mcp-clients
+            namespace: agentgateway
+          apiAccess:
+            - apiRef:
+                name: mcp
+                namespace: agentgateway
+              delegatedAccess: true
     # Uploads; chats and memories are in Postgres
     kopiur:
       capacity: 10Gi

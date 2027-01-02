@@ -145,8 +145,7 @@ spec:
         # upstream unreachable, replaced route) which never reach an upstream
         # cluster and so are invisible to the per-backend alerts above.
         # Gateway listeners are prefixed <protocol>-<port> (http-10080,
-        # https-10443); the regex leaves out admin, eg-ready/eg-stats and the
-        # AI Gateway MCP backend listener.
+        # https-10443); the regex leaves out admin and eg-ready/eg-stats.
         - alert: EnvoyDownstream5xx
           expr: |-
             sum by (gateway) (

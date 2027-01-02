@@ -11,11 +11,11 @@ spec:
       app.kubernetes.io/instance: mcp-flux
       app.kubernetes.io/name: flux-operator-mcp
   ingress:
-    # flux MCP Backend
+    # MCP gateway
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: envoy-gateway
-            gateway.envoyproxy.io/owning-gateway-name: trusted
+            k8s:io.kubernetes.pod.namespace: agentgateway
+            gateway.networking.k8s.io/gateway-name: ai
       toPorts:
         - ports:
             - {port: "9090", protocol: TCP}

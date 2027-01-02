@@ -7,6 +7,9 @@ metadata:
   namespace: flux-system
 spec:
   targetNamespace: open-webui
+  dependsOn:
+    # Sign-in asks for a token for its API
+    - name: agentgateway-mcp
   sourceRef:
     kind: GitRepository
     name: flux-system
