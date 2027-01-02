@@ -124,6 +124,10 @@ spec:
               ENABLE_SUBAGENTS: true
               ENABLE_PROGRAMMATIC_TOOL_CALLING: true
               ENABLE_CONTEXT_COMPACTION: true
+              CONTEXT_COMPACTION_TOKEN_THRESHOLD: 120000
+              ENABLE_TOOL_PERMISSIONS: true
+              # The model decides which calls need approval
+              ENABLE_TOOL_PERMISSIONS_AUTO: true
               ENABLE_TOOL_CALL_LABELS: true
               ENABLE_TASKS: true
               ENABLE_CHANNELS: true
