@@ -45,27 +45,11 @@ spec:
             fsGroup: 10000
             fsGroupChangePolicy: OnRootMismatch
             seccompProfile: {type: RuntimeDefault}
-        initContainers:
-          # HERMES_HOME must be owned by the gateway uid, and a volume root is root-owned.
-          # Hermes only scans HERMES_HOME/plugins, so repo plugins are copied in on each start.
-          home:
-            image: &image
-              repository: mirror.gcr.io/nousresearch/hermes-agent
-              tag: v1.1.3@sha256:321d1f195d57d4662b7a3677216017ee38ca0fd461e5a01ac2ccb5cac0545527
-            command:
-              - "sh"
-              - "-ec"
-              - |
-                dst=/pvc/hermes/plugins/web-tika
-                rm -rf "$dst" && mkdir -p "$dst"
-                cp -L /plugin-src/web-tika/* "$dst"/
-            securityContext: &sec
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: {drop: ["ALL"]}
         containers:
           hermes:
-            image: *image
+            image:
+              repository: mirror.gcr.io/nousresearch/hermes-agent
+              tag: v1.1.3@sha256:321d1f195d57d4662b7a3677216017ee38ca0fd461e5a01ac2ccb5cac0545527
             # The image's default CMD is the interactive CLI, which exits without a TTY
             args:
               - "gateway"
@@ -78,7 +62,10 @@ spec:
               TIKA_SERVER_URL: http://tika.tika.svc.cluster.local:9998
               # Socket read; the remote default (120s) can expire mid-prefill
               HERMES_STREAM_READ_TIMEOUT: 1800
-            securityContext: *sec
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
             probes:
               liveness: &probes
                 enabled: true
@@ -257,8 +244,6 @@ spec:
         existingClaim: hermes
         advancedMounts:
           hermes:
-            home:
-              - path: /pvc
             hermes:
               - path: /opt/data
                 subPath: hermes
@@ -267,8 +252,9 @@ spec:
         name: hermes-plugin-web-tika
         advancedMounts:
           hermes:
-            home:
-              - path: /plugin-src/web-tika
+            hermes:
+              # Hermes only scans HERMES_HOME/plugins
+              - path: /opt/data/plugins/web-tika
                 readOnly: true
       managed:
         type: configMap
