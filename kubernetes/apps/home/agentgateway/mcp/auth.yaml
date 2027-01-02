@@ -38,9 +38,13 @@ spec:
         name: opencloud-mcp
         namespace: opencloud
       delegatedAccess: true
+    - apiRef:
+        name: tududi
+        namespace: tududi
+      delegatedAccess: true
 ---
 # yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/pocket-id-operator/1.4.0/pocketidclaimmappingpolicy_v1alpha1.json
-# The gateway's admin rules read groups from the access token, which leaves them out by default
+# The gateway reads groups from the access token, which leaves them out by default
 apiVersion: pocketid.internal/v1alpha1
 kind: PocketIDClaimMappingPolicy
 metadata:

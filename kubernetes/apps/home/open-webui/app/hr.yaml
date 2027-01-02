@@ -129,7 +129,6 @@ spec:
               USER_PERMISSIONS_WORKSPACE_PROMPTS_ACCESS: true
               USER_PERMISSIONS_WORKSPACE_SKILLS_ACCESS: true
               USER_PERMISSIONS_CHAT_SIDE_CHAT: true
-              # No access_grants keeps it to admins
               TOOL_SERVER_CONNECTIONS: |-
                 [{
                   "type": "mcp",
@@ -137,8 +136,8 @@ spec:
                   "path": "",
                   "auth_type": "system_oauth",
                   "key": "",
-                  "config": {"enable": true, "access_grants": []},
-                  "info": {"id": "home", "name": "Home tools", "description": "Apps at home, as the signed-in user"}
+                  "config": {"enable": true, "access_grants": [{"principal_type": "user", "principal_id": "*", "permission": "read"}]},
+                  "info": {"id": "tools", "name": "Home tools", "description": "The house, Raphael, tasks and files"}
                 }]
               # Images, on the ChatGPT plan
               ENABLE_IMAGE_GENERATION: true

@@ -58,6 +58,13 @@ spec:
             - {port: "8090", protocol: TCP}
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tududi
+            app.kubernetes.io/instance: tududi
+      toPorts:
+        - ports:
+            - {port: "3002", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: home-assistant
             app.kubernetes.io/instance: home-assistant
       toPorts:
