@@ -92,6 +92,12 @@
       registryUrls: ["https://api.anaconda.org/package/conda-forge/"],
     },
     {
+      description: "Custom versioning for conda imagemagick (7.1.2_31)",
+      matchManagers: ["mise"],
+      matchDepNames: ["conda:imagemagick"],
+      versioning: "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)_(?<build>\\d+)$",
+    },
+    {
       description: "Separate PRs for raphael, so the RV box updates independently of the clusters",
       matchFileNames: ["**/raphael/**"],
       // Keep specific groups in sync

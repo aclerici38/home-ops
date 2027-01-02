@@ -1,0 +1,24 @@
+# Separate from mise.toml because mise gives every Python tool its own environment; scripts import these, so they share one
+[project]
+name = "open-terminal"
+version = "0"
+requires-python = ">=3.12"
+dependencies = [
+  "beautifulsoup4==4.15.0",
+  "lxml==6.2.1",
+  "matplotlib==3.11.2",
+  "openpyxl==3.1.5",
+  "pandas==3.1.2",
+  "pillow==13.1.0",
+  "pypdf==7.4.2",
+  "python-docx==1.2.0",
+  "python-pptx==1.0.2",
+  "pyyaml==6.0.5",
+  "requests==2.34.2",
+  "scipy==1.18.1",
+  "xlsxwriter==3.3.8",
+]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]

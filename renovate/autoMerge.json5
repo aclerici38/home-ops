@@ -57,8 +57,8 @@
       separateMajorMinor: false,
     },
     {
-      description: ["Same, for mise tools"],
-      matchManagers: ["mise"],
+      description: ["Same, for mise tools and Open Terminal's Python libraries"],
+      matchManagers: ["mise", "pep621"],
       separateMajorMinor: false,
     },
     {
@@ -216,8 +216,8 @@
       },
     },
     {
-      description: ["Auto-merge mise updates by default"],
-      matchManagers: ["mise"],
+      description: ["Auto-merge mise and Open Terminal Python updates by default"],
+      matchManagers: ["mise", "pep621"],
       // atuin minors/majors go to the atuin group; patches via the patch list
       matchDepNames: ["!atuin"],
       automerge: true,
@@ -235,7 +235,7 @@
       },
     },
     {
-      description: ["Auto-merge the paseo mise image alongside the mise CLI"],
+      description: ["Auto-merge the paseo and Open Terminal mise images alongside the mise CLI"],
       automerge: true,
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/jdx/mise"],

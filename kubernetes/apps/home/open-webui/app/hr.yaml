@@ -149,6 +149,11 @@ spec:
                   "config": {"enable": true, "access_grants": [{"principal_type": "user", "principal_id": "*", "permission": "read"}]},
                   "info": {"id": "tools", "name": "Home tools", "description": "The house, tasks, files and a web browser"}
                 }]
+              # Open Terminal, defined next to its key in terminal-key.yaml
+              MACHINE_CONNECTIONS:
+                secretKeyRef:
+                  name: open-terminal
+                  key: MACHINE_CONNECTIONS
               # Images, on the ChatGPT plan
               ENABLE_IMAGE_GENERATION: true
               IMAGE_GENERATION_MODEL: &image-model gpt-image-2.6
@@ -289,6 +294,12 @@ spec:
             toPorts:
               - ports:
                   - {port: "9998", protocol: TCP}
+          - toEndpoints:
+              - matchLabels:
+                  app.kubernetes.io/instance: open-terminal
+            toPorts:
+              - ports:
+                  - {port: "8000", protocol: TCP}
           # Reading web pages
           - toEntities:
               - world

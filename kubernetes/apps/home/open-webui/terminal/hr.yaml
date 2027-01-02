@@ -1,0 +1,205 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json?values=app-template/5.5.2
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: open-terminal
+spec:
+  interval: 1h
+  maxHistory: 1
+  chart:
+    kind: OCIRepository
+    spec:
+      interval: 5m
+      ref:
+        tag: 5.5.2
+        digest: sha256:81aab42275a1cbb1f627d1eda582c76a9f156437868876db83bef20b6d857c70
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: ^https://token\.actions\.githubusercontent\.com$
+            subject: ^https://github\.com/bjw-s-labs/helm-charts.*$
+  install:
+    timeout: 10m
+    remediation:
+      retries: 1
+  upgrade:
+    timeout: 10m
+    remediation:
+      retries: 1
+  dependsOn:
+    - name: open-terminal-resources
+  values:
+    controllers:
+      open-terminal:
+        pod:
+          hostUsers: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: &uid 1000
+            runAsGroup: *uid
+            fsGroup: *uid
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile: {type: RuntimeDefault}
+        initContainers:
+          # mise's nix store refuses a home other users can write to, which is how kubelet would create it
+          home:
+            image: &image
+              repository: ghcr.io/open-webui/open-terminal
+              tag: 0.19.5-slim@sha256:43cfa27f5cfa271f1806838040de3b33e9494274893f3a175a9dd164b4f6605b
+            command:
+              - install
+              - -d
+              - -m
+              - "755"
+              - /data/home
+            securityContext: &sec
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+          tools:
+            image: *image
+            command:
+              - bash
+              - -ec
+              - |
+                mise install
+                # Old versions, or LibreOffice fills the disk; tools added in a chat are kept
+                mise prune -y
+                mise nix store gc --now
+                mise exec -- uv sync --project /etc/mise --frozen --inexact
+                mkdir -p ~/.local/share/fonts
+                for f in conda:font-ttf-noto-emoji http:caladea http:carlito http:liberation-fonts http:noto-sans-cjk; do
+                  ln -sfn "$(mise where $f)" ~/.local/share/fonts/$f
+                done
+            env:
+              <<: &env
+                HOME: /home/user
+                PATH: /home/user/.venv/bin:/home/user/.local/share/mise/shims:/opt/mise/bin:/home/user/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+                VIRTUAL_ENV: /home/user/.venv
+              UV_PROJECT_ENVIRONMENT: /home/user/.venv
+              UV_PYTHON: /usr/local/bin/python3
+              MISE_LOCKED: true
+              # Skip tools added in a chat: already on the disk, and not in the lock
+              MISE_GLOBAL_CONFIG_FILE: /tmp/none.toml
+            securityContext: *sec
+            resources:
+              requests:
+                cpu: 100m
+              limits:
+                memory: 2Gi
+        containers:
+          open-terminal:
+            image: *image
+            # The stock entrypoint needs root to switch users
+            command:
+              - /usr/bin/tini
+              - --
+              - /usr/local/bin/open-terminal
+              - run
+            workingDir: /home/user
+            env:
+              <<: *env
+              OPEN_TERMINAL_API_KEY:
+                secretKeyRef:
+                  name: open-terminal
+                  key: OPEN_TERMINAL_API_KEY
+              OPEN_TERMINAL_CORS_ALLOWED_ORIGINS: https://ai.clerici.tech
+              # mise sets the Claude Code version
+              DISABLE_AUTOUPDATER: 1
+              # Shown to the model
+              OPEN_TERMINAL_INFO: >-
+                There is no root, sudo or apt. Add command-line tools with `mise use -g <tool>` and Python packages with
+                `uv pip install <package>`. LibreOffice (`soffice --headless`), Pandoc, Typst and ffmpeg are installed.
+                Only /home/user is kept across restarts. The home network is not reachable.
+            probes:
+              liveness: &probes
+                enabled: true
+                type: HTTP
+                path: /health
+                port: &port 8000
+              readiness: *probes
+              startup:
+                enabled: true
+                type: HTTP
+                path: /health
+                port: *port
+                spec:
+                  periodSeconds: 5
+                  failureThreshold: 24
+            securityContext: *sec
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                memory: 4Gi
+    service:
+      open-terminal:
+        controller: open-terminal
+        ports:
+          http:
+            port: *port
+    networkpolicies:
+      open-terminal:
+        type: cilium
+        controller: open-terminal
+        ingress:
+          - fromEndpoints:
+              - matchLabels:
+                  app.kubernetes.io/instance: open-webui
+            toPorts:
+              - ports:
+                  - {port: "8000", protocol: TCP}
+        egress:
+          - toEntities:
+              - world
+            toPorts:
+              - ports:
+                  - {port: "80", protocol: TCP}
+                  - {port: "443", protocol: TCP}
+        egressDeny:
+          # Model-run commands stay off the LAN
+          - toCIDRSet:
+              - cidrGroupRef: private-networks
+    configMaps:
+      profile:
+        data:
+          # Login shells reset PATH
+          mise.sh: |-
+            export PATH="/home/user/.venv/bin:/home/user/.local/share/mise/shims:/opt/mise/bin:/home/user/.local/bin:$PATH"
+    persistence:
+      data:
+        existingClaim: open-terminal
+        advancedMounts:
+          open-terminal:
+            home:
+              - path: /data
+            tools: &home
+              - path: /home/user
+                subPath: home
+            open-terminal: *home
+      tools:
+        type: configMap
+        name: open-terminal-tools
+        globalMounts:
+          - path: /etc/mise
+            readOnly: true
+      mise:
+        type: image
+        image: ghcr.io/jdx/mise:2026.12.23@sha256:dd4b1599cfb3b0d7c06ce8bb91e1bae6d54a871c9734daab45143dfcd176f8b9
+        globalMounts:
+          - path: /opt/mise/bin
+            subPath: usr/local/bin
+      profile:
+        type: configMap
+        identifier: profile
+        advancedMounts:
+          open-terminal:
+            open-terminal:
+              - path: /etc/profile.d/mise.sh
+                subPath: mise.sh
+                readOnly: true
+      tmp:
+        type: emptyDir

@@ -15,6 +15,7 @@ on:
       - ".mise/locks/**"
       - ".shellcheckrc"
       - "mise.lock"
+      - "kubernetes/apps/home/open-webui/terminal/tools/**"
       - ".github/workflows/lint.yaml"
   pull_request:
     branches:
@@ -28,6 +29,7 @@ on:
       - ".mise/locks/**"
       - ".shellcheckrc"
       - "mise.lock"
+      - "kubernetes/apps/home/open-webui/terminal/tools/**"
       - ".github/workflows/lint.yaml"
 
 concurrency:
@@ -101,11 +103,15 @@ jobs:
       - name: Setup mise
         uses: jdx/mise-action@v5.9.1
         with:
-          install_args: "taplo yq"
+          install_args: "taplo uv yq"
           min_version: "2026.12.1"
 
       - name: Check mise lockfile
-        run: mise lock --check
+        run: |
+          mise lock --check
+          cd kubernetes/apps/home/open-webui/terminal/tools
+          mise lock --check
+          uv lock --check
 
       - name: mise:check
         env:

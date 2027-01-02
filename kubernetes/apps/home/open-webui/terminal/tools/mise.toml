@@ -1,0 +1,29 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+[settings]
+experimental = true
+lockfile_platforms = ["linux-x64"]
+
+[tools]
+"7zip" = "26.07"
+"conda:ffmpeg" = "9.1.0"
+"conda:imagemagick" = "7.1.2_31"
+# Brings its own libraries; the normal node build needs libatomic, which slim lacks
+"conda:nodejs" = "26.15.1"
+"conda:poppler" = "26.12.0"
+"conda:qpdf" = "12.4.4"
+duckdb = "2.0.1"
+# Coding agent, listed as models in Open WebUI
+claude-code = "2.1.358"
+# Renovate has no nix support, bump by hand
+"nix:libreoffice" = "26.8.3.1"
+pandoc = "3.15"
+ripgrep = "16.0.0"
+typst = "0.15.1"
+uv = "0.14.0"
+
+# Fonts: stand-ins for Calibri, Cambria, Arial and Times, plus Asian text and emoji. Linked in hr.yaml
+"conda:font-ttf-noto-emoji" = "2.034"
+"http:caladea" = { version = "20200113-4", url = "https://archive.archlinux.org/packages/t/ttf-caladea/ttf-caladea-20200113-4-any.pkg.tar.zst" }
+"http:carlito" = { version = "20230509-2", url = "https://archive.archlinux.org/packages/t/ttf-carlito/ttf-carlito-20230509-2-any.pkg.tar.zst" }
+"http:liberation-fonts" = { version = "2.1.5", url = "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz" }
+"http:noto-sans-cjk" = { version = "2.004", url = "https://github.com/notofonts/noto-cjk/releases/download/Sans2.004/00_NotoSansCJK.ttc.zip" }
