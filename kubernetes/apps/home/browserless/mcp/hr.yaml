@@ -1,0 +1,105 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/helmrelease_v2.json?values=app-template/5.5.2
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: browserless-mcp
+spec:
+  interval: 1h
+  maxHistory: 1
+  chart:
+    kind: OCIRepository
+    spec:
+      interval: 5m
+      ref:
+        tag: 5.5.2
+        digest: sha256:81aab42275a1cbb1f627d1eda582c76a9f156437868876db83bef20b6d857c70
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      verify:
+        provider: cosign
+        matchOIDCIdentity:
+          - issuer: ^https://token\.actions\.githubusercontent\.com$
+            subject: ^https://github\.com/bjw-s-labs/helm-charts.*$
+  install:
+    timeout: 5m
+    remediation:
+      retries: 1
+  upgrade:
+    timeout: 5m
+    remediation:
+      retries: 1
+  values:
+    controllers:
+      browserless-mcp:
+        strategy: RollingUpdate
+        pod:
+          hostUsers: false
+          labels:
+            dormammu.internal/browserless-client: "true"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: &uid 1000
+            runAsGroup: *uid
+            fsGroup: *uid
+            seccompProfile: {type: RuntimeDefault}
+        containers:
+          browserless-mcp:
+            image:
+              repository: mcr.microsoft.com/playwright/mcp
+              tag: v0.0.88@sha256:e2b408bd18452f9fcdbdda0d00c8377c430aaa6525cdc647e06557e4ec240fd3
+            args:
+              # By default page contents go to a file the model can't read
+              - --snapshot-mode=none
+            env:
+              PLAYWRIGHT_MCP_HOST: 0.0.0.0
+              PLAYWRIGHT_MCP_PORT: &port 8931
+              # The gateway passes on its own hostname; the network policy limits who can connect
+              PLAYWRIGHT_MCP_ALLOWED_HOSTS: "*"
+              # All chats share one browserless session, which ends after 60s by default
+              PLAYWRIGHT_MCP_CDP_ENDPOINT: ws://browserless.browserless.svc.cluster.local:3000/chromium?timeout=3600000
+              # A separate browser profile for every chat
+              PLAYWRIGHT_MCP_ISOLATED: true
+              # Long enough to answer an approval prompt
+              PLAYWRIGHT_MCP_IDLE_TIMEOUT: 600000
+              PLAYWRIGHT_MCP_OUTPUT_DIR: /tmp
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: *port
+              readiness: *probes
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 1Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: [ALL]}
+    service:
+      browserless-mcp:
+        controller: browserless-mcp
+        ports:
+          http:
+            port: *port
+    networkpolicies:
+      browserless-mcp:
+        type: cilium
+        controller: browserless-mcp
+        ingress:
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: agentgateway
+                  gateway.networking.k8s.io/gateway-name: ai
+            toPorts:
+              - ports:
+                  - {port: "8931", protocol: TCP}
+    persistence:
+      tmpfs:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

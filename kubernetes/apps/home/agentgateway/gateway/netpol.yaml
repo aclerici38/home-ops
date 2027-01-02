@@ -70,6 +70,13 @@ spec:
       toPorts:
         - ports:
             - {port: "8123", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: browserless
+            app.kubernetes.io/instance: browserless-mcp
+      toPorts:
+        - ports:
+            - {port: "8931", protocol: TCP}
     # Local models
     - toEndpoints:
         - matchLabels:
