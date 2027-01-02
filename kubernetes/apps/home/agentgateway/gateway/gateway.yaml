@@ -1,0 +1,54 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayParameters
+metadata:
+  name: ai
+spec:
+  # One replica: the gpt-5.2 budget is counted per proxy
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 512Mi
+  service:
+    spec:
+      type: ClusterIP
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/gateway-api/1.7.1/gateway_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: ai
+spec:
+  gatewayClassName: agentgateway
+  infrastructure:
+    parametersRef:
+      group: agentgateway.dev
+      kind: AgentgatewayParameters
+      name: ai
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 8080
+      allowedRoutes:
+        namespaces:
+          from: All
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/gateway-api/1.7.1/httproute_v1.json
+# TLS and the LAN-only policy stay with the trusted Gateway in front
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ai
+spec:
+  parentRefs:
+    - name: trusted
+      namespace: envoy-gateway
+  hostnames:
+    - llm.clerici.tech
+    - mcp.clerici.tech
+  rules:
+    - backendRefs:
+        - name: ai
+          port: 8080

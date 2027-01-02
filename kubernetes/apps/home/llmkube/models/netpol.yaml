@@ -10,11 +10,11 @@ spec:
     matchExpressions:
       - {key: inference.llmkube.dev/service, operator: Exists}
   ingress:
-    # AIGatewayRoute backends and the rerank HTTPRoute
+    # llm.clerici.tech
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: envoy-gateway
-            gateway.envoyproxy.io/owning-gateway-name: trusted
+            k8s:io.kubernetes.pod.namespace: agentgateway
+            gateway.networking.k8s.io/gateway-name: ai
         # Direct: it saves its settings, so a rotating gateway token would go stale
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: open-webui

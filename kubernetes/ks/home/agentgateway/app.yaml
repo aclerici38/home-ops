@@ -3,16 +3,14 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: envoy-ai-gateway-ratelimit
+  name: agentgateway
   namespace: flux-system
 spec:
-  targetNamespace: envoy-gateway
-  dependsOn:
-    - name: envoy-ai-gateway
+  targetNamespace: agentgateway
   sourceRef:
     kind: GitRepository
     name: flux-system
-  path: ./kubernetes/apps/home/envoy-ai-gateway/ratelimit
+  path: ./kubernetes/apps/home/agentgateway/app
   commonMetadata:
     labels:
-      app.kubernetes.io/name: envoy-ai-gateway
+      app.kubernetes.io/name: agentgateway

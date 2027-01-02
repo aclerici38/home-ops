@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/flux/2.10.2/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agentgateway-gateway
+  namespace: flux-system
+spec:
+  targetNamespace: agentgateway
+  dependsOn:
+    - name: agentgateway
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./kubernetes/apps/home/agentgateway/gateway
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: agentgateway

@@ -1,0 +1,112 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: qwen3-8b
+spec:
+  parentRefs:
+    - kind: HTTPRoute
+      name: models
+  provider: Custom
+  custom:
+    backendRef:
+      name: qwen3-8b
+      port: 8080
+    formats:
+      - type: Completions
+  policies:
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - '"inference:local" in jwt.scp'
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: gpt-oss-20b
+spec:
+  parentRefs:
+    - kind: HTTPRoute
+      name: models
+  provider: Custom
+  custom:
+    backendRef:
+      name: gpt-oss-20b
+      port: 8080
+    formats:
+      - type: Completions
+  policies:
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - '"inference:local" in jwt.scp'
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: qwen3-embedding-0-6b
+spec:
+  parentRefs:
+    - kind: HTTPRoute
+      name: models
+  match:
+    # The --alias llama.cpp serves under
+    model: qwen3-embedding-0.6b
+  provider: Custom
+  custom:
+    backendRef:
+      name: qwen3-embedding-0-6b
+      port: 8080
+    formats:
+      - type: Embeddings
+  policies:
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - '"inference:local" in jwt.scp'
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: bge-reranker-v2-m3
+spec:
+  parentRefs:
+    - kind: HTTPRoute
+      name: models
+  provider: Custom
+  custom:
+    backendRef:
+      name: bge-reranker-v2-m3
+      port: 8080
+    formats:
+      - type: Rerank
+        path: /v1/rerank
+  policies:
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - '"inference:local" in jwt.scp'
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: gpt-5.2
+spec:
+  parentRefs:
+    - kind: HTTPRoute
+      name: models
+  provider: OpenAI
+  policies:
+    auth:
+      secretRef:
+        name: openai
+        key: apiKey
+    authorization:
+      action: Allow
+      policy:
+        matchExpressions:
+          - '"inference:cloud" in jwt.scp'
