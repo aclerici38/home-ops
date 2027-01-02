@@ -6,11 +6,11 @@ metadata:
   name: cli-proxy-api
   namespace: flux-system
 spec:
-  targetNamespace: open-webui
+  targetNamespace: cli-proxy-api
   sourceRef:
     kind: GitRepository
     name: flux-system
-  path: ./kubernetes/apps/home/open-webui/cli-proxy-api
+  path: ./kubernetes/apps/home/cli-proxy-api/app
   commonMetadata:
     labels:
       app.kubernetes.io/name: cli-proxy-api

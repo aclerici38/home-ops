@@ -96,12 +96,7 @@ spec:
               # Models
               ENABLE_OLLAMA_API: false
               # Local models skip llm.clerici.tech: its token rotates, the saved copy wouldn't
-              OPENAI_API_BASE_URLS: http://cli-proxy-api.open-webui.svc.cluster.local:8317/v1;http://qwen3-8b.llmkube.svc.cluster.local:8080/v1;http://gpt-oss-20b.llmkube.svc.cluster.local:8080/v1
-              # For the first URL; the others need none
-              OPENAI_API_KEYS:
-                secretKeyRef:
-                  name: cli-proxy-api
-                  key: API_KEY
+              OPENAI_API_BASE_URLS: http://cli-proxy-api.cli-proxy-api.svc.cluster.local:8317/v1;http://qwen3-8b.llmkube.svc.cluster.local:8080/v1;http://gpt-oss-20b.llmkube.svc.cluster.local:8080/v1
               # Keyed by position in the URL list
               OPENAI_API_CONFIGS: |-
                 {
@@ -217,6 +212,7 @@ spec:
                   - {port: "8080", protocol: TCP}
           - toEndpoints:
               - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: cli-proxy-api
                   app.kubernetes.io/instance: cli-proxy-api
             toPorts:
               - ports:

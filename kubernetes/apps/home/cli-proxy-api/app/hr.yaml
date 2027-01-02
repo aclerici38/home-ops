@@ -28,10 +28,22 @@ spec:
     timeout: 5m
     remediation:
       retries: 1
-  dependsOn:
-    - name: external-secrets
-      namespace: external-secrets
   values:
+    configMaps:
+      config:
+        data:
+          config.yaml: |-
+            config-version: 8
+            server:
+              port: 8317
+              # Default is unlimited
+              max-request-body-bytes: 52428800
+            # No access.api-keys: the network policy only lets Open WebUI in
+            oauth:
+              auth-dir: /data
+            # No management.secret-key, so the management API stays off
+            management:
+              disable-control-panel: true
     controllers:
       cli-proxy-api:
         pod:
@@ -85,6 +97,7 @@ spec:
         ingress:
           - fromEndpoints:
               - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: open-webui
                   app.kubernetes.io/instance: open-webui
             toPorts:
               - ports:
@@ -99,8 +112,8 @@ spec:
                   - {port: "443", protocol: TCP}
     persistence:
       config:
-        type: secret
-        name: cli-proxy-api
+        type: configMap
+        identifier: config
         globalMounts:
           - path: /etc/cli-proxy-api/config.yaml
             subPath: config.yaml
