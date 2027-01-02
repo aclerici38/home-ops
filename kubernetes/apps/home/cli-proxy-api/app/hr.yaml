@@ -38,9 +38,15 @@ spec:
               port: 8317
               # Default is unlimited
               max-request-body-bytes: 52428800
-            # No access.api-keys: the network policy only lets Open WebUI in
+            # No access.api-keys: the network policy only lets Open WebUI and agentgateway in
             oauth:
               auth-dir: /data
+              # The one place to bump the version
+              model-alias:
+                codex:
+                  - name: gpt-6.2-sol
+                    alias: sol
+                    fork: true
             # No management.secret-key, so the management API stays off
             management:
               disable-control-panel: true
@@ -99,6 +105,9 @@ spec:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: open-webui
                   app.kubernetes.io/instance: open-webui
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: agentgateway
+                  gateway.networking.k8s.io/gateway-name: ai
             toPorts:
               - ports:
                   - {port: "8317", protocol: TCP}

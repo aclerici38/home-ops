@@ -16,10 +16,10 @@ spec:
       - type: Completions
   policies:
     authorization:
-      action: Allow
       policy:
         matchExpressions:
           - '"inference:local" in jwt.scp'
+          - jwt.client_id == "open-webui"
 ---
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayModel
@@ -38,10 +38,10 @@ spec:
       - type: Completions
   policies:
     authorization:
-      action: Allow
       policy:
         matchExpressions:
           - '"inference:local" in jwt.scp'
+          - jwt.client_id == "open-webui"
 ---
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayModel
@@ -63,7 +63,6 @@ spec:
       - type: Embeddings
   policies:
     authorization:
-      action: Allow
       policy:
         matchExpressions:
           - '"inference:local" in jwt.scp'
@@ -86,7 +85,6 @@ spec:
         path: /v1/rerank
   policies:
     authorization:
-      action: Allow
       policy:
         matchExpressions:
           - '"inference:local" in jwt.scp'
@@ -94,19 +92,17 @@ spec:
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayModel
 metadata:
-  name: gpt-5.2
+  # CLIProxyAPI picks the version behind this name
+  name: sol
 spec:
   parentRefs:
     - kind: HTTPRoute
       name: models
   provider: OpenAI
+  baseURL: http://cli-proxy-api.cli-proxy-api.svc.cluster.local:8317/v1
   policies:
-    auth:
-      secretRef:
-        name: openai
-        key: apiKey
     authorization:
-      action: Allow
       policy:
         matchExpressions:
           - '"inference:cloud" in jwt.scp'
+          - jwt.client_id == "open-webui"

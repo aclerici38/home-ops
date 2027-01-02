@@ -77,7 +77,7 @@ spec:
               DEFAULT_USER_ROLE: user
               OAUTH_PROVIDER_NAME: Pocket ID
               OAUTH_SCOPES: openid profile email groups offline_access
-              # The login token doubles as the one for the MCP gateway
+              # The login token doubles as the one for the AI gateway
               OAUTH_AUTHORIZE_PARAMS: '{"resource": "https://mcp.clerici.tech/mcp"}'
               OAUTH_CODE_CHALLENGE_METHOD: S256
               ENABLE_OAUTH_ROLE_MANAGEMENT: true
@@ -98,16 +98,11 @@ spec:
                   key: discovery_url
               # Models
               ENABLE_OLLAMA_API: false
-              # Local models skip llm.clerici.tech: its token rotates, the saved copy wouldn't
-              OPENAI_API_BASE_URLS: http://cli-proxy-api.cli-proxy-api.svc.cluster.local:8317/v1;http://qwen3-8b.llmkube.svc.cluster.local:8080/v1;http://gpt-oss-20b.llmkube.svc.cluster.local:8080/v1
-              # Keyed by position in the URL list
+              OPENAI_API_BASE_URLS: https://llm.clerici.tech/v1
+              # Sends each user's own login; images, embeddings and reranking can't, so those go direct
               OPENAI_API_CONFIGS: |-
-                {
-                  "0": {"prefix_id": "cliproxy"},
-                  "1": {"model_ids": ["qwen3-8b"]},
-                  "2": {"model_ids": ["gpt-oss-20b"]}
-                }
-              DEFAULT_MODELS: cliproxy.gpt-6.2-sol
+                {"0": {"auth_type": "system_oauth", "model_ids": ["sol", "gpt-oss-20b", "qwen3-8b"]}}
+              DEFAULT_MODELS: sol
               # On in every new chat
               DEFAULT_MODEL_METADATA: |-
                 {
@@ -238,7 +233,7 @@ spec:
               - ports:
                   - {port: "8080", protocol: TCP}
         egress:
-          # mcp.clerici.tech via the agentgateway LB IP
+          # llm/mcp.clerici.tech via the agentgateway LB IP
           - toEndpoints:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: agentgateway
@@ -258,7 +253,7 @@ spec:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: llmkube
                 matchExpressions:
-                  - {key: inference.llmkube.dev/service, operator: Exists}
+                  - {key: inference.llmkube.dev/service, operator: In, values: [qwen3-embedding-0-6b, bge-reranker-v2-m3]}
             toPorts:
               - ports:
                   - {port: "8080", protocol: TCP}

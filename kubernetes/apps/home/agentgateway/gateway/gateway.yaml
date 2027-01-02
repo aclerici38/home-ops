@@ -4,7 +4,10 @@ kind: AgentgatewayParameters
 metadata:
   name: ai
 spec:
-  # One replica: the gpt-5.2 budget is counted per proxy
+  env:
+    # Built-in UI for the trusted Envoy; it has no login of its own
+    - name: ADMIN_ADDR
+      value: 0.0.0.0:15000
   resources:
     requests:
       cpu: 10m
@@ -44,8 +47,7 @@ spec:
           from: All
       tls:
         certificateRefs:
-          - kind: Secret
-            name: clerici-tech-tls
+          - name: clerici-tech-tls
             namespace: envoy-gateway
 ---
 apiVersion: agentgateway.dev/v1alpha1
@@ -58,6 +60,9 @@ spec:
       kind: Gateway
       name: ai
   frontend:
+    http:
+      # The default 2mb refuses chats with photos; CLIProxyAPI takes as much
+      maxBufferSize: 50Mi
     tls:
       minProtocolVersion: "1.3"
       keyExchangeGroups:

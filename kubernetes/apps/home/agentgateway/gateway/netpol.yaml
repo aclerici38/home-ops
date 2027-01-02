@@ -15,6 +15,14 @@ spec:
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}
+    # Built-in UI
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway
+            gateway.envoyproxy.io/owning-gateway-name: trusted
+      toPorts:
+        - ports:
+            - {port: "15000", protocol: TCP}
   # Off-cluster clients only from house (20), cottage (40) + VPN
   ingressDeny:
     - fromCIDRSet:
@@ -64,8 +72,15 @@ spec:
       toPorts:
         - ports:
             - {port: "8080", protocol: TCP}
+    # ChatGPT plan models
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cli-proxy-api
+            app.kubernetes.io/instance: cli-proxy-api
+      toPorts:
+        - ports:
+            - {port: "8317", protocol: TCP}
     - toFQDNs:
-        - matchName: api.openai.com
         - matchName: raphael.living
       toPorts:
         - ports:

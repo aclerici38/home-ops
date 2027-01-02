@@ -14,7 +14,6 @@ spec:
         static:
           host: opencloud-mcp.opencloud.svc.cluster.local
           port: 8090
-          path: /mcp
           protocol: StreamableHTTP
           policies:
             auth:
@@ -68,7 +67,6 @@ spec:
   backend:
     mcp:
       authorization:
-        action: Allow
         policy:
           matchExpressions:
             # Checks the user itself

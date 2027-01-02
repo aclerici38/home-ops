@@ -28,20 +28,12 @@ spec:
       name: models
   traffic:
     jwtAuthentication:
-      mode: Strict
       providers:
         - issuer: https://id.clerici.tech
           audiences:
             - https://llm.clerici.tech
+            # Open WebUI logins; models.yaml only lets that client use them
+            - https://mcp.clerici.tech/mcp
           jwks:
             remote:
               url: https://id.clerici.tech/.well-known/jwks.json
-    rateLimit:
-      conditional:
-        - condition: llm.requestModel == "gpt-5.2"
-          policy:
-            # About $10 a month if every token billed as output ($7/Mtok); a proxy restart refills the burst
-            local:
-              - tokens: 1900
-                unit: Hours
-                burst: 50000
