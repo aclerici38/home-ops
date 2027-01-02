@@ -112,11 +112,13 @@ spec:
                 {
                   "defaultFeatureIds": ["web_search", "code_interpreter", "image_generation"],
                   "toolIds": ["server:mcp:tools"],
+                  "machineId": "open-terminal",
                   "builtinTools": {"visualizations": true}
                 }
-              # Loads big tools on demand; all of them at once overflow qwen3-8b
+              # Loads big tools on demand; the built-in ones alone are ~24k tokens
               ENABLE_TOOL_SEARCH: true
-              TOOL_SEARCH_DEFER_BUILTIN_TOOLS: false
+              TOOL_SEARCH_DEFER_BUILTIN_TOOLS: true
+              TOOL_SEARCH_ALWAYS_LOADED: search_web,fetch_url,run_command
               # Titles, tags and search queries
               SYSTEM_MODEL_EXTERNAL: qwen3-8b
               ENABLE_FOLLOW_UP_GENERATION: false
