@@ -38,7 +38,7 @@ spec:
               port: 8317
               # Default is unlimited
               max-request-body-bytes: 52428800
-            # No access.api-keys: the network policy only lets Open WebUI and agentgateway in
+            # No access.api-keys: the network policy only lets Open WebUI, Home Assistant and agentgateway in
             oauth:
               auth-dir: /data
               # The one place to bump the version
@@ -105,6 +105,9 @@ spec:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: open-webui
                   app.kubernetes.io/instance: open-webui
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: home-assistant
+                  app.kubernetes.io/instance: home-assistant
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: agentgateway
                   gateway.networking.k8s.io/gateway-name: ai

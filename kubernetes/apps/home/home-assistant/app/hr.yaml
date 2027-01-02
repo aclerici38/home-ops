@@ -234,6 +234,14 @@ spec:
             toPorts:
               - ports:
                   - {port: "443", protocol: TCP}
+          # sol for Assist; direct because it needs no token that expires
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: cli-proxy-api
+                  app.kubernetes.io/instance: cli-proxy-api
+            toPorts:
+              - ports:
+                  - {port: "8317", protocol: TCP}
           # hass and omada.clerici.tech via the Gateway LB IPs
           - toEndpoints:
               - matchLabels:
