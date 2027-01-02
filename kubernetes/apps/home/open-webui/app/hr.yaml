@@ -103,6 +103,8 @@ spec:
               OPENAI_API_CONFIGS: |-
                 {"0": {"auth_type": "system_oauth", "model_ids": ["sol", "gpt-oss-20b", "qwen3-8b"]}}
               DEFAULT_MODELS: sol
+              DEFAULT_INTERFACE_SETTINGS: |-
+                {"textScale": 1.3}
               # Everyone gets every model, including ones people build in the workspace
               BYPASS_MODEL_ACCESS_CONTROL: true
               # On in every new chat
@@ -298,7 +300,21 @@ spec:
           # Keep the LAN out of reach (SSRF)
           - toCIDRSet:
               - cidrGroupRef: private-networks
+    configMaps:
+      theme:
+        data:
+          # Warm charcoal dark mode; the rest of the palette is mixed from these two
+          custom.css: |-
+            html.dark { --app-bg: #262624; --app-fg: #F5F4EF; }
     persistence:
+      theme:
+        type: configMap
+        identifier: theme
+        globalMounts:
+          # Copied to STATIC_DIR at start
+          - path: /app/build/static/custom.css
+            subPath: custom.css
+            readOnly: true
       postgres-cert:
         type: secret
         name: open-webui-postgres-cert
