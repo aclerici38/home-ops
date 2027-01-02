@@ -226,7 +226,15 @@ spec:
           - toCIDR:
               - 192.168.8.0/24
               - 192.168.71.0/24
-          # hass, llm and omada.clerici.tech via the Gateway LB IPs
+          # llm.clerici.tech via the agentgateway LB IP
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: agentgateway
+                  gateway.networking.k8s.io/gateway-name: ai
+            toPorts:
+              - ports:
+                  - {port: "443", protocol: TCP}
+          # hass and omada.clerici.tech via the Gateway LB IPs
           - toEndpoints:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: envoy-gateway

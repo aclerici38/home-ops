@@ -9,14 +9,20 @@ spec:
     matchLabels:
       gateway.networking.k8s.io/gateway-name: ai
   ingress:
-    # Route
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: envoy-gateway
-            gateway.envoyproxy.io/owning-gateway-name: trusted
+    # LAN and in-cluster clients
+    - fromEntities:
+        - all
       toPorts:
         - ports:
-            - {port: "8080", protocol: TCP}
+            - {port: "443", protocol: TCP}
+  # Off-cluster clients only from house (20), cottage (40) + VPN
+  ingressDeny:
+    - fromCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.20.0/24
+            - 10.0.40.0/24
+            - 10.38.0.0/24
   egress:
     # xDS
     - toEndpoints:

@@ -20,3 +20,19 @@ spec:
   secretName: clerici-tech-tls
   usages:
     - digital signature
+---
+# yaml-language-server: $schema=https://k8s-versioned-schemas.pages.dev/gateway-api/1.7.1/referencegrant_v1.json
+# The ai Gateway serves this certificate too
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: clerici-tech-tls
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      namespace: agentgateway
+  to:
+    - group: ""
+      kind: Secret
+      name: clerici-tech-tls

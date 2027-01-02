@@ -144,14 +144,14 @@ spec:
               - ports:
                   - {port: "9000", protocol: TCP}
         egress:
-          # llm.clerici.tech via the trusted Gateway LB IP
+          # llm.clerici.tech via the agentgateway LB IP
           - toEndpoints:
               - matchLabels:
-                  k8s:io.kubernetes.pod.namespace: envoy-gateway
-                  gateway.envoyproxy.io/owning-gateway-name: trusted
+                  k8s:io.kubernetes.pod.namespace: agentgateway
+                  gateway.networking.k8s.io/gateway-name: ai
             toPorts:
               - ports:
-                  - {port: "10443", protocol: TCP}
+                  - {port: "443", protocol: TCP}
           # Recipe scraping and images from arbitrary sites
           - toEntities:
               - world

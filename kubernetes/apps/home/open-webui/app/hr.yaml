@@ -238,6 +238,14 @@ spec:
               - ports:
                   - {port: "8080", protocol: TCP}
         egress:
+          # mcp.clerici.tech via the agentgateway LB IP
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: agentgateway
+                  gateway.networking.k8s.io/gateway-name: ai
+            toPorts:
+              - ports:
+                  - {port: "443", protocol: TCP}
           # MCP connectors on the trusted Gateway
           - toEndpoints:
               - matchLabels:
