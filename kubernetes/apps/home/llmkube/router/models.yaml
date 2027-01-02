@@ -92,8 +92,59 @@ spec:
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayModel
 metadata:
-  # CLIProxyAPI picks the version behind this name
+  # CLIProxyAPI picks the versions for the cloud models below
   name: sol
+spec:
+  parentRefs:
+    - kind: HTTPRoute
+      name: models
+  provider: OpenAI
+  baseURL: http://cli-proxy-api.cli-proxy-api.svc.cluster.local:8317/v1
+  policies:
+    authorization:
+      policy:
+        matchExpressions:
+          - '"inference:cloud" in jwt.scp'
+          - jwt.client_id == "open-webui"
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: astra
+spec:
+  parentRefs:
+    - kind: HTTPRoute
+      name: models
+  provider: OpenAI
+  baseURL: http://cli-proxy-api.cli-proxy-api.svc.cluster.local:8317/v1
+  policies:
+    authorization:
+      policy:
+        matchExpressions:
+          - '"inference:cloud" in jwt.scp'
+          - jwt.client_id == "open-webui"
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: sonnet
+spec:
+  parentRefs:
+    - kind: HTTPRoute
+      name: models
+  provider: OpenAI
+  baseURL: http://cli-proxy-api.cli-proxy-api.svc.cluster.local:8317/v1
+  policies:
+    authorization:
+      policy:
+        matchExpressions:
+          - '"inference:cloud" in jwt.scp'
+          - jwt.client_id == "open-webui"
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: opus
 spec:
   parentRefs:
     - kind: HTTPRoute

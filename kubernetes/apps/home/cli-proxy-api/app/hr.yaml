@@ -41,11 +41,21 @@ spec:
             # No access.api-keys: the network policy only lets Open WebUI, Home Assistant and agentgateway in
             oauth:
               auth-dir: /data
-              # The one place to bump the version
+              # The one place to bump the versions
               model-alias:
                 codex:
                   - name: gpt-6.2-sol
                     alias: sol
+                    fork: true
+                  - name: gpt-6.3-astra
+                    alias: astra
+                    fork: true
+                claude:
+                  - name: claude-sonnet-5-5
+                    alias: sonnet
+                    fork: true
+                  - name: claude-opus-5-5
+                    alias: opus
                     fork: true
             # No management.secret-key, so the management API stays off
             management:
