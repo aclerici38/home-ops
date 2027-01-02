@@ -49,7 +49,8 @@ spec:
               # slim drops the local models and Playwright
               tag: v0.14.3-slim@sha256:89dc128359c27d7380dc6096b03a53d3a5e9740289e859086b25acd1a3762b47
             env:
-              # Except sign-in, most settings here only seed the database; the admin UI owns them after
+              # While tuning: Git wins at every restart, and admin UI settings (MCP connectors too) are lost
+              ENABLE_PERSISTENT_CONFIG: false
               HOME: /tmp
               # Rewritten at every start
               STATIC_DIR: /tmp/static
@@ -105,10 +106,39 @@ spec:
                   "2": {"model_ids": ["gpt-oss-20b"]}
                 }
               DEFAULT_MODELS: cliproxy.gpt-6.2-sol
+              # On in every new chat
+              DEFAULT_MODEL_METADATA: |-
+                {
+                  "defaultFeatureIds": ["web_search", "code_interpreter", "image_generation"],
+                  "builtinTools": {"visualizations": true}
+                }
               # Titles, tags and search queries
               SYSTEM_MODEL_EXTERNAL: qwen3-8b
               ENABLE_FOLLOW_UP_GENERATION: false
               ENABLE_AUTOCOMPLETE_GENERATION: false
+              # Agent features
+              ENABLE_SUBAGENTS: true
+              ENABLE_PROGRAMMATIC_TOOL_CALLING: true
+              ENABLE_CONTEXT_COMPACTION: true
+              ENABLE_TOOL_CALL_LABELS: true
+              ENABLE_TASKS: true
+              ENABLE_CHANNELS: true
+              # Model-written tools otherwise run in the server process, next to the database login
+              ENABLE_TOOL_SANDBOX: true
+              USER_PERMISSIONS_WORKSPACE_KNOWLEDGE_ACCESS: true
+              USER_PERMISSIONS_WORKSPACE_MODELS_ACCESS: true
+              USER_PERMISSIONS_WORKSPACE_PROMPTS_ACCESS: true
+              USER_PERMISSIONS_WORKSPACE_SKILLS_ACCESS: true
+              USER_PERMISSIONS_CHAT_SIDE_CHAT: true
+              # Images, on the ChatGPT plan
+              ENABLE_IMAGE_GENERATION: true
+              IMAGE_GENERATION_MODEL: &image-model gpt-image-2.6
+              IMAGES_OPENAI_API_BASE_URL: &cliproxy http://cli-proxy-api.cli-proxy-api.svc.cluster.local:8317/v1
+              ENABLE_IMAGE_EDIT: true
+              IMAGE_EDIT_MODEL: *image-model
+              IMAGES_EDIT_OPENAI_API_BASE_URL: *cliproxy
+              # Dictation in the browser; the slim image has no speech model
+              AUDIO_STT_ENGINE: web
               # Memory, scheduled tasks and shared folders
               ENABLE_MEMORY_BACKGROUND_REVIEW: true
               USER_PERMISSIONS_FEATURES_AUTOMATIONS: true
@@ -125,6 +155,7 @@ spec:
               # Web search and documents
               ENABLE_WEB_SEARCH: true
               WEB_SEARCH_ENGINE: searxng
+              WEB_SEARCH_RESULT_COUNT: 10
               SEARXNG_QUERY_URL: http://searxng.searxng.svc.cluster.local:8080/search?q=<query>
               CONTENT_EXTRACTION_ENGINE: tika
               TIKA_SERVER_URL: http://tika.tika.svc.cluster.local:9998
