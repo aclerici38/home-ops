@@ -7,6 +7,8 @@ metadata:
 spec:
   name: OpenCloud MCP
   resource: https://opencloud-mcp.clerici.tech/mcp
+  # Any allowlisted CIMD client; the exchange below still requires an admin
+  cimdAccess: true
   tokenExchange:
     clientRef:
       name: opencloud-mcp

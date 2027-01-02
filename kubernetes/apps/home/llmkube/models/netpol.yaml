@@ -15,6 +15,10 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway
             gateway.envoyproxy.io/owning-gateway-name: trusted
+        # Direct: it saves its settings, so a rotating gateway token would go stale
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: open-webui
+            app.kubernetes.io/instance: open-webui
       toPorts:
         - ports:
             - {port: "8080", protocol: TCP}

@@ -94,6 +94,8 @@ spec:
           cimdUrlAllowlist:
             - https://claude.ai/oauth/claude-code-client-metadata
             - https://hermesagent.com/oauth/client-metadata.json
+            # One per MCP connector added in Open WebUI
+            - https://ai.clerici.tech/oauth/clients/*/metadata
           # Workload + pod; egress via the smtp-relay-clients CCNP
           labels:
             dormammu.internal/smtp-relay-client: "true"
@@ -115,6 +117,8 @@ spec:
                   key: MAXMIND_LICENSE_KEY
           # Default for scim/backchannel/federatedJwks is private,loopback
           outboundAllowedHosts:
+            clientMetadata:
+              - "ai.clerici.tech"
             scim:
               - "none"
             federatedJwks:
